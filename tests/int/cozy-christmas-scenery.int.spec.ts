@@ -559,6 +559,26 @@ describe('Cozy Christmas scenery', () => {
     }
   })
 
+  it('lays the burning fire over the painted fireplace, on both paintings', () => {
+    const opening = (file: string, id: string) =>
+      readFileSync(path.resolve(process.cwd(), 'public/sceneries', file), 'utf8').match(
+        new RegExp(`<clipPath id="${id}"><path d="([^"]+)"`),
+      )?.[1]
+
+    for (const [file, backdrop, painting] of [
+      ['cozy-christmas-fire.svg', 'cozy-christmas.svg', [1200, 600]],
+      ['cozy-christmas-fire-mobile.svg', 'cozy-christmas-mobile.svg', [430, 860]],
+    ] as const) {
+      const placing = overlayPlacing('fire', file, painting)
+
+      expect(placing.linked, file).toBe(true)
+      expect(placing.css, file).toEqual(placing.picture)
+      // It hides the painting's still flames, so it is cut to the very same opening.
+      expect(opening(file, 'a'), file).toBeTruthy()
+      expect(opening(file, 'a'), file).toBe(opening(backdrop, 'cz-hearth'))
+    }
+  })
+
   it('still reaches the windowsill and the fire in the phone room, which has no couch', () => {
     // 0.78rem a unit on a phone (see cozy-christmas.css).
     const room = openRoom(390, 780, 12.48)

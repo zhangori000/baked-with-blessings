@@ -1,7 +1,7 @@
 /* Cozy Christmas: the firelit living room. Every rule is scoped to the scene. Walking, running,
    swishing tails, batting paws and the tree's lights are animated inside the SVG files
-   themselves; these rules add the squash, stretch and wobble on top, the flicker of the fire
-   and of every candle, and the snow falling outside the window. */
+   themselves; these rules add the squash, stretch and wobble on top, the fire burning in the
+   fireplace, the flicker of every candle, and the snow falling outside the window. */
 
 /* On a phone the cast is drawn a little bigger, so coats and poses read. */
 @media (max-width: 639px) {
@@ -38,22 +38,23 @@
   position: absolute;
 }
 
-/* The fire's light, which never sits still. */
+/* The fire. The painting's flames are still, so the backdrop script draws the firebox again
+   with flames that move, sparks, and the fire's light on the hearth and the floor, all in one
+   picture (cozy-christmas-fire.svg) so the light keeps time with the flames. It is drawn in
+   the painting's own coordinates, and the script prints these four numbers: the patch of the
+   painting it covers. Only transforms and opacity move inside it, and it has a layer of its
+   own so nothing else is repainted. */
 .ecoLayer--back[data-scene='cozy-christmas']::before {
-  animation:
-    cozyFlicker 2.3s ease-in-out infinite,
-    cozyFlare 0.47s ease-in-out infinite alternate;
-  background: radial-gradient(
-    ellipse at 50% 76%,
-    rgba(255, 226, 140, 0.5) 0%,
-    rgba(255, 164, 82, 0.26) 34%,
-    rgba(255, 140, 70, 0) 68%
-  );
-  bottom: calc(118 * var(--cozy-px));
-  height: calc(230 * var(--cozy-px));
-  left: calc(50% + 206 * var(--cozy-px));
-  transform-origin: 50% 80%;
-  width: calc(260 * var(--cozy-px));
+  --cozy-fire-left: 206;
+  --cozy-fire-bottom: 118;
+  --cozy-fire-width: 260;
+  --cozy-fire-height: 230;
+  background: url('/sceneries/cozy-christmas-fire.svg') 0 0 / 100% 100% no-repeat;
+  bottom: calc(var(--cozy-fire-bottom) * var(--cozy-px));
+  height: calc(var(--cozy-fire-height) * var(--cozy-px));
+  left: calc(50% + var(--cozy-fire-left) * var(--cozy-px));
+  width: calc(var(--cozy-fire-width) * var(--cozy-px));
+  will-change: transform;
 }
 
 /* Snow coming down outside, behind the glass: two sheets of flakes at different speeds. */
@@ -81,10 +82,11 @@
   }
 
   .ecoLayer--back[data-scene='cozy-christmas']::before {
-    bottom: calc(152 * var(--cozy-px));
-    height: calc(200 * var(--cozy-px));
-    left: calc(50% + 35 * var(--cozy-px));
-    width: calc(200 * var(--cozy-px));
+    --cozy-fire-left: 35;
+    --cozy-fire-bottom: 152;
+    --cozy-fire-width: 200;
+    --cozy-fire-height: 200;
+    background-image: url('/sceneries/cozy-christmas-fire-mobile.svg');
   }
 
   .ecoLayer--back[data-scene='cozy-christmas']::after {
@@ -123,39 +125,6 @@
     --cozy-candles-width: 137;
     --cozy-candles-height: 44;
     background-image: url('/sceneries/cozy-christmas-candles-mobile.svg');
-  }
-}
-
-@keyframes cozyFlicker {
-  0%,
-  100% {
-    opacity: 0.62;
-  }
-
-  18% {
-    opacity: 0.96;
-  }
-
-  37% {
-    opacity: 0.7;
-  }
-
-  61% {
-    opacity: 1;
-  }
-
-  80% {
-    opacity: 0.78;
-  }
-}
-
-@keyframes cozyFlare {
-  from {
-    transform: scale(0.97, 0.95);
-  }
-
-  to {
-    transform: scale(1.03, 1.05);
   }
 }
 
@@ -648,7 +617,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ecoLayer--back[data-scene='cozy-christmas']::before,
   .ecoLayer--back[data-scene='cozy-christmas']::after,
   .ecoLayer[data-scene='cozy-christmas'] .ecoThing .ecoArt,
   .ecoLayer[data-scene='cozy-christmas'] .ecoThing[data-species='candle'] .ecoPose::before,
@@ -656,7 +624,9 @@
     animation: none !important;
   }
 
-  /* The painting has its own still flames on the mantel candles. */
+  /* The painting has its own still fire and its own still flames on the mantel candles, so
+     the moving pictures are taken away and the painting is left as it is. */
+  .ecoLayer--back[data-scene='cozy-christmas']::before,
   .ecoLayer--front[data-scene='cozy-christmas']::before {
     display: none;
   }
