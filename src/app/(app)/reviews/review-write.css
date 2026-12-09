@@ -1,0 +1,565 @@
+/*
+ * The write sheet (spec 3.6). Portaled into .reviewsPortalRoot inside main.reviewsPage, so it
+ * inherits the --bakery-* variables and the --reviews-* roles declared there. Do not redeclare them.
+ */
+
+.reviewWriteOverlay {
+  background: var(--reviews-overlay);
+  inset: 0;
+  position: fixed;
+  z-index: 80;
+}
+
+.reviewWriteSheet {
+  background: var(--reviews-paper);
+  border-radius: var(--bakery-radius-md) var(--bakery-radius-md) 0 0;
+  bottom: 0;
+  box-shadow: var(--bakery-shadow-panelFloat);
+  color: var(--reviews-ink);
+  display: grid;
+  font-family: var(--font-rounded-body);
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  left: 0;
+  max-height: calc(100dvh - 1.5rem);
+  overflow: hidden;
+  /* clip, not just hidden: a hidden box can still be scrolled by focus, which slid the header away */
+  overflow: clip;
+  position: fixed;
+  right: 0;
+  z-index: 81;
+}
+
+.reviewWriteSheet:focus {
+  outline: none;
+}
+
+@media (min-width: 768px) {
+  .reviewWriteSheet {
+    border-radius: var(--bakery-radius-md);
+    height: fit-content;
+    inset: 0;
+    margin: auto;
+    max-height: min(88dvh, 46rem);
+    width: min(34rem, calc(100vw - 2rem));
+  }
+}
+
+/* Header */
+
+.reviewWriteHeader {
+  align-items: start;
+  display: grid;
+  gap: var(--bakery-space-3);
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: var(--bakery-space-4) var(--bakery-space-4) var(--bakery-space-3);
+}
+
+.reviewWriteHeading {
+  display: grid;
+  gap: var(--bakery-space-1);
+  min-width: 0;
+}
+
+.reviewWriteTitle {
+  color: var(--reviews-ink);
+  font-family: var(--font-rounded-display);
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.25rem;
+  margin: 0;
+}
+
+.reviewWriteTitle:focus {
+  outline: none;
+}
+
+.reviewWriteTitle:focus-visible {
+  outline: 2px solid var(--reviews-green);
+  outline-offset: 2px;
+}
+
+.reviewWriteOffer {
+  color: var(--reviews-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1rem;
+  margin: 0;
+}
+
+.reviewWriteClose {
+  align-items: center;
+  background: var(--reviews-paper);
+  border: 1px solid var(--reviews-field-border);
+  border-radius: var(--bakery-radius-pill);
+  color: var(--reviews-ink);
+  cursor: pointer;
+  display: inline-flex;
+  height: 2.5rem;
+  justify-content: center;
+  margin-top: calc(-1 * var(--bakery-space-1));
+  width: 2.5rem;
+}
+
+.reviewWriteClose svg {
+  height: 1.25rem;
+  width: 1.25rem;
+}
+
+/* Body */
+
+.reviewWriteBody {
+  display: grid;
+  gap: var(--bakery-space-4);
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--bakery-space-4) var(--bakery-space-4);
+}
+
+.reviewWriteBody > * {
+  min-width: 0;
+}
+
+.reviewWriteGroup {
+  border: 0;
+  display: grid;
+  gap: var(--bakery-space-1);
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.reviewWriteLegend,
+.reviewWriteLabel {
+  color: var(--reviews-ink);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.reviewWriteLegend {
+  display: flex;
+  float: left; /* lets the legend take the fieldset's grid width */
+  gap: var(--bakery-space-2);
+  justify-content: space-between;
+  margin-bottom: var(--bakery-space-1);
+  padding: 0;
+  width: 100%;
+}
+
+.reviewWriteLegend + * {
+  clear: both;
+}
+
+.reviewWriteLegendHint,
+.reviewWriteHint {
+  color: var(--reviews-muted);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.reviewWriteHint {
+  margin: 0;
+}
+
+.reviewWriteField {
+  display: grid;
+  gap: var(--bakery-space-1);
+  min-width: 0;
+}
+
+.reviewWriteInput {
+  background: var(--reviews-paper);
+  border: 1px solid var(--reviews-field-border);
+  border-radius: var(--bakery-radius-sm);
+  color: var(--reviews-ink);
+  font-family: inherit;
+  font-size: 1rem; /* never below 1rem: iOS zooms smaller inputs */
+  font-weight: 500;
+  line-height: 1.4rem;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: 0.625rem var(--bakery-space-3);
+  width: 100%;
+}
+
+.reviewWriteInput::placeholder {
+  color: var(--reviews-muted);
+  opacity: 0.75;
+}
+
+.reviewWriteTextarea {
+  resize: vertical;
+}
+
+.reviewWriteSheet :is(a, button, input, textarea):focus-visible,
+.reviewWriteTone input:focus-visible + span {
+  outline: 2px solid var(--reviews-green);
+  outline-offset: 2px;
+}
+
+.reviewWriteSheet a {
+  color: var(--reviews-green);
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* Which order? */
+
+.reviewWriteOrderSignedOut,
+.reviewWriteOrderNotice {
+  color: var(--reviews-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  margin: 0;
+}
+
+.reviewWriteOrderNotice {
+  margin-bottom: var(--bakery-space-1);
+}
+
+.reviewWriteOrderList {
+  display: grid;
+}
+
+.reviewWriteOrderRow {
+  align-items: center;
+  border-bottom: 1px solid var(--reviews-rule);
+  border-top: 1px solid var(--reviews-rule);
+  display: flex;
+  gap: var(--bakery-space-3);
+  min-height: 2.75rem;
+  min-width: 0;
+}
+
+.reviewWriteOrderList .reviewWriteOrderRow + .reviewWriteOrderRow {
+  border-top: 0;
+}
+
+.reviewWriteOrderList .reviewWriteOrderRow {
+  cursor: pointer;
+}
+
+.reviewWriteOrderRow input[type='radio'] {
+  accent-color: var(--reviews-green);
+  flex: 0 0 auto;
+  height: 1.125rem;
+  margin: 0;
+  width: 1.125rem;
+}
+
+.reviewWriteOrderText {
+  flex: 1 1 auto;
+  font-size: 0.9375rem;
+  line-height: 1.25rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reviewWriteOrderDate {
+  color: var(--reviews-ink);
+  font-weight: 800;
+}
+
+.reviewWriteOrderItems {
+  color: var(--reviews-muted);
+  font-weight: 500;
+}
+
+.reviewWriteTextButton,
+.reviewWriteExtrasToggle {
+  background: transparent;
+  border: 0;
+  color: var(--reviews-green);
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 800;
+}
+
+.reviewWriteTextButton {
+  flex: 0 0 auto;
+  font-size: 0.875rem;
+  min-height: 2.75rem;
+  padding: 0 0 0 var(--bakery-space-2);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+/* How was it? (two native radios drawn as a segmented control) */
+
+.reviewWriteTone {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.reviewWriteTone label {
+  cursor: pointer;
+  display: block;
+  min-width: 0;
+  position: relative;
+}
+
+.reviewWriteTone input {
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  overflow: hidden;
+  position: absolute;
+  width: 1px;
+}
+
+.reviewWriteTone span {
+  align-items: center;
+  border: 1px solid var(--reviews-control-border);
+  color: var(--reviews-green);
+  display: flex;
+  font-family: var(--font-rounded-display);
+  font-size: 0.875rem;
+  font-weight: 800;
+  gap: var(--bakery-space-2);
+  height: 2.75rem;
+  justify-content: center;
+  overflow: hidden;
+  padding-inline: var(--bakery-space-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reviewWriteTone label:first-child span {
+  border-radius: var(--bakery-radius-sm) 0 0 var(--bakery-radius-sm);
+}
+
+.reviewWriteTone label:last-child span {
+  border-left: 0;
+  border-radius: 0 var(--bakery-radius-sm) var(--bakery-radius-sm) 0;
+}
+
+.reviewWriteTone svg {
+  flex: 0 0 auto;
+  height: 1rem;
+  width: 1rem;
+}
+
+/* At 360 px "I have a suggestion" ran 7 px past its half. */
+@media (max-width: 379px) {
+  .reviewWriteTone span {
+    font-size: 0.8125rem;
+    gap: var(--bakery-space-1);
+  }
+}
+
+.reviewWriteTone input:checked + span {
+  background: var(--reviews-green);
+  border-color: var(--reviews-green);
+  color: var(--reviews-paper);
+}
+
+/* Add email or socials */
+
+.reviewWriteExtras {
+  display: grid;
+  gap: var(--bakery-space-3);
+}
+
+.reviewWriteExtrasToggle {
+  align-items: center;
+  border-bottom: 1px solid var(--reviews-rule);
+  border-top: 1px solid var(--reviews-rule);
+  display: flex;
+  font-size: 0.9375rem;
+  justify-content: space-between;
+  min-height: 2.75rem;
+  padding: 0;
+  text-align: left;
+  width: 100%;
+}
+
+.reviewWriteExtrasToggle svg {
+  height: 1rem;
+  width: 1rem;
+}
+
+.reviewWriteExtrasPanel {
+  display: grid;
+  gap: var(--bakery-space-4);
+}
+
+.reviewWriteExtrasPanel[hidden] {
+  display: none;
+}
+
+.reviewWriteShowToggle {
+  margin-top: var(--bakery-space-1);
+}
+
+/* Errors and consent */
+
+.reviewWriteError {
+  align-items: start;
+  border-top: 2px solid var(--destructive);
+  display: grid;
+  gap: var(--bakery-space-2);
+  justify-items: start;
+  padding-top: var(--bakery-space-2);
+}
+
+.reviewWriteError:focus {
+  outline: none;
+}
+
+.reviewWriteError:focus-visible {
+  outline: 2px solid var(--reviews-green);
+  outline-offset: 2px;
+}
+
+.reviewWriteError p {
+  color: var(--destructive);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.25rem;
+  margin: 0;
+}
+
+.reviewWriteConsent {
+  color: var(--reviews-muted);
+  font-size: 0.8125rem;
+  line-height: 1.125rem;
+  margin: 0;
+}
+
+/* Footer: the letter's garden, with Post standing on the grass. Gradients copied from the old form. */
+
+.reviewWriteGarden {
+  background:
+    radial-gradient(ellipse at 24% 38%, rgba(255, 255, 255, 0.9) 0 2.7rem, transparent 2.8rem),
+    radial-gradient(ellipse at 76% 42%, rgba(255, 255, 255, 0.82) 0 3rem, transparent 3.1rem),
+    linear-gradient(180deg, #c7e8fb 0%, #e8f3e2 68%, #9fca58 69%, #74a83a 100%);
+  height: calc(4.5rem + env(safe-area-inset-bottom));
+  overflow: hidden;
+  overflow: clip;
+  position: relative;
+}
+
+.reviewWriteGrass {
+  background: linear-gradient(180deg, #92bf46, #5f922f);
+  bottom: 0;
+  display: block;
+  height: calc(0.95rem + env(safe-area-inset-bottom));
+  left: 0;
+  position: absolute;
+  right: 0;
+  z-index: 1;
+}
+
+.reviewWriteGarden .reviewsLetterFlower {
+  bottom: calc(0.55rem + env(safe-area-inset-bottom));
+  pointer-events: none;
+  position: absolute;
+  top: auto;
+  width: 2.18rem;
+  z-index: 3;
+}
+
+.reviewWriteGarden .reviewsLetterFlower-left {
+  left: 10%;
+}
+
+.reviewWriteGarden .reviewsLetterFlower-right {
+  left: 28%;
+}
+
+.reviewWriteGarden .reviewWritePost {
+  bottom: calc(0.95rem + var(--bakery-space-2) + env(safe-area-inset-bottom));
+  min-width: 9.5rem;
+  position: absolute;
+  right: var(--bakery-space-4);
+  z-index: 4;
+}
+
+.reviewWritePost svg {
+  height: 1rem;
+  width: 1rem;
+}
+
+/* Motion (spec 3.8) */
+
+.reviewWriteOverlay[data-state='open'] {
+  animation: reviewWriteFadeIn var(--bakery-motion-modalEnter) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reviewWriteOverlay[data-state='closed'] {
+  animation: reviewWriteFadeOut var(--bakery-motion-modalExit) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reviewWriteSheet[data-state='open'] {
+  animation: reviewWriteSlideIn var(--bakery-motion-modalEnter) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.reviewWriteSheet[data-state='closed'] {
+  animation: reviewWriteSlideOut var(--bakery-motion-modalExit) cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 768px) {
+  .reviewWriteSheet[data-state='open'] {
+    animation-name: reviewWriteScaleIn;
+  }
+
+  .reviewWriteSheet[data-state='closed'] {
+    animation-name: reviewWriteScaleOut;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reviewWriteOverlay[data-state],
+  .reviewWriteSheet[data-state] {
+    animation: none;
+  }
+
+  .reviewWriteGarden .reviewsLetterFlower {
+    animation: none;
+  }
+}
+
+@keyframes reviewWriteFadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes reviewWriteFadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes reviewWriteSlideIn {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes reviewWriteSlideOut {
+  to {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes reviewWriteScaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes reviewWriteScaleOut {
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}

@@ -15,6 +15,14 @@ import { adminOrPublishedReview } from './access'
 // on the server with access overridden and decides there what to show.
 const privateFieldAccess = { read: adminOnlyFieldAccess }
 
+// The order link is set by the server after it has proved the order belongs to the person
+// writing (see services/reviewOrders.ts). Nobody sets or changes it through the API.
+const lockedFieldAccess = {
+  create: adminOnlyFieldAccess,
+  read: adminOnlyFieldAccess,
+  update: adminOnlyFieldAccess,
+}
+
 export const Reviews: CollectionConfig = {
   slug: 'reviews',
   access: {
@@ -24,7 +32,7 @@ export const Reviews: CollectionConfig = {
     update: adminOnly,
   },
   admin: {
-    defaultColumns: ['title', 'publicStatus', 'responseStatus', 'createdAt'],
+    defaultColumns: ['title', 'order', 'publicStatus', 'responseStatus', 'createdAt'],
     group: 'Review System',
     useAsTitle: 'title',
   },
@@ -209,6 +217,47 @@ export const Reviews: CollectionConfig = {
       admin: {
         description: 'Optional public context, for example pickup order, catering, or cafe visit.',
       },
+    },
+    {
+      name: 'order',
+      type: 'relationship',
+      access: lockedFieldAccess,
+      admin: {
+        condition: (data) => Boolean(data?.order),
+        description:
+          'The order this review is about. Filled in when the customer picks one of their own orders.',
+        position: 'sidebar',
+        readOnly: true,
+      },
+      label: 'Order',
+      relationTo: 'orders',
+      // One review per order. Reviews with no order are not affected.
+      unique: true,
+    },
+    {
+      name: 'orderedOn',
+      type: 'date',
+      access: lockedFieldAccess,
+      admin: {
+        condition: (data) => Boolean(data?.orderedOn),
+        date: { pickerAppearance: 'dayOnly' },
+        description: 'The date of that order. Shown on the review.',
+        position: 'sidebar',
+        readOnly: true,
+      },
+      label: 'Order date',
+    },
+    {
+      name: 'orderedItems',
+      type: 'textarea',
+      access: lockedFieldAccess,
+      admin: {
+        condition: (data) => Boolean(data?.orderedItems),
+        description: 'One item per line. Shown on the review.',
+        position: 'sidebar',
+        readOnly: true,
+      },
+      label: 'What they ordered',
     },
     {
       name: 'photos',

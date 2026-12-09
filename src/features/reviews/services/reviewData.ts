@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import {
   REVIEW_TENANT_ID,
   type PublicReview,
+  type PublicReviewOrder,
   type PublicReviewPhoto,
   type PublicReviewSocial,
   type ReviewResponseStatus,
@@ -138,6 +139,65 @@ const getPublicSocials = (review: Record<string, unknown>): PublicReviewSocial[]
   ].filter((social): social is PublicReviewSocial => Boolean(social))
 }
 
+/**
+ * What the public sees about a linked order, built only from the copies stored on the review
+ * (`orderedOn`, `orderedItems`). Never reads `review.order`, so no order id can leak.
+ */
+const getPublicOrder = (review: Record<string, unknown>): PublicReviewOrder | null => {
+  const orderedOn = typeof review.orderedOn === 'string' ? review.orderedOn : ''
+  const date = orderedOn ? new Date(orderedOn) : null
+  if (!date || Number.isNaN(date.getTime())) return null
+
+  const items =
+    typeof review.orderedItems === 'string'
+      ? review.orderedItems
+          .split('\n')
+          .map((item) => item.trim())
+          .filter(Boolean)
+      : []
+
+  return { items, orderedOn: date.toISOString() }
+}
+
+const collectRichText = (node: unknown, blocks: string[], current: string[]) => {
+  if (!node || typeof node !== 'object') return
+  const record = node as Record<string, unknown>
+
+  if (record.type === 'text' && typeof record.text === 'string') {
+    current.push(record.text)
+  } else if (record.type === 'linebreak') {
+    current.push(' ')
+  }
+
+  if (Array.isArray(record.children)) {
+    const isBlock = record.type !== 'root' && record.type !== 'text' && !('text' in record)
+    const own: string[] = isBlock ? [] : current
+    for (const child of record.children) collectRichText(child, blocks, own)
+    if (isBlock && own.length > 0) blocks.push(own.join(''))
+  }
+}
+
+/** Plain text of the bakery reply, whitespace collapsed; null when there is no reply. */
+const getReplyPreview = (review: Record<string, unknown>): string | null => {
+  const rich = review.businessResponseRichText
+  let text = ''
+
+  if (rich && typeof rich === 'object' && 'root' in rich) {
+    const blocks: string[] = []
+    const loose: string[] = []
+    collectRichText((rich as Record<string, unknown>).root, blocks, loose)
+    if (loose.length > 0) blocks.push(loose.join(''))
+    text = blocks.join(' ')
+  }
+
+  if (!text.trim() && typeof review.businessResponse === 'string') {
+    text = review.businessResponse
+  }
+
+  const collapsed = text.replace(/\s+/g, ' ').trim()
+  return collapsed || null
+}
+
 export const serializeReview = (doc: unknown): PublicReview => {
   const review = toReviewRecord(doc)
 
@@ -175,6 +235,8 @@ export const serializeReview = (doc: unknown): PublicReview => {
         : 'listening',
     title: typeof review.title === 'string' ? review.title : 'Review',
     visitContext: undefined,
+    order: getPublicOrder(review),
+    replyPreview: getReplyPreview(review),
   }
 }
 
@@ -433,6 +495,9 @@ export const getReviewsPageData = async (payload: Payload): Promise<ReviewsPageD
     depth: 1,
     limit: 100,
     pagination: false,
+    // The order document is never loaded for the public page; the review keeps its own copy
+    // of the order date and items.
+    select: { customerEmail: false, moderationNote: false, order: false },
     sort: '-createdAt',
     where: {
       and: [{ tenantId: { equals: REVIEW_TENANT_ID } }, { publicStatus: { equals: 'published' } }],

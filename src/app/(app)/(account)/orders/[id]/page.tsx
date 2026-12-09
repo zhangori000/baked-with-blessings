@@ -22,6 +22,8 @@ import { communityHref } from '@/utilities/routes'
 import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
 import { isPayNowAllowed } from '@/utilities/storeSettings'
 import { OrderPayPanel } from './OrderPayPanel.client'
+import { buildReviewAnchorHref, buildReviewWriteHref } from '@/features/reviews/links'
+import { getOrderReviewStates } from '@/features/reviews/services/reviewOrders'
 
 export const dynamic = 'force-dynamic'
 
@@ -117,6 +119,7 @@ export default async function Order({ params, searchParams }: PageProps) {
         createdAt: true,
         updatedAt: true,
         shippingAddress: true,
+        accessToken: true,
       },
     })
 
@@ -166,6 +169,18 @@ export default async function Order({ params, searchParams }: PageProps) {
     ? await findExistingNoteForOrder({ orderId: order.id, payload }).catch(() => null)
     : null
 
+  const reviewState = (
+    await getOrderReviewStates({ payload, orderIds: [order.id] }).catch(() => null)
+  )?.get(String(order.id))
+  // Signed in: the owner's own id. Guest: the token already in this page's own URL.
+  const reviewWriteHref = user
+    ? buildReviewWriteHref({ orderId: order.id })
+    : order.accessToken
+      ? buildReviewWriteHref({ orderToken: order.accessToken })
+      : null
+  const showReviewRow =
+    order.status !== 'cancelled' && (Boolean(reviewState) || Boolean(reviewWriteHref))
+
   const itemCount =
     order.items?.reduce(
       (total, item) => total + (typeof item.quantity === 'number' ? item.quantity : 0),
@@ -175,10 +190,7 @@ export default async function Order({ params, searchParams }: PageProps) {
   return (
     <div className="space-y-6">
       {canPostNote ? (
-        <NewOrderNotePrompt
-          alreadyPosted={Boolean(existingCommunityNote)}
-          orderId={order.id}
-        />
+        <NewOrderNotePrompt alreadyPosted={Boolean(existingCommunityNote)} orderId={order.id} />
       ) : null}
       <div className="flex items-center justify-between gap-4">
         {user ? (
@@ -257,6 +269,43 @@ export default async function Order({ params, searchParams }: PageProps) {
         spacing="lg"
         width="full"
       >
+        {showReviewRow ? (
+          // A plain row above the order facts, not a dashed box (that read as an empty slot).
+          <section className="border-b border-[#eadfc8] pb-5">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              {reviewState ? (
+                <>
+                  <p className="text-base font-semibold leading-6 text-[#4a421d]">
+                    {reviewState.isPublished
+                      ? 'You reviewed this order.'
+                      : 'You reviewed this order. Thank you!'}
+                  </p>
+                  {reviewState.isPublished ? (
+                    <Button
+                      asChild
+                      className="rounded-full bg-[#c14d2a] px-4 text-[#fff8e8] shadow-sm hover:bg-[#a93b1d]"
+                    >
+                      <Link href={buildReviewAnchorHref(reviewState.reviewId)}>
+                        See your review
+                      </Link>
+                    </Button>
+                  ) : null}
+                </>
+              ) : reviewWriteHref ? (
+                <>
+                  <p className="text-base font-semibold leading-6 text-[#4a421d]">How were they?</p>
+                  <Button
+                    asChild
+                    className="rounded-full bg-[#c14d2a] px-4 text-[#fff8e8] shadow-sm hover:bg-[#a93b1d]"
+                  >
+                    <Link href={reviewWriteHref}>Review this order</Link>
+                  </Button>
+                </>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
         <div className="grid gap-3 md:grid-cols-3">
           <section className="rounded-xl border border-[#eadfc8] bg-white/70 p-4">
             <p className="mb-2 font-mono text-xs font-bold tracking-[0.18em] text-[#9bad6a] uppercase">

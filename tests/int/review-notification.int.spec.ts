@@ -2,9 +2,7 @@ import type { Payload } from 'payload'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { createReviewSubmission } from '@/features/reviews/services/reviewMutations'
-import {
-  ALWAYS_OWNER_ALERT_RECIPIENTS,
-} from '@/utilities/email/contactChannels'
+import { ALWAYS_OWNER_ALERT_RECIPIENTS } from '@/utilities/email/contactChannels'
 
 describe('review notification delivery', () => {
   afterEach(() => {

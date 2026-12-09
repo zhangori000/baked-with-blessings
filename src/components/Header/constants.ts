@@ -140,7 +140,7 @@ export const headerAppPages: HeaderAppPage[] = [
     icon: 'clipboard-check',
     id: 'reviews',
     mobileDescription:
-      'Read public reviews, see what changed in response, and submit a text review.',
+      'Read what customers said and how we replied, or leave your own review.',
     mobileTitle: 'Open reviews',
     title: 'Reviews',
     tone: 'dark',

@@ -8,9 +8,14 @@ import Link from 'next/link'
 
 type Props = {
   order: Order
+  review?: {
+    href: string
+    text: 'Write a review' | 'Your review' | 'Reviewed'
+    ariaLabel: string
+  } | null
 }
 
-export const OrderItem: React.FC<Props> = ({ order }) => {
+export const OrderItem: React.FC<Props> = ({ order, review }) => {
   const itemsLabel = order.items?.length === 1 ? 'Item' : 'Items'
 
   return (
@@ -44,9 +49,30 @@ export const OrderItem: React.FC<Props> = ({ order }) => {
         </p>
       </div>
 
-      <Button variant="outline" asChild className="accountOrderItemButton self-start sm:self-auto">
-        <Link href={`/orders/${order.id}`}>View Order</Link>
-      </Button>
+      {review ? (
+        <div className="flex flex-wrap items-center gap-3 self-start sm:self-auto">
+          <Button variant="outline" asChild className="accountOrderItemButton">
+            <Link href={`/orders/${order.id}`}>View Order</Link>
+          </Button>
+          {review.href ? (
+            <Button variant="outline" asChild className="accountOrderItemButton">
+              <Link aria-label={review.ariaLabel} href={review.href}>
+                {review.text}
+              </Link>
+            </Button>
+          ) : (
+            <span className="accountOrderItemMeta text-sm">{review.text}</span>
+          )}
+        </div>
+      ) : (
+        <Button
+          variant="outline"
+          asChild
+          className="accountOrderItemButton self-start sm:self-auto"
+        >
+          <Link href={`/orders/${order.id}`}>View Order</Link>
+        </Button>
+      )}
     </BakeryCard>
   )
 }
