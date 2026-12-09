@@ -4,6 +4,7 @@ loadScriptEnv()
 
 import { defaultCookiePriceInUSD } from '../src/endpoints/seed/cookie-catalog'
 import { WEEKLY_ROTATION_LABELS } from '../src/endpoints/seed/flavor-rotations'
+import { holidaySpecial, isHolidaySpecialActive } from '../src/features/holiday/holidaySpecial'
 import { defaultMiniPriceInUSD } from '../src/features/products/sizeVariants'
 import { ensureSizeAxis } from '../src/features/products/sizeVariantProvisioning'
 
@@ -21,6 +22,13 @@ import { ensureSizeAxis } from '../src/features/products/sizeVariantProvisioning
  * The lineup is data, not code — edit the lists/prices below and re-run:
  *
  *   pnpm update:flavor-lineup            (local Docker database)
+ *
+ * Holiday run (December 2026): while the holiday switch in
+ * `src/features/holiday/holidaySpecial.ts` is on and its end date has not
+ * passed, this script applies HOLIDAY_ROTATION_FLAVORS. Run it again after the
+ * end date (or with the switch off) and it puts REGULAR_ROTATION_FLAVORS back.
+ * The "Holiday specials" wording is not stored here: the storefront shows it
+ * on its own while the run is on.
  *
  * Hosted databases are owner-managed via the admin panel. Per repo policy,
  * only point this at preview/prod when explicitly asked, via
@@ -43,7 +51,7 @@ type FlavorSpec = {
 // there changes it everywhere the scripts write it.
 const COOKIE_LARGE_PRICE_IN_USD = defaultCookiePriceInUSD
 
-const ROTATION_FLAVORS: FlavorSpec[] = [
+const REGULAR_ROTATION_FLAVORS: FlavorSpec[] = [
   {
     largePriceInUSD: COOKIE_LARGE_PRICE_IN_USD,
     slug: 'red-velvet-cheesecake',
@@ -57,6 +65,18 @@ const ROTATION_FLAVORS: FlavorSpec[] = [
     title: 'Roasted Pesto Focaccia',
   },
 ]
+
+// The four holiday flavors, in the order the baker listed them. They are sold
+// one at a time at the same flat Large price as every other cookie, and four
+// together in the holiday boxes (see seed-mix-boxes.ts).
+const HOLIDAY_ROTATION_FLAVORS: FlavorSpec[] = holidaySpecial.flavors.map((flavor) => ({
+  largePriceInUSD: COOKIE_LARGE_PRICE_IN_USD,
+  slug: flavor.slug,
+  title: flavor.title,
+}))
+
+const isHolidayRun = isHolidaySpecialActive()
+const ROTATION_FLAVORS = isHolidayRun ? HOLIDAY_ROTATION_FLAVORS : REGULAR_ROTATION_FLAVORS
 
 const destroyWithTimeout = async (destroy: () => Promise<void>) => {
   await Promise.race([
@@ -83,6 +103,11 @@ const run = async () => {
     // transaction) -> NotFound. Pre-committing here unblocks first-run sizing.
     await ensureSizeAxis({ payload })
     payload.logger.info('- Ensured size variant axis (large / mini)')
+    payload.logger.info(
+      isHolidayRun
+        ? `- Applying the HOLIDAY lineup (switch on, ends ${holidaySpecial.endsAt})`
+        : '- Applying the REGULAR lineup (holiday switch off or past its end date)',
+    )
 
     // Ensure an active rotation exists before any 'currentRotation' placement
     // below (the product beforeChange hook throws if none is active). Its exact
@@ -206,6 +231,26 @@ const run = async () => {
           `- Failed ${spec.slug}: ${error instanceof Error ? error.message : String(error)} (skipping, continuing)`,
         )
         return null
+      }
+    }
+
+    // The holiday boxes hold one of each of the four flavors, so a partial
+    // holiday lineup would sell a box nobody can fill. Check that all four
+    // exist before writing anything.
+    if (isHolidayRun) {
+      const missing = []
+
+      for (const spec of ROTATION_FLAVORS) {
+        if (!(await resolveProduct(spec))) {
+          missing.push(spec.slug)
+        }
+      }
+
+      if (missing.length > 0) {
+        payload.logger.warn(
+          `- Holiday flavors missing here: ${missing.join(', ')}. Nothing changed. Run \`pnpm sync:cookie-catalog\` first (it needs the four cookie images in public/).`,
+        )
+        return
       }
     }
 

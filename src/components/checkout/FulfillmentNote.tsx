@@ -1,3 +1,5 @@
+import { HolidayMark } from '@/components/holiday/HolidayMark'
+import { getHolidayNotice } from '@/features/holiday/holidaySpecial'
 import { aboutHref } from '@/utilities/routes'
 import {
   businessCity,
@@ -38,6 +40,9 @@ const copyByVariant: Record<FulfillmentNoteVariant, { intro: string; title: stri
  */
 export function FulfillmentNote({ className, variant = 'checkout' }: FulfillmentNoteProps) {
   const copy = copyByVariant[variant]
+  // Holiday run only, and only before the order is placed. Null after the
+  // run's end date, so these lines remove themselves.
+  const holidayNotice = variant === 'checkout' ? getHolidayNotice() : null
 
   return (
     <div
@@ -61,6 +66,20 @@ export function FulfillmentNote({ className, variant = 'checkout' }: Fulfillment
           <p className="mt-2 text-sm leading-6 text-[#5f5632]">
             We hand off around {serviceAreaShort}, plus farmers markets and pop-ups as we add them.
           </p>
+
+          {holidayNotice ? (
+            <div className="mt-3 border-t border-[#ece2cb] pt-3">
+              <p className="flex items-center gap-1.5 text-sm font-bold text-[#1f3d24]">
+                <HolidayMark className="h-3.5 w-3.5 shrink-0" />
+                Holiday specials: pickup dates
+              </p>
+              <ul className="mt-1 space-y-1 text-sm leading-6 text-[#5f5632]">
+                {holidayNotice.pickupLines.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
 
           <Link
             className="mt-3 inline-flex items-center gap-1.5 text-sm font-bold text-[#1f3d24] underline decoration-[#1f3d24]/30 underline-offset-4 transition hover:decoration-[#1f3d24]"

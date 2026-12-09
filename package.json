@@ -33,6 +33,7 @@
     "seed:mix-boxes": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-mix-boxes.ts",
     "seed:catering-packages": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-catering-packages.ts",
     "sync:announcement": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/sync-announcement.ts",
+    "sync:holiday-announcement": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/sync-holiday-announcement.ts",
     "sync:catering-content": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/sync-catering-content.ts",
     "sync:cookie-catalog": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/sync-cookie-catalog.ts",
     "sync:menu-content": "pnpm sync:cookie-catalog && pnpm update:flavor-lineup && pnpm seed:mix-boxes && pnpm seed:catering-packages && pnpm sync:catering-content",
