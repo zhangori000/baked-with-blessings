@@ -2163,6 +2163,29 @@ body:has(.accountSceneryRoute) .siteHeaderViewport::after {
   padding: 1.05rem 1.1rem 1.2rem;
 }
 
+/* The list pane keeps its title and tabs in place; only the notes scroll. */
+.announcementsInboxListPane {
+  display: flex;
+  flex-direction: column;
+  overflow-y: hidden;
+  padding-bottom: 0;
+}
+
+.announcementsInboxListPane > .announcementsInboxHeader,
+.announcementsInboxListPane > .announcementsInboxTabs,
+.announcementsInboxListPane > .announcementsInboxGroupLabel {
+  flex: none;
+}
+
+.announcementsInboxListPane > .announcementsInboxRows {
+  flex: 1 1 auto;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 1.2rem;
+}
+
 .announcementsInboxHeader {
   display: flex;
   align-items: flex-start;
