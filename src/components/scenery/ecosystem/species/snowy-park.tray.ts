@@ -13,6 +13,7 @@ export const snowyParkTray: WinterTray = {
     { id: 'puppy', label: 'Puppy' },
     { id: 'toddler', label: 'Toddler' },
     { id: 'dog', label: 'Dog' },
+    { id: 'cardinal', label: 'Cardinal' },
     { id: 'snow-fort', label: 'Snow fort' },
     { id: 'bench', label: 'Bench' },
     { id: 'hedge', label: 'Hedge' },

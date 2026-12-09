@@ -5353,6 +5353,26 @@ function perchTop(target: EcoEntity, world: EcoWorld) {
   }
 }
 
+// How many birds a perch holds, and how far out from its middle the end seats are (as a
+// share of its width). A flock would otherwise land on one point and look like one bird.
+function perchSeats(target: EcoEntity) {
+  switch (target.species) {
+    case 'bench':
+      return { count: 3, spread: 0.3 }
+    case 'cocoa-cart':
+    case 'snow-fort':
+      return { count: 3, spread: 0.28 }
+    default:
+      return { count: 1, spread: 0 }
+  }
+}
+
+function seatOffset(target: EcoEntity, world: EcoWorld, seat: number) {
+  const { count, spread } = perchSeats(target)
+
+  return count > 1 ? world.widthOf(target) * spread * ((seat / (count - 1)) * 2 - 1) : 0
+}
+
 function birdLeave(entity: EcoEntity, world: EcoWorld, scared: boolean) {
   const unit = world.unit
 
@@ -5374,8 +5394,26 @@ function birdChoose(entity: EcoEntity, world: EcoWorld) {
   let cart: EcoEntity | null = null
   let hedgeNear: EcoEntity | null = null
   let options = 0
+  let seat = 0
+  // Seats other birds are on, or on their way to.
+  const taken = new Map<number, Set<number>>()
 
-  // Pick one perch at random out of everything that has a top to sit on.
+  for (const bird of world.entities) {
+    if (
+      bird.species === 'cardinal' &&
+      bird.id !== entity.id &&
+      bird.targetId !== null &&
+      !bird.dying &&
+      !bird.removed
+    ) {
+      taken.set(
+        bird.targetId,
+        (taken.get(bird.targetId) ?? new Set<number>()).add(bird.data.seat ?? 0),
+      )
+    }
+  }
+
+  // Pick one perch at random out of everything that has a top to sit on and a free seat.
   for (const other of world.entities) {
     if (other.dying || other.removed || other.id === entity.data.lastPerch) {
       continue
@@ -5390,10 +5428,24 @@ function birdChoose(entity: EcoEntity, world: EcoWorld) {
     }
 
     if (perchTop(other, world) > 0) {
+      const sat = taken.get(other.id)
+      const free: number[] = []
+
+      for (let index = 0; index < perchSeats(other).count; index += 1) {
+        if (!sat?.has(index)) {
+          free.push(index)
+        }
+      }
+
+      if (free.length === 0) {
+        continue
+      }
+
       options += 1
 
       if (Math.random() < 1 / options) {
         chosen = other
+        seat = pick(free)
       }
     }
   }
@@ -5425,6 +5477,7 @@ function birdChoose(entity: EcoEntity, world: EcoWorld) {
   if (chosen && Math.random() < 0.85) {
     entity.targetId = chosen.id
     entity.data.lastPerch = chosen.id
+    entity.data.seat = seat
     world.setState(entity, 'fly')
     return
   }
@@ -5472,7 +5525,6 @@ function birdScared(entity: EcoEntity, world: EcoWorld) {
 const cardinal: EcoSpecies = {
   anchor: 'center',
   asset: art.cardinal,
-  countAs: null,
   idle: 'none',
   init(entity, world) {
     entity.y = world.groundY - world.unit * between(8, 12)
@@ -5525,7 +5577,7 @@ const cardinal: EcoSpecies = {
             break
           }
 
-          goalX = perch.x
+          goalX = perch.x + seatOffset(perch, world, data.seat ?? 0)
           goalY = perch.y - top - birdHalf(entity, world) * 0.86
         } else if (entity.targetId !== null) {
           birdChoose(entity, world)
@@ -5599,7 +5651,7 @@ const cardinal: EcoSpecies = {
           break
         }
 
-        entity.x = perch.x
+        entity.x = perch.x + seatOffset(perch, world, data.seat ?? 0)
         entity.y = perch.y - top - birdHalf(entity, world) * 0.86
 
         if (entity.t > (data.stay ?? 5)) {
