@@ -1,10 +1,30 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
-import { isAdminUser, isCustomerUser } from '@/access/utilities'
+import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
+import { isAdminUser } from '@/access/utilities'
 
 export const COMMUNITY_NOTE_BODY_MAX_LENGTH = 500
 export const COMMUNITY_NOTE_PSEUDONYM_MAX_LENGTH = 60
+
+// Admins read every note. Everyone else reads only the notes that are on the wall.
+export const adminOrOnTheWall: Access = ({ req: { user } }) => {
+  if (user && isAdminUser(user)) {
+    return true
+  }
+
+  return {
+    isHidden: {
+      not_equals: true,
+    },
+  }
+}
+
+// The wall shows the note, the name it was signed with, what was ordered and the two counts.
+// Everything else about a note is for admins only when it is read through the REST and GraphQL
+// APIs. The storefront reads notes on the server with access overridden and decides there what
+// to show.
+const privateFieldAccess = { read: adminOnlyFieldAccess }
 
 export const CommunityNotes: CollectionConfig = {
   slug: 'community-notes',
@@ -13,10 +33,13 @@ export const CommunityNotes: CollectionConfig = {
     singular: 'Post-it Note',
   },
   access: {
-    create: ({ req: { user } }) => isCustomerUser(user) || isAdminUser(user),
+    // Customers write and react to notes through /api/community-notes. Those routes check that
+    // the order is the customer's own, allow one note per order, and keep the counts in step
+    // with the votes, so the collection's own create and update are for admins.
+    create: adminOnly,
     delete: adminOnly,
-    read: () => true,
-    update: ({ req: { user } }) => isAdminUser(user) || isCustomerUser(user),
+    read: adminOrOnTheWall,
+    update: adminOnly,
   },
   admin: {
     defaultColumns: ['body', 'isHidden', 'likeCount', 'dislikeCount', 'createdAt'],
@@ -29,6 +52,7 @@ export const CommunityNotes: CollectionConfig = {
     {
       name: 'order',
       type: 'relationship',
+      access: privateFieldAccess,
       admin: {
         description: 'The order this note was written for. One note per order.',
         position: 'sidebar',
@@ -40,6 +64,7 @@ export const CommunityNotes: CollectionConfig = {
     {
       name: 'customer',
       type: 'relationship',
+      access: privateFieldAccess,
       admin: {
         description: 'The logged-in customer who posted this note.',
         position: 'sidebar',
@@ -90,6 +115,7 @@ export const CommunityNotes: CollectionConfig = {
     {
       name: 'isHidden',
       type: 'checkbox',
+      access: privateFieldAccess,
       admin: {
         description: 'Hide from the public Post-it Wall (admin moderation). Does not delete.',
         position: 'sidebar',
@@ -114,6 +140,7 @@ export const CommunityNotes: CollectionConfig = {
     {
       name: 'votes',
       type: 'array',
+      access: privateFieldAccess,
       admin: {
         description: 'Per-customer like/dislike. Maintained by the vote endpoint.',
         readOnly: true,
