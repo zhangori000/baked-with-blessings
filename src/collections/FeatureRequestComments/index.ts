@@ -1,10 +1,33 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, Where } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
-import { isAdminUser, isCustomerUser } from '@/access/utilities'
+import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
+import { isAdminUser } from '@/access/utilities'
 
 export const FEATURE_REQUEST_COMMENT_BODY_MAX_LENGTH = 500
 export const FEATURE_REQUEST_COMMENT_PSEUDONYM_MAX_LENGTH = 60
+
+// Admins read every comment. Everyone else reads only the comments that are on the page: not
+// hidden, under a public request that is not hidden.
+const listedComment = (): Where => ({
+  and: [
+    { isHidden: { not_equals: true } },
+    { 'request.visibility': { equals: 'public' } },
+    { 'request.isHidden': { not_equals: true } },
+  ],
+})
+
+export const adminOrListedComment: Access = ({ req: { user } }) => {
+  if (user && isAdminUser(user)) {
+    return true
+  }
+
+  return listedComment()
+}
+
+// Who wrote a comment and whether it is hidden are for admins only when a comment is read through
+// the REST and GraphQL APIs.
+const privateFieldAccess = { read: adminOnlyFieldAccess }
 
 export const FeatureRequestComments: CollectionConfig = {
   slug: 'feature-request-comments',
@@ -13,10 +36,13 @@ export const FeatureRequestComments: CollectionConfig = {
     singular: 'Feature Request Comment',
   },
   access: {
-    create: ({ req: { user } }) => isCustomerUser(user) || isAdminUser(user),
+    // Customers comment through /api/feature-requests/[id]/comments, which sets the author and
+    // refuses private and hidden requests, so the collection's own create and update are for
+    // admins.
+    create: adminOnly,
     delete: adminOnly,
-    read: () => true,
-    update: ({ req: { user } }) => isAdminUser(user) || isCustomerUser(user),
+    read: adminOrListedComment,
+    update: adminOnly,
   },
   admin: {
     defaultColumns: ['request', 'body', 'isHidden', 'createdAt'],
@@ -40,6 +66,7 @@ export const FeatureRequestComments: CollectionConfig = {
     {
       name: 'customer',
       type: 'relationship',
+      access: privateFieldAccess,
       admin: {
         description: 'The logged-in customer who posted this comment.',
         position: 'sidebar',
@@ -82,6 +109,7 @@ export const FeatureRequestComments: CollectionConfig = {
     {
       name: 'isHidden',
       type: 'checkbox',
+      access: privateFieldAccess,
       admin: {
         description: 'Hide from the public thread (admin moderation). Does not delete.',
         position: 'sidebar',

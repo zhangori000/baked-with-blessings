@@ -1,11 +1,31 @@
-import type { CollectionConfig } from 'payload'
+import type { Access, CollectionConfig, Where } from 'payload'
 
 import { adminOnly } from '@/access/adminOnly'
-import { isAdminUser, isCustomerUser } from '@/access/utilities'
+import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
+import { isAdminUser } from '@/access/utilities'
 
 export const FEATURE_REQUEST_TITLE_MAX_LENGTH = 60
 export const FEATURE_REQUEST_BODY_MAX_LENGTH = 1000
 export const FEATURE_REQUEST_PSEUDONYM_MAX_LENGTH = 60
+
+// Admins read every request. Everyone else reads only the public requests that are on the page;
+// private requests are messages to the owner.
+const listedRequest = (): Where => ({
+  and: [{ visibility: { equals: 'public' } }, { isHidden: { not_equals: true } }],
+})
+
+export const adminOrListedRequest: Access = ({ req: { user } }) => {
+  if (user && isAdminUser(user)) {
+    return true
+  }
+
+  return listedRequest()
+}
+
+// The page shows the title, the request, the name it was signed with and the rating. Everything
+// else is for admins only when a request is read through the REST and GraphQL APIs. The storefront
+// reads requests on the server with access overridden and decides there what to show.
+const privateFieldAccess = { read: adminOnlyFieldAccess }
 
 export const FeatureRequests: CollectionConfig = {
   slug: 'feature-requests',
@@ -14,10 +34,13 @@ export const FeatureRequests: CollectionConfig = {
     singular: 'Feature Request',
   },
   access: {
-    create: ({ req: { user } }) => isCustomerUser(user) || isAdminUser(user),
+    // Customers submit and rate requests through /api/feature-requests, which sets the author
+    // and keeps the rating totals in step with the ratings, so the collection's own create and
+    // update are for admins.
+    create: adminOnly,
     delete: adminOnly,
-    read: () => true,
-    update: ({ req: { user } }) => isAdminUser(user) || isCustomerUser(user),
+    read: adminOrListedRequest,
+    update: adminOnly,
   },
   admin: {
     defaultColumns: ['title', 'visibility', 'isHidden', 'ratingCount', 'createdAt'],
@@ -30,6 +53,7 @@ export const FeatureRequests: CollectionConfig = {
     {
       name: 'customer',
       type: 'relationship',
+      access: privateFieldAccess,
       admin: {
         description: 'The logged-in customer who submitted this request.',
         position: 'sidebar',
@@ -41,6 +65,7 @@ export const FeatureRequests: CollectionConfig = {
     {
       name: 'visibility',
       type: 'select',
+      access: privateFieldAccess,
       admin: {
         description:
           'Public: shows on /feature-requests for everyone to rate and comment on. Private: direct message to the bakery owner only.',
@@ -99,6 +124,7 @@ export const FeatureRequests: CollectionConfig = {
     {
       name: 'isHidden',
       type: 'checkbox',
+      access: privateFieldAccess,
       admin: {
         description: 'Hide from the public list (admin moderation). Does not delete.',
         position: 'sidebar',
@@ -123,6 +149,7 @@ export const FeatureRequests: CollectionConfig = {
     {
       name: 'ratings',
       type: 'array',
+      access: privateFieldAccess,
       admin: {
         description:
           'Per-customer 1–5 star rating. Maintained by the rating endpoint. ratingCount and ratingSum are derived.',
