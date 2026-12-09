@@ -47,6 +47,12 @@ type OrderLike = {
   id?: DefaultDocumentIDType
 }
 
+type ExistingOrderLike = OrderLike & {
+  amount?: null | number
+  stripePaymentIntentID?: null | string
+  transactions?: (DefaultDocumentIDType | { id?: DefaultDocumentIDType })[] | null
+}
+
 type FinalizeOrderFromPaymentIntentArgs = {
   cartsSlug: CollectionSlug
   customerEmail?: string
@@ -583,17 +589,25 @@ export const finalizeOrderFromPaymentIntent = async ({
 // metadata instead of `cartID`, so rather than creating a new order we mark the
 // existing one paid and flip its transaction to succeeded. Idempotent on the
 // order's stripePaymentIntentID.
+//
+// Called from three places that can race each other: the Stripe webhook, the
+// order page (which settles on view so the customer never waits on the
+// webhook), and the pay route (before it would start another charge).
 export const finalizeExistingOrderPayment = async ({
   orderID,
   ordersSlug,
+  paymentIntent: providedPaymentIntent,
   paymentIntentID,
   req,
+  stripe,
   transactionsSlug,
 }: {
   orderID: string
   ordersSlug: CollectionSlug
+  paymentIntent?: Stripe.PaymentIntent
   paymentIntentID: string
   req: Parameters<PaymentAdapter['confirmOrder']>[0]['req']
+  stripe: Stripe
   transactionsSlug: CollectionSlug
 }): Promise<FinalizeOrderFromPaymentIntentResult> => {
   const numericOrderID = Number.parseInt(orderID, 10)
@@ -606,7 +620,7 @@ export const finalizeExistingOrderPayment = async ({
       overrideAccess: true,
       req,
     })
-    .catch(() => null)) as (OrderLike & { stripePaymentIntentID?: null | string }) | null
+    .catch(() => null)) as ExistingOrderLike | null
 
   if (!order?.id) {
     throw new Error(`Order ${String(orderID)} was not found while finalizing its online payment.`)
@@ -617,10 +631,79 @@ export const finalizeExistingOrderPayment = async ({
     return { created: false, order }
   }
 
+  const paymentIntent =
+    providedPaymentIntent || (await stripe.paymentIntents.retrieve(paymentIntentID))
+
+  if (paymentIntent.status !== 'succeeded') {
+    throw new Error('Payment not completed.')
+  }
+
+  if (getString(paymentIntent.metadata?.orderID) !== String(order.id)) {
+    throw new Error(
+      `PaymentIntent ${paymentIntentID} was not created for order ${String(order.id)}.`,
+    )
+  }
+
   const transaction = await findTransactionByPaymentIntentID({
     paymentIntentID,
     req,
     transactionsSlug,
+  })
+
+  if (order.stripePaymentIntentID) {
+    // A different PaymentIntent already settled this order, so this one is a
+    // second charge. Keep the first payment on the order, still record this
+    // transaction against it so the money can be traced and refunded, and log
+    // loudly: someone has to refund it by hand.
+    if (transaction?.id) {
+      await req.payload.update({
+        id: transaction.id,
+        collection: transactionsSlug,
+        data: { order: order.id, status: 'succeeded' },
+        overrideAccess: true,
+        req,
+      })
+    }
+
+    req.payload.logger.error({
+      amount: paymentIntent.amount,
+      msg: 'stripe.finalize.duplicate_order_payment',
+      orderID: order.id,
+      paymentIntentID,
+      settledByPaymentIntentID: order.stripePaymentIntentID,
+      transactionID: transaction?.id,
+    })
+
+    return { created: false, order, transactionID: transaction?.id }
+  }
+
+  if (typeof order.amount === 'number' && paymentIntent.amount !== order.amount) {
+    req.payload.logger.warn({
+      msg: 'stripe.finalize.existing_order_amount_mismatch',
+      orderAmount: order.amount,
+      orderID: order.id,
+      paidAmount: paymentIntent.amount,
+      paymentIntentID,
+    })
+  }
+
+  const linkedTransactionIDs = (order.transactions || [])
+    .map((entry) => getRelationshipID(entry))
+    .filter((id): id is DefaultDocumentIDType => id !== undefined)
+
+  // The order first: it is what the customer, the owner and the "may I charge
+  // this again?" checks all read. The transaction is bookkeeping.
+  await req.payload.update({
+    id: order.id,
+    collection: ordersSlug,
+    data: {
+      stripePaymentIntentID: paymentIntentID,
+      ...(transaction?.id
+        ? { transactions: [...new Set([...linkedTransactionIDs, transaction.id])] }
+        : {}),
+    },
+    overrideAccess: true,
+    req,
   })
 
   if (transaction?.id) {
@@ -633,17 +716,6 @@ export const finalizeExistingOrderPayment = async ({
     })
   }
 
-  await req.payload.update({
-    id: order.id,
-    collection: ordersSlug,
-    data: {
-      stripePaymentIntentID: paymentIntentID,
-      ...(transaction?.id ? { transactions: [transaction.id] } : {}),
-    },
-    overrideAccess: true,
-    req,
-  })
-
   req.payload.logger.info({
     msg: 'stripe.finalize.existing_order_paid',
     orderID: order.id,
@@ -651,7 +723,9 @@ export const finalizeExistingOrderPayment = async ({
     transactionID: transaction?.id,
   })
 
-  return { created: true, order, transactionID: transaction?.id }
+  const settledOrder: ExistingOrderLike = { ...order, stripePaymentIntentID: paymentIntentID }
+
+  return { created: true, order: settledOrder, transactionID: transaction?.id }
 }
 
 export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter => {
@@ -686,8 +760,10 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
           ? await finalizeExistingOrderPayment({
               orderID: orderIDFromMetadata,
               ordersSlug: 'orders' as CollectionSlug,
+              paymentIntent,
               paymentIntentID: paymentIntent.id,
               req,
+              stripe,
               transactionsSlug: 'transactions' as CollectionSlug,
             })
           : await finalizeOrderFromPaymentIntent({

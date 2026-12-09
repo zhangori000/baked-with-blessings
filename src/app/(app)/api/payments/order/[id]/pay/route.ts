@@ -1,8 +1,9 @@
 import config from '@payload-config'
-import { getPayload } from 'payload'
-import Stripe from 'stripe'
+import { createLocalReq, getPayload } from 'payload'
 
+import { resolveOrderOnlinePayment } from '@/plugins/ecommerce/orderOnlinePayment'
 import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
+import { getStripeServerClient } from '@/utilities/stripeServer'
 import { isPayNowAllowed } from '@/utilities/storeSettings'
 
 const jsonError = (message: string, status = 400) => Response.json({ error: message }, { status })
@@ -16,9 +17,14 @@ const relationshipID = (value: unknown): number | string | undefined => {
 
 /**
  * Phase 3 — let a customer pay online (card / Apple Pay) for a pay-at-pickup
- * order they already placed. Creates a Stripe PaymentIntent for the order amount
- * with `orderID` metadata + a pending Transaction; the Stripe webhook
- * (finalizeExistingOrderPayment) marks the order paid once the charge succeeds.
+ * order they already placed. Hands back a Stripe PaymentIntent for the order
+ * amount, carrying `orderID` metadata, with a pending Transaction linked to the
+ * order.
+ *
+ * One order gets one live PaymentIntent. Before starting a charge this asks
+ * Stripe about the attempts already made: a successful one settles the order
+ * instead of charging again, and an unfinished one is handed back to be
+ * resumed. The order is marked paid by finalizeExistingOrderPayment.
  */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const payload = await getPayload({ config })
@@ -67,21 +73,66 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return jsonError('This order has no amount to charge.', 409)
   }
 
-  const secretKey = process.env.STRIPE_SECRET_KEY
-  if (!secretKey) {
+  const stripe = getStripeServerClient()
+  if (!stripe) {
     return jsonError('Online payment is unavailable right now.', 503)
   }
-  const stripe = new Stripe(secretKey)
+
+  const currency = (order.currency ?? 'USD').toLowerCase()
+
+  try {
+    const req = await createLocalReq({}, payload)
+    const state = await resolveOrderOnlinePayment({ currency, order, req, stripe })
+
+    if (state.kind === 'paid') {
+      return Response.json(
+        { error: 'This order has already been paid online.', paid: true },
+        { status: 409 },
+      )
+    }
+
+    if (state.kind === 'processing') {
+      return jsonError(
+        'Your earlier payment for this order is still processing. Give it a minute, then refresh this page.',
+        409,
+      )
+    }
+
+    if (state.kind === 'resumable') {
+      const paymentIntent =
+        state.paymentIntent.amount === amount
+          ? state.paymentIntent
+          : await stripe.paymentIntents.update(state.paymentIntent.id, { amount })
+
+      if (paymentIntent.amount !== state.paymentIntent.amount) {
+        await payload.update({
+          collection: 'transactions',
+          data: { amount: paymentIntent.amount },
+          id: state.transactionID,
+          overrideAccess: true,
+        })
+      }
+
+      return Response.json({
+        clientSecret: paymentIntent.client_secret ?? '',
+        paymentIntentID: paymentIntent.id,
+      })
+    }
+  } catch (error) {
+    payload.logger.error({ err: error, msg: 'order-pay.resolve.error', orderID: order.id })
+    return jsonError('Could not start payment. Please try again in a moment.', 502)
+  }
 
   try {
     const paymentIntent = await stripe.paymentIntents.create({
       amount,
       automatic_payment_methods: { enabled: true },
-      currency: (order.currency ?? 'USD').toLowerCase(),
+      currency,
       metadata: { orderID: String(order.id) },
     })
 
-    // Pending Transaction; the webhook flips it to succeeded + links the order.
+    // Linked to the order from the start, so a later request can find this
+    // attempt and ask Stripe how it ended.
     await payload.create({
       collection: 'transactions',
       data: {
@@ -89,6 +140,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         currency: (order.currency ?? 'USD') as 'USD',
         customer: customerID,
         items: (Array.isArray(order.items) ? order.items : []) as never,
+        order: order.id,
         paymentMethod: 'stripe',
         status: 'pending',
         stripe: { paymentIntentID: paymentIntent.id },
