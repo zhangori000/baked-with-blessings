@@ -153,7 +153,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       paymentIntentID: paymentIntent.id,
     })
   } catch (error) {
+    // Nothing has been entered yet, so this is never a declined card: it is a
+    // Stripe or configuration problem, and its wording is for the logs.
     payload.logger.error({ err: error, msg: 'order-pay.initiate.error', orderID: order.id })
-    return jsonError(error instanceof Error ? error.message : 'Could not start payment.', 502)
+    return jsonError('Could not start payment. Please try again in a moment.', 502)
   }
 }

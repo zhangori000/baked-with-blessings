@@ -197,7 +197,7 @@ describe('recording a card payment as an order', () => {
 
     expect(result).toMatchObject({ created: false, order: { id: 31 } })
     expect(create).not.toHaveBeenCalled()
-    expect(docs.carts[0]).toMatchObject({ purchasedAt: expect.any(String), status: 'purchased' })
+    expect(docs.carts[0]).toMatchObject({ purchasedAt: expect.any(String) })
     expect(docs.transactions[0]).toMatchObject({ order: 31, status: 'succeeded' })
   })
 

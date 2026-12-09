@@ -447,7 +447,7 @@ const completeCheckoutRecords = async ({
       await req.payload.update({
         id: cartID,
         collection: cartsSlug,
-        data: { purchasedAt: new Date().toISOString(), status: 'purchased' },
+        data: { purchasedAt: new Date().toISOString() },
         overrideAccess: true,
         req,
       })
@@ -624,7 +624,6 @@ export const finalizeOrderFromPaymentIntent = async ({
     collection: cartsSlug,
     data: {
       purchasedAt: timestamp,
-      status: 'purchased',
     },
     overrideAccess: true,
     req,
