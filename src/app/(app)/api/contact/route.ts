@@ -1,5 +1,8 @@
 import config from '@/payload.config'
-import { getOwnerContactNotificationRecipients } from '@/utilities/email/contactChannels'
+import {
+  BAKERY_INBOX,
+  getOwnerContactNotificationRecipients,
+} from '@/utilities/email/contactChannels'
 import { formatBakeryDateTime } from '@/utilities/businessInfo'
 import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -129,12 +132,21 @@ export const POST = async (request: Request) => {
 
     return Response.json({ success: true })
   } catch (error) {
-    const status =
-      error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'
-        ? error.status
-        : 500
-    const message = error instanceof Error ? error.message : 'Unable to send this message.'
+    if (error instanceof ContactSubmissionError) {
+      return Response.json({ error: error.message, success: false }, { status: error.status })
+    }
 
-    return Response.json({ error: message, success: false }, { status })
+    // The message is kept nowhere but this email, so if it does not go out it
+    // is gone. Leave a trace, and give the visitor a way to reach the bakery
+    // instead of the mail provider's own error text.
+    payload.logger.error({ err: error, msg: 'contact.message_not_sent' })
+
+    return Response.json(
+      {
+        error: `We could not send your message. Please email us directly at ${BAKERY_INBOX}.`,
+        success: false,
+      },
+      { status: 502 },
+    )
   }
 }
