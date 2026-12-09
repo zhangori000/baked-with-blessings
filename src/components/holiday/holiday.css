@@ -92,3 +92,81 @@
   opacity: 0.76;
   white-space: nowrap;
 }
+
+/*
+ * The inbox ("From the baker"): the holiday note sits at the top of Updates
+ * as a larger entry, with the four cookies, while the run is on. It uses the
+ * inbox's own ink colors so it reads as part of that panel.
+ */
+.holidayInboxFeature {
+  display: grid;
+  gap: 0.4rem;
+  width: 100%;
+  margin: 0.45rem 0 0.35rem;
+  padding: 0.85rem 0.85rem 0.8rem;
+  border: 1px solid rgb(28 24 16 / 14%);
+  border-radius: 0.7rem;
+  background: rgb(28 24 16 / 3%);
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.holidayInboxFeature:hover,
+.holidayInboxFeature:focus-visible {
+  background: rgb(28 24 16 / 6%);
+}
+
+.holidayInboxFeatureEyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: rgb(28 24 16 / 62%);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.holidayInboxFeatureTitle {
+  font-size: 1.12rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.holidayInboxFeatureLead {
+  color: rgb(28 24 16 / 70%);
+  font-size: 0.88rem;
+  line-height: 1.4;
+}
+
+.holidayInboxFeatureFlavors {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+}
+
+.holidayInboxFeatureFlavor {
+  display: grid;
+  justify-items: center;
+  gap: 0.15rem;
+  color: rgb(28 24 16 / 78%);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.holidayInboxFeaturePhoto {
+  width: 3.5rem;
+  height: 3.5rem;
+  object-fit: cover;
+}
+
+.holidayInboxFeatureMore {
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}

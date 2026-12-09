@@ -119,6 +119,13 @@ export const holidaySpecial = {
   ] satisfies HolidayPickup[],
 } as const
 
+/**
+ * The title of the holiday note in the Announcements inbox. The inbox shows the
+ * note larger while the run is on, and `scripts/sync-holiday-announcement.ts`
+ * finds the note by this title, so keep it as it is once the note is posted.
+ */
+export const HOLIDAY_ANNOUNCEMENT_TITLE = 'Holiday specials, until December 20'
+
 export const isHolidaySpecialActive = (now: Date = new Date()) =>
   holidaySpecial.enabled && now.getTime() < Date.parse(holidaySpecial.endsAt)
 
