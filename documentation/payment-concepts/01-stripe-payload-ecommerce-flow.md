@@ -301,25 +301,24 @@ Redirect only when the selected payment method requires it.
 
 The modal will not survive a full redirect. Browser navigation reloads the app. Therefore, redirect-capable payments need a real return page that can finish/reconcile the order.
 
-Good return URL pattern:
+Both checkouts (the cart modal and "Pay now" on an existing order) use the same return URL:
 
 ```txt
-/orders/confirm?payment_intent=pi_...
+/checkout/confirm-order
 ```
 
-or:
+Stripe appends `payment_intent`, `payment_intent_client_secret` and `redirect_status` to it. The page is a server component (`resolveStripeReturn` in `src/plugins/ecommerce/stripeReturn.ts`) and uses only those parameters:
 
 ```txt
-/checkout/confirm-order?payment_intent=pi_...
+client secret does not match  -> "We could not confirm this payment"
+PaymentIntent succeeded       -> record it, redirect to /orders/:id
+PaymentIntent processing      -> "Your payment is processing"
+anything else                 -> "That payment did not go through"
 ```
 
-The return page should show:
+It must not depend on the browser's cart. The ecommerce provider restores the cart after the page has mounted, so the plugin's client `confirmOrder()` throws "Cart is empty." when it is called on page load. The return page used to do exactly that, and every customer who came back from a redirect saw that error after a successful charge.
 
-```txt
-Finishing your order...
-```
-
-Then it should call the same order-finalization logic and redirect to the final order page.
+The client secret check is the authorization. Stripe hands the secret only to the browser making the payment, so a visitor who merely knows a PaymentIntent ID is shown nothing.
 
 ## Why webhooks matter
 
@@ -447,6 +446,54 @@ Call from browser and webhook -> still one order
 ```
 
 This prevents duplicate orders.
+
+## Paying online for an order that already exists
+
+A pay-at-pickup order can be paid on the website later, from the order page ("Pay now"). There is no cart at that point, so this path is separate from cart checkout:
+
+```txt
+Order page -> POST /api/payments/order/:id/pay
+           -> PaymentIntent with metadata.orderID, pending Transaction linked to the order
+           -> Payment Element -> stripe.confirmPayment
+           -> order is settled by finalizeExistingOrderPayment
+```
+
+`finalizeStripePaymentIntent` routes on the metadata: `cartID` creates an order, `orderID` settles an existing one.
+
+Rules that keep this path from charging twice:
+
+```txt
+One order has one live PaymentIntent. A second tap on "Pay now" resumes it.
+Before starting a charge, ask Stripe how earlier attempts ended
+  (resolveOrderOnlinePayment). Succeeded -> settle the order, refuse the charge.
+  Processing -> refuse. Unfinished -> hand the same PaymentIntent back.
+The order page runs the same check when it renders (settleOrderIfPaidOnline),
+  so it is correct right after payment even if the webhook is late.
+A second successful PaymentIntent never replaces the first on the order.
+  It is logged as stripe.finalize.duplicate_order_payment and must be refunded by hand.
+```
+
+The owner gets a "now paid online" email for these, sent from the webhook, because her first email for the order said to collect payment at pickup.
+
+## Payments the site did not start
+
+The Stripe account also receives payments that never touch this site, such as a card taken at the market stand or a payment link. Stripe sends `payment_intent.succeeded` for those too. The webhook answers 200 and ignores any PaymentIntent with no matching transaction (`UnknownPaymentIntentError`). Answering with an error would make Stripe retry for days and can get the endpoint disabled, which would stop real orders from being recorded.
+
+A real failure while saving a site payment still returns an error, so Stripe retries it.
+
+## What must never happen: charging twice
+
+```txt
+Cart checkout: if the cart's earlier PaymentIntent already succeeded, initiate
+  records the order from it and returns { alreadyPaid, orderID } instead of
+  creating a new PaymentIntent. The cart modal goes straight to "Order received".
+After a successful charge the browser retries confirm-order. If it still fails,
+  the form is replaced by "Your payment went through" with no Pay button.
+finalizeOrderFromPaymentIntent writes the order first. If an earlier run stopped
+  before closing the cart and transaction, the next run finishes them.
+```
+
+The plugin replaces anything an adapter throws from `initiatePayment` with "Error initiating payment.". Problems the customer can act on are therefore returned as `{ error }` (`CheckoutUserError`), which the plugin's client hook turns back into a readable message.
 
 ## Cart lifecycle discussion
 
@@ -889,22 +936,34 @@ Order page exists
 Orders and items are saved in Postgres
 ```
 
-### Important next hardening
+### Hardening that is done
 
 ```txt
-Create shared finalizeOrderFromPaymentIntent
-Use same finalization from confirm-order and webhook
-Make finalization idempotent
-Prevent purchased carts from being reused accidentally
-Decide whether to keep clearCart or switch to clearSession after order
-Add owner notification with orders.afterChange
+Shared, idempotent finalization used by confirm-order, the webhook and the return page
+Purchased carts cannot be paid for again
+Owner notification from orders.afterChange
+Server-side return page for payment methods that leave the site
+"Pay now" on an existing order cannot charge twice
+Webhook ignores payments the site did not start
 ```
+
+### Apple Pay
+
+Apple Pay is a tab inside the Payment Element, in the cart checkout and in "Pay now" on an order. It needs no code of its own, but two things outside the code decide whether it shows:
+
+```txt
+The domain must be registered in Stripe, in live mode:
+  Dashboard -> Settings -> Payment method domains -> bakedwithblessings.com
+  (www redirects to the apex, so the apex is the one that matters.
+   A preview deployment has its own domain and needs its own entry.)
+The customer needs Safari, or another browser on a recent iPhone, with a card in Wallet.
+```
+
+In the code, keep `elements.submit()` as the first awaited call in the Pay button's handler. Apple only opens the payment sheet from a user gesture, and any `await` placed before it breaks that.
 
 ### Later improvements
 
 ```txt
-Better redirect return page for Klarna, bank, and 3D Secure methods
-Apple Pay domain setup for production domain
 Customer receipt emails
 Owner SMS alerts
 Abandoned cart analytics

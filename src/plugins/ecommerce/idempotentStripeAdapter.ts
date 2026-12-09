@@ -915,9 +915,9 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
 
         // A pay-at-pickup order paid online afterwards. The owner was told to
         // collect payment at the handoff, so tell her it is settled. Sent from
-        // the webhook alone (Stripe delivers it once per payment) rather than
-        // from wherever the order was settled, because the order page can
-        // settle the same payment at the same moment.
+        // the webhook alone, which Stripe normally delivers once per payment,
+        // rather than from wherever the order was settled: the order page can
+        // settle the same payment at the same moment and would send a second.
         if (getString(paymentIntent.metadata?.orderID)) {
           try {
             await sendOwnerOrderPaidOnlineNotification({
