@@ -79,10 +79,22 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const currency = (order.currency ?? 'USD').toLowerCase()
+  let earlierAttempts = 0
 
   try {
     const req = await createLocalReq({}, payload)
     const state = await resolveOrderOnlinePayment({ currency, order, req, stripe })
+
+    if (state.kind === 'none') {
+      earlierAttempts = state.attempts
+    }
+
+    if (state.kind === 'unknown') {
+      return jsonError(
+        'We could not check whether this order has already been paid. Please try again in a moment.',
+        503,
+      )
+    }
 
     if (state.kind === 'paid') {
       return Response.json(
@@ -124,29 +136,47 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   try {
-    const paymentIntent = await stripe.paymentIntents.create({
-      amount,
-      automatic_payment_methods: { enabled: true },
-      currency,
-      metadata: { orderID: String(order.id) },
+    // Two requests that arrive together (two tabs, a double tap that got through) both see
+    // "no attempt yet". The key makes Stripe hand both the same PaymentIntent, so there is
+    // still only one thing to pay. It changes once an attempt is on record, so a customer
+    // whose first attempt was abandoned or expired can still start a fresh one.
+    const paymentIntent = await stripe.paymentIntents.create(
+      {
+        amount,
+        automatic_payment_methods: { enabled: true },
+        currency,
+        metadata: { orderID: String(order.id) },
+      },
+      { idempotencyKey: `order-pay-${order.id}-${amount}-${currency}-${earlierAttempts}` },
+    )
+
+    const recorded = await payload.find({
+      collection: 'transactions',
+      depth: 0,
+      limit: 1,
+      overrideAccess: true,
+      pagination: false,
+      where: { 'stripe.paymentIntentID': { equals: paymentIntent.id } },
     })
 
     // Linked to the order from the start, so a later request can find this
     // attempt and ask Stripe how it ended.
-    await payload.create({
-      collection: 'transactions',
-      data: {
-        amount,
-        currency: (order.currency ?? 'USD') as 'USD',
-        customer: customerID,
-        items: (Array.isArray(order.items) ? order.items : []) as never,
-        order: order.id,
-        paymentMethod: 'stripe',
-        status: 'pending',
-        stripe: { paymentIntentID: paymentIntent.id },
-      },
-      overrideAccess: true,
-    })
+    if (!recorded.docs.length) {
+      await payload.create({
+        collection: 'transactions',
+        data: {
+          amount,
+          currency: (order.currency ?? 'USD') as 'USD',
+          customer: customerID,
+          items: (Array.isArray(order.items) ? order.items : []) as never,
+          order: order.id,
+          paymentMethod: 'stripe',
+          status: 'pending',
+          stripe: { paymentIntentID: paymentIntent.id },
+        },
+        overrideAccess: true,
+      })
+    }
 
     return Response.json({
       clientSecret: paymentIntent.client_secret ?? '',

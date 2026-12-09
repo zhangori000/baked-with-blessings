@@ -12,10 +12,19 @@ type OrderForOnlinePayment = {
 }
 
 export type OrderOnlinePaymentState =
-  | { kind: 'none' }
+  /** Nothing is in the way of a new charge. `attempts` counts the ones already made. */
+  | { attempts: number; kind: 'none' }
   | { kind: 'paid'; paymentIntentID: string }
   | { kind: 'processing' }
   | { kind: 'resumable'; paymentIntent: Stripe.PaymentIntent; transactionID: number | string }
+  /** Stripe could not say how an earlier attempt ended, so it may have been paid. */
+  | { kind: 'unknown' }
+
+// Stripe's answer for a PaymentIntent it has no record of. That attempt took no money.
+const isMissingAtStripe = (error: unknown) =>
+  Boolean(error) &&
+  typeof error === 'object' &&
+  (error as { code?: unknown }).code === 'resource_missing'
 
 const isResumableStatus = (status: Stripe.PaymentIntent.Status) =>
   status === 'requires_payment_method' ||
@@ -61,6 +70,7 @@ export const resolveOrderOnlinePayment = async ({
   })
 
   let isProcessing = false
+  let isUnknown = false
   let resumable: undefined | { paymentIntent: Stripe.PaymentIntent; transactionID: number | string }
 
   for (const attempt of attempts.docs) {
@@ -81,6 +91,13 @@ export const resolveOrderOnlinePayment = async ({
         orderID: order.id,
         paymentIntentID,
       })
+
+      // An attempt whose outcome cannot be read may be a paid one. Starting another charge
+      // on a guess is how a customer pays twice, so the caller is told to wait instead.
+      if (!isMissingAtStripe(error)) {
+        isUnknown = true
+      }
+
       continue
     }
 
@@ -120,7 +137,13 @@ export const resolveOrderOnlinePayment = async ({
     return { kind: 'processing' }
   }
 
-  return resumable ? { kind: 'resumable', ...resumable } : { kind: 'none' }
+  if (isUnknown) {
+    return { kind: 'unknown' }
+  }
+
+  return resumable
+    ? { kind: 'resumable', ...resumable }
+    : { attempts: attempts.docs.length, kind: 'none' }
 }
 
 /**

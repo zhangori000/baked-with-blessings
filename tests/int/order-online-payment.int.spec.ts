@@ -21,6 +21,12 @@ type StoredTransaction = {
 
 type FakeIntent = { amount?: number; orderID?: string; status: string }
 
+/** What Stripe throws for a PaymentIntent it has no record of. */
+const missingAtStripe = (paymentIntentID: string) =>
+  Object.assign(new Error(`No such payment_intent: ${paymentIntentID}`), {
+    code: 'resource_missing',
+  })
+
 /**
  * A pay-at-pickup order, the online-payment attempts started for it, and what
  * Stripe would say about each attempt. Writes land on the same objects the test
@@ -65,7 +71,11 @@ const makeScenario = ({
     const intent = intents[paymentIntentID]
 
     if (!intent) {
-      throw new Error(`No such payment_intent: ${paymentIntentID}`)
+      throw missingAtStripe(paymentIntentID)
+    }
+
+    if (intent.status === 'stripe is down') {
+      throw new Error('An error occurred with our connection to Stripe.')
     }
 
     return {
@@ -151,6 +161,32 @@ describe('paying online for an order that already exists (pay-at-pickup, then "P
     expect(order.stripePaymentIntentID).toBeUndefined()
   })
 
+  it('does not offer a new charge while Stripe cannot say how an earlier attempt ended', async () => {
+    const order: StoredOrder = { amount: 2800, id: 7 }
+    const { req, stripe } = makeScenario({
+      intents: { pi_maybe_paid: { status: 'stripe is down' } },
+      order,
+      transactions: [pendingAttempt(4, 'pi_maybe_paid')],
+    })
+
+    await expect(
+      resolveOrderOnlinePayment({ currency: 'usd', order, req, stripe }),
+    ).resolves.toEqual({ kind: 'unknown' })
+  })
+
+  it('lets the customer start again when Stripe has no record of the earlier attempt', async () => {
+    const order: StoredOrder = { amount: 2800, id: 7 }
+    const { req, stripe } = makeScenario({
+      intents: {},
+      order,
+      transactions: [pendingAttempt(4, 'pi_gone')],
+    })
+
+    await expect(
+      resolveOrderOnlinePayment({ currency: 'usd', order, req, stripe }),
+    ).resolves.toEqual({ attempts: 1, kind: 'none' })
+  })
+
   it("never settles an order with another order's payment", async () => {
     const order: StoredOrder = { amount: 2800, id: 7 }
     const { req, stripe } = makeScenario({
@@ -161,7 +197,7 @@ describe('paying online for an order that already exists (pay-at-pickup, then "P
 
     await expect(
       resolveOrderOnlinePayment({ currency: 'usd', order, req, stripe }),
-    ).resolves.toEqual({ kind: 'none' })
+    ).resolves.toEqual({ attempts: 1, kind: 'none' })
     expect(order.stripePaymentIntentID).toBeUndefined()
 
     await expect(
