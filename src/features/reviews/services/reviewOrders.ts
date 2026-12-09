@@ -40,9 +40,9 @@ type FindOnly = { find: (args: FindArgs) => Promise<{ docs: Doc[] }> }
 const ORDER_TOKEN_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const ORDER_ID_PATTERN = /^\d{1,10}$/
 const PICKER_WINDOW_DAYS = 180
-const PRESELECT_WINDOW_DAYS = 60
+export const PRESELECT_WINDOW_DAYS = 60
 const PICKER_FETCH_LIMIT = 10
-const PICKER_MAX_CHOICES = 5
+export const PICKER_MAX_CHOICES = 5
 const DAY_MS = 24 * 60 * 60 * 1000
 
 const orderSelect = { createdAt: true, items: true, status: true } as const

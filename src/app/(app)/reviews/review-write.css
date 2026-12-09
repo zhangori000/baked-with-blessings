@@ -218,6 +218,21 @@
   margin: 0;
 }
 
+.reviewWriteOrderSignedOut {
+  display: grid;
+  justify-items: start;
+}
+
+.reviewWriteOrderSignedOut p {
+  margin: 0;
+}
+
+.reviewWriteOrderSignedOut > .reviewWriteTextButton,
+.reviewWriteOrder > .reviewWriteTextButton {
+  justify-self: start;
+  padding-inline: 0;
+}
+
 .reviewWriteOrderNotice {
   margin-bottom: var(--bakery-space-1);
 }

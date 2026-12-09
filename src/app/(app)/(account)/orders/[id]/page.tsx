@@ -22,6 +22,7 @@ import { communityHref } from '@/utilities/routes'
 import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
 import { isPayNowAllowed } from '@/utilities/storeSettings'
 import { OrderPayPanel } from './OrderPayPanel.client'
+import { RememberDeviceOrder } from './RememberDeviceOrder.client'
 import { buildReviewAnchorHref, buildReviewWriteHref } from '@/features/reviews/links'
 import { getOrderReviewStates } from '@/features/reviews/services/reviewOrders'
 
@@ -189,6 +190,7 @@ export default async function Order({ params, searchParams }: PageProps) {
 
   return (
     <div className="space-y-6">
+      {!user && order.accessToken ? <RememberDeviceOrder token={order.accessToken} /> : null}
       {canPostNote ? (
         <NewOrderNotePrompt alreadyPosted={Boolean(existingCommunityNote)} orderId={order.id} />
       ) : null}
