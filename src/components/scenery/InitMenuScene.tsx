@@ -1,6 +1,6 @@
 import React from 'react'
 
-import { persistentMenuSceneStorageKey } from './menuHeroScenery'
+import { menuSceneTones, persistentMenuSceneStorageKey } from './menuHeroScenery'
 import { defaultMenuScene, menuSceneLoadingTokens } from './menuSceneLoadingTokens'
 
 export const InitMenuScene: React.FC = () => {
@@ -12,9 +12,10 @@ export const InitMenuScene: React.FC = () => {
     var storageKey = '${persistentMenuSceneStorageKey}';
     var defaultScene = '${defaultMenuScene}';
     var sceneTokens = ${JSON.stringify(menuSceneLoadingTokens)};
+    var activeScenes = ${JSON.stringify(menuSceneTones)};
 
     function sceneIsValid(scene) {
-      return Boolean(scene && sceneTokens[scene]);
+      return Boolean(scene && sceneTokens[scene] && activeScenes.indexOf(scene) !== -1);
     }
 
     function readCookie(name) {

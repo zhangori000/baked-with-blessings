@@ -1,0 +1,46 @@
+<svg width="250" height="132" viewBox="0 0 250 132" xmlns="http://www.w3.org/2000/svg">
+  <path d="M20 104H230L214 124C212 127 208 128 204 128H44C38 128 34 126 32 122Z" fill="#7a3a48" opacity="0.82" />
+  <path d="M20 104H230L224 112H24Z" fill="#5f6f96" opacity="0.4" />
+  <path d="M30 112L20 122L34 122Z" fill="#5a2c38" opacity="0.8" />
+  <path d="M26 74L36 42L42 42L36 74Z" fill="#f2b33d" />
+  <path d="M34 44L60 56L58 59L34 49Z" fill="#f2b33d" />
+  <path d="M58 57V68" stroke="#3a4656" stroke-width="1.2" />
+  <path d="M148 28V4" stroke="#3a4656" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M138 10H158" stroke="#3a4656" stroke-width="2.4" stroke-linecap="round" />
+  <path d="M148 5L162 9L148 13Z" fill="#f2b33d" />
+  <path d="M100 12H122L124 30H98Z" fill="#f2a53a" />
+  <path d="M100 12H122L122.6 18H99.4Z" fill="#2c3a4a" />
+  <path d="M99 21H123L123.4 25H98.6Z" fill="#ffffff" />
+  <path d="M82 28H142L146 46H82Z" fill="#ffffff" />
+  <path d="M82 28H142L143 32H82Z" fill="#e3ebf1" />
+  <path d="M86 34H140L141.6 42H86Z" fill="#2f4a63" />
+  <path d="M99 34V42M112 34V42M126 34V42" stroke="#ffffff" stroke-width="1.6" />
+  <path d="M58 46H158L164 74H58Z" fill="#f6f9fb" />
+  <path d="M58 46H158L159 50H58Z" fill="#dfe8ee" />
+  <path d="M58 68H162.6L164 74H58Z" fill="#dfe8ee" />
+  <g fill="#6fb7d6">
+    <circle cx="72" cy="59" r="3.6" />
+    <circle cx="88" cy="59" r="3.6" />
+    <circle cx="104" cy="59" r="3.6" />
+    <circle cx="120" cy="59" r="3.6" />
+    <circle cx="136" cy="59" r="3.6" />
+  </g>
+  <path d="M142 52H156L158 60H142Z" fill="#f08a3c" />
+  <path d="M142 60H158L156 64H144Z" fill="#d86f2a" />
+  <path d="M8 74H240L246 68L250 72L230 104H20Z" fill="#d9453b" />
+  <path d="M8 74H240L246 68L250 72L248.4 75H8.6Z" fill="#ef6a5a" />
+  <path d="M14 94H236.4L230 104H20Z" fill="#b3312c" />
+  <path d="M12 84H242.6L241 87H12.8Z" fill="#ffffff" />
+  <path d="M170 74V66H232V74" stroke="#f6f9fb" stroke-width="1.6" fill="none" />
+  <path d="M182 66V74M196 66V74M210 66V74M222 66V74" stroke="#f6f9fb" stroke-width="1.2" />
+  <path d="M12 74V66H54V74" stroke="#f6f9fb" stroke-width="1.6" fill="none" />
+  <path d="M26 66V74M40 66V74" stroke="#f6f9fb" stroke-width="1.2" />
+  <circle cx="226" cy="80" r="2.4" fill="#8f2622" />
+  <g fill="#ffffff">
+    <ellipse cx="232" cy="104" rx="12" ry="3.6" />
+    <ellipse cx="216" cy="105" rx="9" ry="2.6" opacity="0.9" />
+    <ellipse cx="244" cy="102.6" rx="5" ry="2.6" opacity="0.9" />
+    <ellipse cx="22" cy="104.6" rx="12" ry="2.6" opacity="0.85" />
+    <ellipse cx="120" cy="104.6" rx="96" ry="1.6" opacity="0.8" />
+  </g>
+</svg>

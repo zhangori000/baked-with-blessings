@@ -32,6 +32,8 @@ import {
   menuScenePriceShadowByScene,
   menuHeroSkyByScene,
   menuSceneButtonAuraByScene,
+  defaultMenuScene,
+  isWinterScene,
   type SceneTone,
 } from '@/components/scenery/menuHeroScenery'
 import { buildCloudSpawnPosition } from '@/components/scenery/cloudSpawnPlacement'
@@ -43,6 +45,7 @@ import { EcosystemLayer } from '@/components/scenery/ecosystem/EcosystemLayer'
 import { useEcosystem } from '@/components/scenery/ecosystem/useEcosystem'
 import { ScenePicker } from '@/components/scenery/ScenePicker'
 import { SceneSpawnLayer } from '@/components/scenery/SceneSpawnLayer'
+import { SnowfallLayer } from '@/components/scenery/SnowfallLayer'
 import { SpawnTray } from '@/components/scenery/SpawnTray'
 import type { SceneSpawnable } from '@/components/scenery/spawnables'
 import { useSceneSprites } from '@/components/scenery/useSceneSprites'
@@ -717,7 +720,7 @@ function HomeCookieJumpRig({
   )
 }
 export function HomeCookieCarousel({
-  initialSceneryTone = 'dawn',
+  initialSceneryTone = defaultMenuScene,
   posters,
   sceneVariant = 'grassland',
 }: HomeCookieCarouselProps) {
@@ -1261,6 +1264,10 @@ export function HomeCookieCarousel({
                   />
                 </picture>
 
+                {isWinterScene(sceneTone) ? (
+                  <SnowfallLayer className="homeCookieSnowfall" scene={sceneTone} />
+                ) : null}
+
                 {staticSceneClouds.map((cloud) => (
                   <Image
                     alt=""
@@ -1520,6 +1527,9 @@ export function HomeCookieCarousel({
                   layer="front"
                   store={ecosystem.store}
                 />
+                {isWinterScene(sceneTone) ? (
+                  <SnowfallLayer className="homeCookieSnowfall" depth="front" scene={sceneTone} />
+                ) : null}
               </>
             ) : (
               <div aria-hidden="true" className="homeCookieMeadowClip">
@@ -1888,6 +1898,31 @@ export function HomeCookieCarousel({
 
         .homeCookieSpawnLayer--sky {
           z-index: 9;
+        }
+
+        /* Winter snow: small flakes behind the clouds and creatures, a few big ones in front. */
+        .homeCookieSnowfall {
+          z-index: 7;
+        }
+
+        .homeCookieSnowfall.snowfallLayer--front {
+          z-index: 18;
+        }
+
+        /* Winter backdrops keep their ground in view on a short screen (a phone with its
+           browser bars showing) and give up sky instead. Antarctica keeps its waterline and
+           its sea floor, so it gives up a little of each end. These must match the focus
+           values in ecosystem/backdropLines.ts, which is where the creatures learn where the
+           painted ground is. */
+        .homeCookieScene-santa-village .homeCookieSceneSky img,
+        .homeCookieScene-timber-forest .homeCookieSceneSky img,
+        .homeCookieScene-snowy-park .homeCookieSceneSky img {
+          object-position: center bottom;
+        }
+
+        .homeCookieScene-antarctic .homeCookieSceneSky img,
+        .homeCookieScene-arctic .homeCookieSceneSky img {
+          object-position: center 55%;
         }
 
         .homeCookieSpawnLayer--ground {

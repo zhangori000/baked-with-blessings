@@ -32,6 +32,12 @@ import './species/prehistoric.css'
 import './species/siege.css'
 import './species/siege-wizards.css'
 import './species/undersea.css'
+import './species/winter.css'
+import './species/santa-village.css'
+import './species/timber-forest.css'
+import './species/antarctic.css'
+import './species/arctic.css'
+import './species/snowy-park.css'
 
 const EcoThing = memo(function EcoThing({
   store,

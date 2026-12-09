@@ -1,0 +1,18 @@
+<svg width="124" height="84" viewBox="0 0 124 84" xmlns="http://www.w3.org/2000/svg">
+  <path d="M8 40H110L115 54L102 72L80 82L52 66L30 72L14 56Z" fill="#8ad3e2" opacity="0.94" />
+  <path d="M8 40H84L74 58L52 66L30 72L14 56Z" fill="#c6eef2" opacity="0.9" />
+  <path d="M84 40H110L115 54L102 72L80 82L74 58Z" fill="#5fb9d2" opacity="0.8" />
+  <path d="M30 72L52 66L46 54L26 56Z" fill="#9fdbe7" opacity="0.7" />
+  <path d="M10 16L20 23L60 25L112 26L110 40H7Z" fill="#a6cfe9" />
+  <path d="M10 16L20 23L23 40H7Z" fill="#7aafd8" />
+  <path d="M20 23L60 25L57 40H23Z" fill="#b7d9ef" />
+  <path d="M60 25L112 26L110 40H57Z" fill="#8fbfe2" />
+  <path d="M20 23L60 25L112 26L111.4 29.8L60 28.8L21 26.8Z" fill="#699fcd" opacity="0.72" />
+  <path d="M92 29.4L96 40H89Z" fill="#699fcd" opacity="0.7" />
+  <path d="M40 28L42 40H38.4Z" fill="#7aafd8" opacity="0.7" />
+  <path d="M10 16L28 7L70 5L104 6L117 11L106 18L115 23L112 26L60 25L20 23Z" fill="#ffffff" />
+  <path d="M28 7L70 5L104 6L96 10L64 10Z" fill="#e3eff7" />
+  <path d="M117 11L106 18L115 23L112 26L102 18Z" fill="#7aafd8" />
+  <path d="M38 17.4Q54 15 70 17.4Q54 19.8 38 17.4Z" fill="#d3e5f1" />
+  <path d="M4 38.4H113V42H4Z" fill="#ffffff" opacity="0.96" />
+</svg>

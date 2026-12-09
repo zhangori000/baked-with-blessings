@@ -1,0 +1,310 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 430 860" width="430" height="860" preserveAspectRatio="xMidYMin slice" role="img" aria-label="The Southern Ocean at the edge of the ice, seen above and below the water">
+  <title>Antarctica</title>
+  <defs>
+    <linearGradient id="polarMSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b5d8ec" />
+      <stop offset="55%" stop-color="#d2e8f3" />
+      <stop offset="100%" stop-color="#f1f8fa" />
+    </linearGradient>
+    <radialGradient id="polarMSun" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#fffbea" stop-opacity="0.95" />
+      <stop offset="28%" stop-color="#fff6d8" stop-opacity="0.55" />
+      <stop offset="100%" stop-color="#fff6d8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="polarMFarSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cfe7f1" />
+      <stop offset="100%" stop-color="#a9d4e6" />
+    </linearGradient>
+    <linearGradient id="polarMSea" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#cdeff2" />
+      <stop offset="16%" stop-color="#aee2ea" />
+      <stop offset="38%" stop-color="#78c7da" />
+      <stop offset="62%" stop-color="#3f98b8" />
+      <stop offset="84%" stop-color="#1c688b" />
+      <stop offset="100%" stop-color="#0e4a6b" />
+    </linearGradient>
+    <linearGradient id="polarMShaft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.34" />
+      <stop offset="70%" stop-color="#ffffff" stop-opacity="0.07" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="polarMKeel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#eefbfc" />
+      <stop offset="45%" stop-color="#c3eaf0" />
+      <stop offset="100%" stop-color="#7fc4d8" />
+    </linearGradient>
+    <linearGradient id="polarMKeelFar" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e3f7f9" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#a5dde8" stop-opacity="0.35" />
+    </linearGradient>
+    <linearGradient id="polarMFloor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#2f7996" />
+      <stop offset="45%" stop-color="#1d5a77" />
+      <stop offset="100%" stop-color="#0f4059" />
+    </linearGradient>
+    <linearGradient id="polarMHaze" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4ea3c0" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#2b7c9d" stop-opacity="0.9" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sky -->
+  <rect width="430" height="332" fill="url(#polarMSky)" />
+  <ellipse cx="104" cy="178" rx="118" ry="104" fill="url(#polarMSun)" />
+  <circle cx="104" cy="178" r="13" fill="#fffdf1" />
+  <g fill="#ffffff">
+    <path d="M20 132Q90 122 176 128Q226 132 250 140Q170 138 96 142Q44 142 20 132Z" opacity="0.5" />
+    <path d="M150 226Q214 218 280 224Q230 232 186 232Q160 231 150 226Z" opacity="0.4" />
+    <path d="M250 110Q320 102 404 110Q350 118 300 118Q266 116 250 110Z" opacity="0.42" />
+  </g>
+
+  <!-- Far mountains -->
+  <path d="M0 318V268L26 252L50 264L84 244L116 270L150 262L186 284L224 276L258 286L290 262L318 274L352 240L384 262L412 236L430 246V318Z" fill="#c3d8e8" />
+  <g fill="#e0ebf4">
+    <path d="M84 244L116 270L100 272L88 260L76 266Z" />
+    <path d="M26 252L50 264L36 268L28 260L16 266Z" />
+    <path d="M150 262L186 284L166 282L154 272L142 276Z" />
+    <path d="M290 262L318 274L302 276L292 270L282 274Z" />
+    <path d="M352 240L384 262L366 264L354 252L342 258Z" />
+    <path d="M412 236L430 246V254L414 248L402 254Z" />
+  </g>
+  <g fill="#b3ccdf" opacity="0.7">
+    <path d="M84 244L72 280L56 282L68 258Z" />
+    <path d="M352 240L338 280L322 280L336 256Z" />
+    <path d="M412 236L398 276L384 276L396 252Z" />
+  </g>
+
+  <!-- Ice shelf -->
+  <path d="M0 318V292L50 290L68 296L130 295L148 300L214 299L232 304L300 303L318 298L430 296V318Z" fill="#d9edf6" />
+  <path d="M0 292L50 290L68 296L130 295L148 300L214 299L232 304L300 303L318 298L430 296V300L318 302L300 307L232 308L214 303L148 304L130 299L68 300L50 294L0 296Z" fill="#ffffff" />
+  <g fill="#b9d9ea">
+    <path d="M18 298L23 298L22 318L15 318Z" />
+    <path d="M44 297L47 297L49 318L42 318Z" />
+    <path d="M90 301L95 301L94 318L87 318Z" />
+    <path d="M118 301L121 301L123 318L116 318Z" />
+    <path d="M170 306L175 306L174 318L167 318Z" />
+    <path d="M200 306L203 306L205 318L198 318Z" />
+    <path d="M256 310L260 310L261 318L254 318Z" />
+    <path d="M284 309L287 309L289 318L282 318Z" />
+  </g>
+  <g fill="#a5cbe1" opacity="0.75">
+    <path d="M50 294L68 300L68 318L60 318Z" />
+    <path d="M130 299L148 304L148 318L140 318Z" />
+    <path d="M214 303L232 308L232 318L224 318Z" />
+  </g>
+  <g fill="#35506a">
+    <ellipse cx="100" cy="293" rx="1.5" ry="2.8" />
+    <ellipse cx="106" cy="293.4" rx="1.4" ry="2.6" />
+    <ellipse cx="120" cy="293" rx="1.5" ry="2.8" />
+    <ellipse cx="184" cy="297" rx="1.4" ry="2.6" />
+    <ellipse cx="190" cy="297.2" rx="1.5" ry="2.8" />
+  </g>
+
+  <!-- A distant tabular iceberg -->
+  <path d="M150 318L153 308L164 304L210 303L220 308L223 318Z" fill="#e6f3f9" />
+  <path d="M153 308L164 304L210 303L220 308L214 309L164 310Z" fill="#ffffff" />
+  <path d="M210 303L220 308L223 318L211 318Z" fill="#bcdaea" />
+
+  <!-- Far water -->
+  <rect y="317" width="430" height="15" fill="url(#polarMFarSea)" />
+  <g fill="#ffffff">
+    <path d="M0 319H140Q126 322 96 322H0Z" opacity="0.55" />
+    <path d="M146 320H228Q214 323 188 323Q162 323 146 320Z" opacity="0.6" />
+    <path d="M74 323H134V324.4H74Z" opacity="0.85" />
+    <path d="M62 326H146V327.4H62Z" opacity="0.7" />
+    <path d="M84 320.4H124V321.6H84Z" opacity="0.9" />
+    <path d="M176 326H250V327H176Z" opacity="0.4" />
+  </g>
+
+  <!-- Pancake ice far out -->
+  <g fill="#ffffff">
+    <ellipse cx="246" cy="321.4" rx="9" ry="1.1" opacity="0.75" />
+    <ellipse cx="268" cy="323.6" rx="12" ry="1.2" opacity="0.6" />
+    <ellipse cx="42" cy="324.6" rx="10" ry="1.1" opacity="0.6" />
+    <ellipse cx="160" cy="324.8" rx="7" ry="0.9" opacity="0.7" />
+    <ellipse cx="292" cy="320.6" rx="6" ry="0.9" opacity="0.7" />
+  </g>
+
+  <!-- Underwater -->
+  <rect y="330" width="430" height="530" fill="url(#polarMSea)" />
+
+  <!-- Far keels, hazy -->
+  <g fill="url(#polarMKeelFar)">
+    <path d="M56 330H118L112 346L96 356L82 346L68 352Z" opacity="0.7" />
+    <path d="M176 330H232L226 340L210 346L192 340Z" opacity="0.5" />
+  </g>
+
+  <!-- Light shafts -->
+  <g fill="url(#polarMShaft)">
+    <path d="M70 330H118L206 780H120Z" opacity="0.55" />
+    <path d="M140 330H166L262 760H212Z" opacity="0.5" />
+    <path d="M186 330H240L352 780H270Z" opacity="0.55" />
+    <path d="M30 330H48L92 700H54Z" opacity="0.4" />
+  </g>
+
+  <!-- Light playing just under the surface -->
+  <g fill="#ffffff">
+    <path d="M70 346Q96 341 122 346Q96 349.4 70 346Z" opacity="0.4" />
+    <path d="M132 356Q164 350 196 356Q164 360 132 356Z" opacity="0.32" />
+    <path d="M206 346Q236 341 266 346Q236 349.6 206 346Z" opacity="0.38" />
+    <path d="M92 370Q116 365.4 140 370Q116 373.4 92 370Z" opacity="0.22" />
+    <path d="M186 374Q214 369 242 374Q214 377.6 186 374Z" opacity="0.2" />
+  </g>
+
+  <!-- Drifting specks -->
+  <g fill="#ffffff" opacity="0.5">
+    <circle cx="96" cy="468" r="0.9" />
+    <circle cx="150" cy="512" r="1.1" />
+    <circle cx="204" cy="474" r="0.8" />
+    <circle cx="120" cy="590" r="1" />
+    <circle cx="232" cy="560" r="0.9" />
+    <circle cx="176" cy="640" r="1.1" />
+    <circle cx="66" cy="560" r="0.8" />
+    <circle cx="262" cy="640" r="0.9" />
+    <circle cx="44" cy="640" r="1" />
+    <circle cx="140" cy="690" r="0.8" />
+    <circle cx="226" cy="700" r="1" />
+  </g>
+
+  <!-- Distant sea-floor ridges -->
+  <path d="M0 720Q40 696 84 708Q124 690 170 712Q214 700 256 720Q300 706 344 716Q388 696 430 712V790H0Z" fill="url(#polarMHaze)" opacity="0.55" />
+  <path d="M0 746Q50 726 104 740Q160 724 214 746Q270 734 322 750Q380 734 430 746V796H0Z" fill="#256f90" opacity="0.7" />
+
+  <!-- Right iceberg: above the water -->
+  <g transform="translate(38 0)">
+    <path d="M282 331L288 300L306 284L314 246L336 206L364 180L388 196L402 226L420 240L430 232V331Z" fill="#e4f2f9" />
+    <path d="M364 180L388 196L402 226L420 240L412 262L394 282L374 252L356 216Z" fill="#ffffff" />
+    <path d="M430 232L420 240L412 262L422 296L430 314Z" fill="#fbfeff" />
+    <path d="M364 180L356 216L374 252L394 282L388 331H326L328 290L316 270L314 246L336 206Z" fill="#c4e0ef" />
+    <path d="M306 284L314 246L316 270L328 290L326 331H282L288 300Z" fill="#a9d0e5" />
+    <path d="M394 282L412 262L422 296L430 314V331H388Z" fill="#d6ebf5" />
+    <path d="M336 206L364 180L358 198L344 214Z" fill="#ffffff" />
+    <path d="M356 216L366 250L360 296L350 262Z" fill="#8fc1dc" opacity="0.8" />
+    <path d="M412 262L418 290L414 331H404L408 296Z" fill="#9dcbe2" opacity="0.8" />
+    <path d="M288 300L306 284L300 302L290 314Z" fill="#c4e0ef" />
+  </g>
+  <!-- Right iceberg: the bulk below -->
+  <g transform="translate(38 0)">
+    <path d="M262 330H430V640L404 668L372 640L340 596L300 556L270 500L254 420L248 370Z" fill="url(#polarMKeel)" />
+    <path d="M262 330H344L330 400L284 422L254 420L248 370Z" fill="#f6feff" opacity="0.75" />
+    <path d="M344 330H430V410L392 430L330 400Z" fill="#fbffff" opacity="0.85" />
+    <path d="M254 420L284 422L330 400L340 500L300 556L270 500Z" fill="#9fd6e4" opacity="0.7" />
+    <path d="M330 400L392 430L430 410V540L372 560L340 500Z" fill="#c9ecf2" opacity="0.8" />
+    <path d="M340 500L372 560L430 540V640L404 668L372 640L340 596L300 556Z" fill="#b2e0eb" opacity="0.75" />
+    <path d="M372 640L404 668L400 600L386 588Z" fill="#7fc0d6" opacity="0.7" />
+    <path d="M250 376Q340 394 430 380V390Q340 404 252 386Z" fill="#74bcd6" opacity="0.45" />
+    <path d="M262 452Q346 470 430 456V466Q346 480 266 462Z" fill="#74bcd6" opacity="0.38" />
+    <path d="M262 330H430V336H261Z" fill="#ffffff" opacity="0.9" />
+  </g>
+
+  <!-- Left bergy bit -->
+  <g>
+    <path d="M0 331V304L16 296L34 302L46 318L50 331Z" fill="#e6f3f9" />
+    <path d="M16 296L34 302L46 318L50 331H34L28 312Z" fill="#ffffff" />
+    <path d="M0 304L16 296L28 312L34 331H0Z" fill="#c4e0ef" />
+    <path d="M0 330H58L64 356L52 388L30 408L10 396L0 400Z" fill="url(#polarMKeel)" />
+    <path d="M0 330H58L64 356L30 366L0 356Z" fill="#f6feff" opacity="0.8" />
+    <path d="M30 366L64 356L52 388L30 408Z" fill="#b6e2ec" opacity="0.75" />
+    <path d="M0 330H58L59 336H0Z" fill="#ffffff" opacity="0.9" />
+  </g>
+
+  <!-- Brash ice at the foot of the icebergs -->
+  <g>
+    <path d="M286 331L289 325L297 324L302 328L303 331Z" fill="#ffffff" />
+    <path d="M286 330H303L300 337L292 339Z" fill="#d4f0f4" opacity="0.85" />
+    <path d="M268 331L270 327.4L277 327L280 331Z" fill="#f4fbff" />
+    <path d="M268 330H280L277 335L271 335.6Z" fill="#cfeef3" opacity="0.8" />
+    <path d="M62 331L64 327L71 326.4L75 331Z" fill="#ffffff" />
+    <path d="M62 330H75L72 335.4L66 336Z" fill="#d4f0f4" opacity="0.85" />
+    <path d="M84 331L85.6 328.6L90 328.4L92 331Z" fill="#f4fbff" />
+  </g>
+
+  <!-- The waterline -->
+  <path d="M0 330Q27 328.4 54 330T108 330T162 330T216 330T270 330T324 330T378 330T432 330V334Q405 335.4 378 334T324 334T270 334T216 334T162 334T108 334T54 334T0 334Z" fill="#f2fcfd" opacity="0.85" />
+  <path d="M0 334Q27 335.4 54 334T108 334T162 334T216 334T270 334T324 334T378 334T432 334V342Q324 346 216 342T0 342Z" fill="#e4f8fa" opacity="0.5" />
+
+  <!-- Rocks behind the sea floor -->
+  <g>
+    <path d="M10 774Q8 730 44 716Q82 704 108 728Q122 742 124 774Z" fill="#205f7c" />
+    <path d="M44 716Q82 704 108 728Q82 718 60 726Q40 736 32 756Q28 730 44 716Z" fill="#35839f" />
+    <path d="M300 774Q302 744 330 734Q362 728 380 746Q388 758 388 774Z" fill="#1b5672" />
+    <path d="M330 734Q362 728 380 746Q358 738 338 742Q322 748 314 764Q312 744 330 734Z" fill="#2f7a97" />
+    <path d="M200 774Q202 758 218 754Q236 752 244 764Q246 770 246 774Z" fill="#1f5d79" />
+    <path d="M218 754Q236 752 244 764Q232 758 220 760Q212 762 208 770Q208 758 218 754Z" fill="#2c7692" />
+  </g>
+
+  <!-- Sponges and soft corals -->
+  <g>
+    <path d="M128 774Q120 744 130 732Q142 728 150 734Q158 750 150 774Z" fill="#efe2c6" />
+    <ellipse cx="140" cy="733" rx="10" ry="3.6" fill="#cdb98f" />
+    <path d="M156 774Q152 756 158 748Q166 744 172 749Q176 760 170 774Z" fill="#f6ecd6" />
+    <ellipse cx="165" cy="749" rx="7" ry="2.6" fill="#d6c39b" />
+    <path d="M272 774Q268 758 274 750Q282 746 288 751Q292 762 286 774Z" fill="#f3e7cf" />
+    <ellipse cx="281" cy="751" rx="7" ry="2.6" fill="#d2bf97" />
+    <path d="M396 774Q392 760 398 754Q404 752 408 756Q410 766 406 774Z" fill="#e6d6b4" />
+    <ellipse cx="403" cy="755" rx="5" ry="2" fill="#c4ae82" />
+    <g fill="#f4b9a8">
+      <path d="M180 774Q176 762 178 752Q182 762 184 774Z" />
+      <path d="M186 774Q186 756 192 746Q192 760 192 774Z" />
+      <path d="M194 774Q198 760 204 754Q202 764 200 774Z" />
+    </g>
+  </g>
+
+  <!-- Sea floor -->
+  <path d="M0 771Q50 766 104 770Q170 776 230 769Q300 764 360 770Q400 774 430 768V860H0Z" fill="url(#polarMFloor)" />
+  <path d="M0 771Q50 766 104 770Q170 776 230 769Q300 764 360 770Q400 774 430 768V774Q400 780 360 776Q300 770 230 775Q170 782 104 776Q50 772 0 777Z" fill="#4b97b2" opacity="0.6" />
+  <g fill="#3b86a3" opacity="0.5">
+    <path d="M40 794Q100 788 160 794Q100 799 40 794Z" />
+    <path d="M220 804Q290 798 360 804Q290 809 220 804Z" />
+    <path d="M90 826Q150 821 210 826Q150 830 90 826Z" />
+  </g>
+  <g>
+    <path d="M110 790L113.4 797.4L121.4 798.2L115.4 803.6L117.2 811.4L110 807.4L102.8 811.4L104.6 803.6L98.6 798.2L106.6 797.4Z" fill="#ee8a5e" />
+    <circle cx="110" cy="801.6" r="2.2" fill="#f8c2a2" />
+    <path d="M318 798L320.6 803.6L326.8 804.2L322.2 808.4L323.6 814.4L318 811.4L312.4 814.4L313.8 808.4L309.2 804.2L315.4 803.6Z" fill="#e56e52" />
+    <circle cx="318" cy="807" r="1.7" fill="#f6b59c" />
+    <path d="M232 816L234.2 820.8L239.6 821.4L235.6 825L236.8 830.2L232 827.6L227.2 830.2L228.4 825L224.4 821.4L229.8 820.8Z" fill="#f2a374" />
+    <path d="M190 796Q198 786 206 796Q198 800 190 796Z" fill="#e9dcc2" />
+    <path d="M198 787L198.6 795.8H197.4ZM198 787.6L192.6 795.6L191.6 795ZM198 787.6L204.4 795L203.4 795.6Z" fill="#c9b68e" />
+    <ellipse cx="270" cy="830" rx="10" ry="3.6" fill="#17506b" opacity="0.6" />
+    <ellipse cx="60" cy="822" rx="7" ry="2.6" fill="#17506b" opacity="0.6" />
+  </g>
+
+  <!-- More life on the sea floor -->
+  <g>
+    <path d="M148 800L150 804.4L154.8 804.8L151.2 808L152.2 812.6L148 810.2L143.8 812.6L144.8 808L141.2 804.8L146 804.4Z" fill="#f2a374" />
+    <path d="M36 800L38.4 805.2L44 805.8L39.8 809.6L41 815L36 812.2L31 815L32.2 809.6L28 805.8L33.6 805.2Z" fill="#e56e52" />
+    <circle cx="36" cy="808.4" r="1.5" fill="#f6b59c" />
+    <path d="M250 792Q250 784 258 783Q266 784 266 792Q258 795 250 792Z" fill="#b6455a" />
+    <path d="M249 781L252.6 785.6L251.4 786.4ZM255 778.6L256.8 783.8L255.4 784.2ZM261 778.6L260.6 784.2L259.2 783.8ZM267 781L264.6 786.4L263.4 785.6Z" fill="#8f3046" />
+    <path d="M74 792Q74 786 80 785.4Q86 786 86 792Q80 794.4 74 792Z" fill="#b6455a" />
+    <path d="M73 783L76 787.6L75 788.2ZM80 781.4L80.8 786H79.2ZM87 783L85 788.2L84 787.6Z" fill="#8f3046" />
+    <path d="M336 786Q334 776 338 770Q340 778 340 786ZM342 786Q343 772 348 766Q347 778 346 786ZM348 786Q352 776 357 772Q354 780 352 786Z" fill="#f4b9a8" />
+    <path d="M20 774Q18 764 22 758Q24 766 24 774ZM26 774Q27 760 32 755Q31 766 30 774Z" fill="#f0a995" />
+    <ellipse cx="172" cy="812" rx="4" ry="1.5" fill="#17506b" opacity="0.55" />
+    <ellipse cx="300" cy="822" rx="5" ry="1.8" fill="#17506b" opacity="0.55" />
+    <ellipse cx="124" cy="838" rx="6" ry="2" fill="#17506b" opacity="0.5" />
+    <path d="M286 800Q292 793 298 800Q292 803 286 800Z" fill="#e9dcc2" />
+    <path d="M60 842Q66 836 72 842Q66 844.6 60 842Z" fill="#dccfb2" />
+  </g>
+
+  <!-- Near rock in the corner -->
+  <path d="M430 860V770Q410 752 386 760Q364 770 354 794Q332 800 320 824Q312 842 310 860Z" fill="#103f58" />
+  <path d="M430 770Q410 752 386 760Q406 762 418 776Q426 786 430 800Z" fill="#1c5c79" />
+
+  <!-- Bubbles -->
+  <g fill="#ffffff" opacity="0.55">
+    <circle cx="238" cy="430" r="2.2" />
+    <circle cx="244" cy="408" r="1.5" />
+    <circle cx="234" cy="390" r="1.1" />
+    <circle cx="74" cy="420" r="1.8" />
+    <circle cx="80" cy="402" r="1.2" />
+    <circle cx="300" cy="520" r="1.6" />
+    <circle cx="296" cy="498" r="1.1" />
+    <circle cx="304" cy="478" r="0.9" />
+    <circle cx="58" cy="470" r="1.3" />
+    <circle cx="62" cy="452" r="0.9" />
+    <circle cx="336" cy="640" r="1.4" />
+    <circle cx="330" cy="620" r="1" />
+  </g>
+</svg>

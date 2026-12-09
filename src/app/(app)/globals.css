@@ -331,20 +331,32 @@
     min-height: var(--home-cookie-viewport-height, 100svh);
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeader,
-  body:has(.cateringScene-moonlit) .siteHeader {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeader,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeader {
     --site-header-text: #f8f1c8;
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBrand,
-  body:has(.cateringScene-moonlit) .siteHeaderBrand {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBrand,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBrand {
     border-radius: 999px;
     background: transparent;
     box-shadow: none;
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBrand.has-logo,
-  body:has(.cateringScene-moonlit) .siteHeaderBrand.has-logo {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBrand.has-logo,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBrand.has-logo {
     align-items: center;
     display: inline-flex;
     height: auto;
@@ -354,8 +366,12 @@
     width: max-content;
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBrandLogo,
-  body:has(.cateringScene-moonlit) .siteHeaderBrandLogo {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBrandLogo,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBrandLogo {
     filter: drop-shadow(0 0 0.8px rgba(8, 10, 16, 0.9)) drop-shadow(0 2px 8px rgba(7, 9, 18, 0.2));
     height: clamp(3rem, 4.2vw, 4.15rem);
     max-height: none;
@@ -364,14 +380,22 @@
     width: auto;
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBrandLogo--default,
-  body:has(.cateringScene-moonlit) .siteHeaderBrandLogo--default {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBrandLogo--default,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBrandLogo--default {
     opacity: 0;
     visibility: hidden;
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBrandLogo--dark,
-  body:has(.cateringScene-moonlit) .siteHeaderBrandLogo--dark {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBrandLogo--dark,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBrandLogo--dark {
     opacity: 1;
     visibility: visible;
   }
@@ -442,68 +466,120 @@
       transform: translateX(-50%) scale(1);
     }
 
-    body:has(.homeCookieScene-moonlit) .siteHeaderBrand.has-logo,
-    body:has(.cateringScene-moonlit) .siteHeaderBrand.has-logo {
+    body:has(
+        :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+      )
+      .siteHeaderBrand.has-logo,
+    body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+      .siteHeaderBrand.has-logo {
       padding: 0 !important;
     }
 
-    body:has(.homeCookieScene-moonlit) .siteHeaderBrandLogo,
-    body:has(.cateringScene-moonlit) .siteHeaderBrandLogo {
+    body:has(
+        :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+      )
+      .siteHeaderBrandLogo,
+    body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+      .siteHeaderBrandLogo {
       height: clamp(2.1rem, 9.8vw, 2.7rem) !important;
       max-width: clamp(6.25rem, 29vw, 7.8rem) !important;
     }
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderMobileIconButton,
-  body:has(.homeCookieScene-moonlit) .siteHeaderMobileBagButton,
-  body:has(.homeCookieScene-moonlit) .siteHeaderMobileBagCount,
-  body:has(.cateringScene-moonlit) .siteHeaderMobileIconButton,
-  body:has(.cateringScene-moonlit) .siteHeaderMobileBagButton,
-  body:has(.cateringScene-moonlit) .siteHeaderMobileBagCount {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderMobileIconButton,
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderMobileBagButton,
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderMobileBagCount,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderMobileIconButton,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderMobileBagButton,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderMobileBagCount {
     color: #f8f1c8 !important;
     text-shadow: 0 8px 18px rgba(6, 18, 48, 0.34);
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderActionButton,
-  body:has(.cateringScene-moonlit) .siteHeaderActionButton,
-  body:has(.cateringScene-moonlit) .siteHeaderActionButton {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderActionButton,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderActionButton,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderActionButton {
     color: #f8f1c8 !important;
     text-shadow: 0 10px 18px rgba(6, 18, 48, 0.34);
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBannerList,
-  body:has(.cateringScene-moonlit) .siteHeaderBannerList {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBannerList,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBannerList {
     background: rgba(255, 255, 255, 0.94);
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBannerLink,
-  body:has(.homeCookieScene-moonlit) .siteHeaderBannerButton,
-  body:has(.cateringScene-moonlit) .siteHeaderBannerLink,
-  body:has(.cateringScene-moonlit) .siteHeaderBannerButton {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBannerLink,
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBannerButton,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBannerLink,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBannerButton {
     color: rgb(17 25 8 / 84%) !important;
     text-shadow: none;
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBannerLink:hover,
-  body:has(.homeCookieScene-moonlit) .siteHeaderBannerLink.is-active,
-  body:has(.cateringScene-moonlit) .siteHeaderBannerLink:hover,
-  body:has(.cateringScene-moonlit) .siteHeaderBannerLink.is-active {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBannerLink:hover,
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderBannerLink.is-active,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBannerLink:hover,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderBannerLink.is-active {
     color: #f7f5ef !important;
   }
 
-  .cateringScene-moonlit .cateringMenuHeroDisplay {
+  :is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+    .cateringMenuHeroDisplay {
     color: var(--scene-hero-title, #eef6ff);
     text-shadow: 0 12px 22px rgba(5, 10, 28, 0.24);
   }
 
-  .cateringScene-moonlit .cateringHeroSummary,
-  .cateringScene-moonlit .cateringHeroEyebrow {
+  :is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+    .cateringHeroSummary,
+  :is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+    .cateringHeroEyebrow {
     color: #eef6ff;
     text-shadow: 0 12px 22px rgba(5, 10, 28, 0.24);
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderActionBadge,
-  body:has(.cateringScene-moonlit) .siteHeaderActionBadge {
+  body:has(
+      :is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)
+    )
+    .siteHeaderActionBadge,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+    .siteHeaderActionBadge {
     color: inherit;
   }
 
@@ -2264,18 +2340,34 @@ button {
   @apply focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:ring-offset-2 focus-visible:ring-offset-neutral-50 dark:focus-visible:ring-neutral-600 dark:focus-visible:ring-offset-neutral-900;
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerList .siteHeaderBannerLink,
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerList .siteHeaderBannerButton,
-body:has(.cateringScene-moonlit) .siteHeaderBannerList .siteHeaderBannerLink,
-body:has(.cateringScene-moonlit) .siteHeaderBannerList .siteHeaderBannerButton {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park))
+  .siteHeaderBannerList
+  .siteHeaderBannerLink,
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park))
+  .siteHeaderBannerList
+  .siteHeaderBannerButton,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+  .siteHeaderBannerList
+  .siteHeaderBannerLink,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+  .siteHeaderBannerList
+  .siteHeaderBannerButton {
   color: rgb(17 25 8 / 84%) !important;
   text-shadow: none !important;
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerList .siteHeaderBannerLink:hover,
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerList .siteHeaderBannerLink.is-active,
-body:has(.cateringScene-moonlit) .siteHeaderBannerList .siteHeaderBannerLink:hover,
-body:has(.cateringScene-moonlit) .siteHeaderBannerList .siteHeaderBannerLink.is-active {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park))
+  .siteHeaderBannerList
+  .siteHeaderBannerLink:hover,
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park))
+  .siteHeaderBannerList
+  .siteHeaderBannerLink.is-active,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+  .siteHeaderBannerList
+  .siteHeaderBannerLink:hover,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park))
+  .siteHeaderBannerList
+  .siteHeaderBannerLink.is-active {
   color: #f7f5ef !important;
 }
 
@@ -2777,11 +2869,41 @@ body:has(.accountSceneryRoute) .siteHeaderViewport::after {
   display: none !important;
 }
 
-html[data-menu-scene='moonlit'] body:has(.accountSceneryRoute) .siteHeaderBrand,
-html[data-menu-scene='moonlit'] body:has(.accountSceneryRoute) .siteHeaderActionButton,
-html[data-menu-scene='moonlit'] body:has(.accountSceneryRoute) .siteHeaderMobileIconButton,
-html[data-menu-scene='moonlit'] body:has(.accountSceneryRoute) .siteHeaderMobileBagButton,
-html[data-menu-scene='moonlit'] body:has(.accountSceneryRoute) .siteHeaderMobileBagCount,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.accountSceneryRoute)
+  .siteHeaderBrand,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.accountSceneryRoute)
+  .siteHeaderActionButton,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.accountSceneryRoute)
+  .siteHeaderMobileIconButton,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.accountSceneryRoute)
+  .siteHeaderMobileBagButton,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.accountSceneryRoute)
+  .siteHeaderMobileBagCount,
 html[data-menu-scene='fairy-castle'] body:has(.accountSceneryRoute) .siteHeaderBrand,
 html[data-menu-scene='fairy-castle'] body:has(.accountSceneryRoute) .siteHeaderActionButton,
 html[data-menu-scene='fairy-castle'] body:has(.accountSceneryRoute) .siteHeaderMobileIconButton,
@@ -2791,7 +2913,13 @@ html[data-menu-scene='fairy-castle'] body:has(.accountSceneryRoute) .siteHeaderM
   text-shadow: 0 10px 22px rgba(6, 18, 48, 0.38) !important;
 }
 
-html[data-menu-scene='moonlit'] body:has(.accountSceneryRoute) .siteHeaderBannerList,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.accountSceneryRoute)
+  .siteHeaderBannerList,
 html[data-menu-scene='fairy-castle'] body:has(.accountSceneryRoute) .siteHeaderBannerList {
   background: rgba(255, 253, 246, 0.94) !important;
 }
@@ -2872,7 +3000,12 @@ html[data-menu-scene='fairy-castle'] body:has(.accountSceneryRoute) .siteHeaderB
   line-height: 1.5;
 }
 
-html[data-menu-scene='moonlit'] .accountSceneryBannerTitleCard,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  .accountSceneryBannerTitleCard,
 html[data-menu-scene='fairy-castle'] .accountSceneryBannerTitleCard {
   background: rgba(255, 250, 236, 0.9);
 }
@@ -2987,7 +3120,12 @@ body:has(.accountSceneryRoute) .siteHeader {
   opacity: 0.72;
 }
 
-html[data-menu-scene='moonlit'] .accountSceneryBannerTitleCard,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  .accountSceneryBannerTitleCard,
 html[data-menu-scene='fairy-castle'] .accountSceneryBannerTitleCard {
   color: #fff7c9 !important;
   text-shadow: 0 12px 28px rgba(6, 18, 48, 0.42) !important;
@@ -3424,11 +3562,41 @@ html[data-menu-scene='moonlit'] body:has(.routeLoadingSurface) .siteHeaderViewpo
   background: #17264b !important;
 }
 
-html[data-menu-scene='moonlit'] body:has(.routeLoadingSurface) .siteHeaderBrand,
-html[data-menu-scene='moonlit'] body:has(.routeLoadingSurface) .siteHeaderActionButton,
-html[data-menu-scene='moonlit'] body:has(.routeLoadingSurface) .siteHeaderMobileIconButton,
-html[data-menu-scene='moonlit'] body:has(.routeLoadingSurface) .siteHeaderMobileBagButton,
-html[data-menu-scene='moonlit'] body:has(.routeLoadingSurface) .siteHeaderMobileBagCount {
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.routeLoadingSurface)
+  .siteHeaderBrand,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.routeLoadingSurface)
+  .siteHeaderActionButton,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.routeLoadingSurface)
+  .siteHeaderMobileIconButton,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.routeLoadingSurface)
+  .siteHeaderMobileBagButton,
+html:is(
+    [data-menu-scene='moonlit'],
+    [data-menu-scene='santa-village'],
+    [data-menu-scene='snowy-park']
+  )
+  body:has(.routeLoadingSurface)
+  .siteHeaderMobileBagCount {
   color: #f8f1c8 !important;
   text-shadow: 0 8px 18px rgb(6 18 48 / 34%) !important;
 }
@@ -3451,6 +3619,28 @@ html[data-menu-scene='undersea'] body:has(.routeLoadingSurface) .siteHeaderViewp
 html[data-menu-scene='blossom'] body:has(.routeLoadingSurface) .siteHeader,
 html[data-menu-scene='blossom'] body:has(.routeLoadingSurface) .siteHeaderViewport {
   background: #f7edf2 !important;
+}
+
+html[data-menu-scene='santa-village'] body:has(.routeLoadingSurface) .siteHeader,
+html[data-menu-scene='santa-village'] body:has(.routeLoadingSurface) .siteHeaderViewport {
+  background: #1f3a5f !important;
+}
+
+html[data-menu-scene='timber-forest'] body:has(.routeLoadingSurface) .siteHeader,
+html[data-menu-scene='timber-forest'] body:has(.routeLoadingSurface) .siteHeaderViewport {
+  background: #e6eef4 !important;
+}
+
+html[data-menu-scene='antarctic'] body:has(.routeLoadingSurface) .siteHeader,
+html[data-menu-scene='antarctic'] body:has(.routeLoadingSurface) .siteHeaderViewport,
+html[data-menu-scene='arctic'] body:has(.routeLoadingSurface) .siteHeader,
+html[data-menu-scene='arctic'] body:has(.routeLoadingSurface) .siteHeaderViewport {
+  background: #cfe6f2 !important;
+}
+
+html[data-menu-scene='snowy-park'] body:has(.routeLoadingSurface) .siteHeader,
+html[data-menu-scene='snowy-park'] body:has(.routeLoadingSurface) .siteHeaderViewport {
+  background: #1c2452 !important;
 }
 
 html[data-menu-scene='dawn'] body:has(.routeLoadingSurface) .siteHeader,

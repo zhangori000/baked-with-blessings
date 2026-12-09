@@ -460,15 +460,120 @@
     0 5px 18px rgba(11, 15, 24, 0.22);
 }
 
-.cateringScene-moonlit .cateringMenuHeroDisplay {
+:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+  .cateringMenuHeroDisplay {
   color: var(--scene-hero-title, #eef6ff);
   text-shadow: 0 12px 22px rgba(5, 10, 28, 0.24);
 }
 
-.cateringScene-moonlit .cateringHeroSummary,
-.cateringScene-moonlit .cateringHeroEyebrow {
+:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+  .cateringHeroSummary,
+:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+  .cateringHeroEyebrow {
   color: #eef6ff;
   text-shadow: 0 12px 22px rgba(5, 10, 28, 0.24);
+}
+
+/* The winter night backdrops carry pale snow (tree canopies, roofs) up beside the copy, so the
+   light text gets a closer, darker shadow than Moonlit's open sky needs. */
+:is(.cateringScene-santa-village, .cateringScene-snowy-park) .cateringMenuHeroDisplay,
+:is(.cateringScene-santa-village, .cateringScene-snowy-park) .cateringHeroSummary,
+:is(.cateringScene-santa-village, .cateringScene-snowy-park) .cateringHeroEyebrow {
+  text-shadow:
+    0 1px 2px rgba(9, 13, 40, 0.78),
+    0 0 14px rgba(9, 13, 40, 0.62);
+}
+
+/* Winter sceneries: one painted backdrop per scene. On a short screen (a phone with its
+   browser bars showing) the land scenes keep their ground in view and give up sky; Antarctica
+   keeps its waterline and its sea floor, so it gives up a little of each end. These must match
+   the focus values in ecosystem/backdropLines.ts, where the creatures learn where the painted
+   ground is. */
+.cateringScene-santa-village .cateringHeroSky img,
+.cateringScene-timber-forest .cateringHeroSky img,
+.cateringScene-snowy-park .cateringHeroSky img {
+  object-position: center bottom;
+}
+
+.cateringScene-antarctic .cateringHeroSky img,
+.cateringScene-arctic .cateringHeroSky img {
+  object-position: center 55%;
+}
+
+/* The winter day backdrops put dark things behind the dark copy: Timber Forest's near trunks
+   and boughs on the left, and Antarctica's penguins along the waterline on phones. A wide
+   pale halo keeps the text readable where it crosses them. */
+:is(.cateringScene-timber-forest, .cateringScene-antarctic, .cateringScene-arctic)
+  .cateringMenuHeroDisplay,
+:is(.cateringScene-timber-forest, .cateringScene-antarctic, .cateringScene-arctic)
+  .cateringHeroSummary,
+:is(.cateringScene-timber-forest, .cateringScene-antarctic, .cateringScene-arctic)
+  .cateringHeroEyebrow {
+  text-shadow:
+    0 0 3px rgba(240, 245, 249, 0.95),
+    0 0 9px rgba(240, 245, 249, 0.95),
+    0 0 20px rgba(240, 245, 249, 0.9),
+    0 0 34px rgba(240, 245, 249, 0.75);
+}
+
+/* Antarctica's waterline crosses the middle of the hero, where the copy sits, so its floes
+   and penguins pass behind the copy. The land sceneries keep their creatures in front: those
+   stay on the ground, below the copy. Nothing in Antarctica can be taken control of, so no
+   creature there needs to receive a click; give this another look if that changes. */
+.cateringScene-antarctic .cateringHeroSpawnLayer--ground.ecoLayer--front,
+.cateringScene-arctic .cateringHeroSpawnLayer--ground.ecoLayer--front {
+  z-index: 2;
+}
+
+/* On a phone the open spawn tray sits over the title and the summary (it opens upward so
+   the creatures stay in view), and it is see-through, so the copy steps aside while it is
+   open. */
+.cateringHeroEyebrow,
+.cateringMenuHeroDisplay,
+.cateringHeroSummary {
+  transition: opacity 0.2s ease;
+}
+
+@media (max-width: 639px) {
+  :root[data-eco-tray] .cateringHeroEyebrow,
+  :root[data-eco-tray] .cateringMenuHeroDisplay,
+  :root[data-eco-tray] .cateringHeroSummary {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* On a phone the copy and its buttons reach down to the creatures' heads (a tall tree, a
+   jumping hare), so on the land sceneries the creatures pass behind them there. Play mode
+   fades the copy out, so it puts the creatures back in front, and a creature the visitor
+   selects or takes control of is lifted above everything by ecosystem.css. */
+@media (max-width: 639px) {
+  :root:not([data-eco-play])
+    :is(.cateringScene-santa-village, .cateringScene-timber-forest, .cateringScene-snowy-park)
+    .cateringHeroSpawnLayer--ground.ecoLayer--front {
+    z-index: 2;
+  }
+
+  /* The copy's box is as tall as the hero. Taps on its empty parts fall through to the
+     creatures behind it; its buttons, links and panels still take their own taps. */
+  :is(.cateringScene-santa-village, .cateringScene-timber-forest, .cateringScene-snowy-park)
+    .cateringHeroContent {
+    pointer-events: none;
+  }
+
+  :is(.cateringScene-santa-village, .cateringScene-timber-forest, .cateringScene-snowy-park)
+    .cateringHeroContent
+    :is(a, button, input, select, textarea, label, [role='button'], [role='dialog']) {
+    pointer-events: auto;
+  }
+}
+
+.cateringHeroSnowfall {
+  z-index: 1;
+}
+
+.cateringHeroSnowfall.snowfallLayer--front {
+  z-index: 2;
 }
 
 @keyframes cateringCloudBob {

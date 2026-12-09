@@ -1,16 +1,10 @@
 import type { Media as MediaType } from '@/payload-types'
 
+import type { SceneTone } from '@/components/scenery/menuHeroScenery'
 import type { CookieInfoRichText } from '@/features/products/cookieDisplayData'
 
-export type MenuSceneryTone =
-  | 'dawn'
-  | 'under-tree'
-  | 'moonlit'
-  | 'classic'
-  | 'blossom'
-  | 'fairy-castle'
-  | 'prehistoric'
-  | 'undersea'
+// The menu page shares its scenery list with the rest of the site.
+export type MenuSceneryTone = SceneTone
 
 export type SelectableFlavor = {
   allergens?: string[]

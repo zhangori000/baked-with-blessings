@@ -75,6 +75,8 @@ export function SpawnTrayTriggerLabel() {
 
 const viewportMargin = 8
 const triggerGap = 8
+// How much of the bottom of a phone screen the ground and its creatures take up.
+const phoneGroundBand = 190
 const keyboardStep = 24
 const prefsKey = 'baked-with-blessings-spawn-tray'
 
@@ -138,6 +140,33 @@ const matchupLabelByKey: Record<string, string> = {
   target: 'Targets',
   villager: 'Villagers',
   wizard: 'Wizards',
+  // Winter sceneries
+  carcass: 'Carcasses',
+  child: 'Kids',
+  deer: 'Deer',
+  elf: 'Elves',
+  fish: 'Fish',
+  flyer: 'Flyers',
+  gift: 'Presents',
+  'grown-up': 'Grown-ups',
+  ice: 'Ice',
+  krill: 'Krill',
+  mammal: 'Mammals',
+  penguin: 'Penguins',
+  person: 'People',
+  reindeer: 'Reindeer',
+  scavenger: 'Scavengers',
+  seal: 'Seals',
+  snow: 'Snow',
+  snowball: 'Snowballs',
+  snowman: 'Snowmen',
+  swimmer: 'Swimmers',
+  'team-blue': 'Blue team',
+  'team-red': 'Red team',
+  tree: 'Trees',
+  walker: 'Walkers',
+  whale: 'Whales',
+  wolf: 'Wolves',
 }
 
 const labelFromKey = (key: string) =>
@@ -467,7 +496,11 @@ export function SpawnTray({
       const below = rect.bottom + triggerGap
       const above = rect.top - triggerGap - height
       const fitsBelow = below + height <= viewportHeight - viewportMargin
-      const top = !fitsBelow && above >= viewportMargin ? above : below
+      // On a phone the creatures live along the bottom of the scene. A tray that opens
+      // downward over them hides what its own tiles spawn, so it opens upward instead
+      // whenever there is room above the button.
+      const hidesGround = viewportWidth < 640 && below + height > viewportHeight - phoneGroundBand
+      const top = (!fitsBelow || hidesGround) && above >= viewportMargin ? above : below
 
       setPanelStyle({
         left,
@@ -511,6 +544,22 @@ export function SpawnTray({
       delete root.dataset.ecoPlay
     }
   }, [playMode])
+
+  // Marks the page while the tray is open, so a page can move its own copy out of the way
+  // where the tray would sit on top of it (the menu page does, on phones).
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+
+    const root = document.documentElement
+
+    root.dataset.ecoTray = ''
+
+    return () => {
+      delete root.dataset.ecoTray
+    }
+  }, [open])
 
   useEffect(() => {
     if (!open || !focusFirstTileRef.current || panelStyle.visibility === 'hidden') {

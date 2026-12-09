@@ -1,0 +1,1020 @@
+/* Snow Day: the lamp-lit park. Every rule is scoped to the scene. Walking, running and the
+   hedge's eyes are animated inside the SVG files themselves; these rules add the squash,
+   stretch, anticipation and follow-through on top. */
+
+/* On a phone the cast is drawn a little bigger, so faces and poses read. */
+@media (max-width: 639px) {
+  .ecoLayer[data-scene='snowy-park'] {
+    --eco-scale: 0.9;
+  }
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing .ecoArt {
+  transform-origin: 50% 100%;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing--center .ecoArt {
+  transform-origin: 50% 50%;
+}
+
+/* ---------------------------------------------------------------- people */
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='windup']
+  .ecoArt {
+  animation: parkWindup 0.3s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='throw']
+  .ecoArt {
+  animation: parkThrow 0.3s ease-out both;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='scoop']
+  .ecoArt {
+  animation: parkScoop 0.24s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='hit']
+  .ecoArt {
+  animation: parkSplat 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='hatoff']
+  .ecoArt {
+  animation: parkJolt 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='spin']
+  .ecoArt {
+  animation: parkSpinRound 0.11s linear infinite alternate;
+}
+
+/* Seeing stars. */
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='daze']
+  .ecoArt {
+  animation: parkDaze 0.3s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='daze']
+  .ecoPose::before {
+  animation: parkStars 0.7s linear infinite;
+  background:
+    radial-gradient(circle at 50% 6%, #ffe08a 0 9%, transparent 11%),
+    radial-gradient(circle at 92% 62%, #fff3d6 0 8%, transparent 10%),
+    radial-gradient(circle at 8% 62%, #ffe08a 0 8%, transparent 10%);
+  content: '';
+  height: 26%;
+  left: 22%;
+  pointer-events: none;
+  position: absolute;
+  top: -4%;
+  width: 56%;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='plant']
+  .ecoArt {
+  animation: parkPlant 0.45s cubic-bezier(0.5, 0, 0.7, 1) both;
+}
+
+/* The grown-up's slow, theatrical collapse. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='grown-up'][data-state='flat'] .ecoArt {
+  animation: parkTimber 0.8s cubic-bezier(0.55, 0, 0.8, 0.6) both;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up']):is(
+    [data-state='shiver'],
+    [data-state='shake']
+  )
+  .ecoArt {
+  animation: parkShiver 0.08s linear infinite alternate;
+}
+
+/* Sitting it out, helpless with laughter. */
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='sit']
+  .ecoArt {
+  animation: parkLaugh 0.17s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='tumble']
+  .ecoArt {
+  animation: parkTumble 0.8s ease-out both;
+  transform-origin: 50% 62%;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='cheer']
+  .ecoArt,
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-fx='cheer'] .ecoArt {
+  animation: parkCheer 0.9s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='proud']
+  .ecoArt {
+  animation: parkProud 1.1s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='sulk']
+  .ecoArt {
+  animation: parkSigh 2.6s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up']):is(
+    [data-state='shock'],
+    [data-state='reach']
+  )
+  .ecoArt {
+  animation: parkStrain 0.14s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up'])[data-state='tongue']
+  .ecoArt {
+  animation: parkSway 1.3s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up']):is(
+    [data-state='sip'],
+    [data-state='perch']
+  )
+  .ecoArt {
+  animation: parkSip 1.4s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up']):is(
+    [data-state='build'],
+    [data-state='push'],
+    [data-state='patch'],
+    [data-state='kneel'],
+    [data-state='helpUp']
+  )
+  .ecoArt {
+  animation: parkPat 0.26s ease-in-out infinite alternate;
+}
+
+/* Behind a wall or a hedge, bobbing up for a look. */
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='grown-up']):is(
+    [data-state='cover'],
+    [data-state='hide']
+  )
+  .ecoArt {
+  animation: parkPeek 1.5s ease-in-out infinite;
+}
+
+/* Asleep on the bench. */
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='puppy']):is(
+    [data-state='doze'],
+    [data-state='nap'],
+    [data-state='sleep']
+  )
+  .ecoArt {
+  animation: parkBreathe 2.4s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='kid'], [data-species='puppy']):is(
+    [data-state='doze'],
+    [data-state='nap'],
+    [data-state='sleep']
+  )
+  .ecoPose::after {
+  animation: parkZzz 2.4s ease-out infinite;
+  background: url('/spawnables/park-zzz.svg') center / contain no-repeat;
+  content: '';
+  height: 36%;
+  pointer-events: none;
+  position: absolute;
+  right: -14%;
+  top: -14%;
+  width: 36%;
+}
+
+/* Off-screen, tucking a kid in. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='grown-up'][data-state='away'] {
+  opacity: 0;
+}
+
+/* Snow-dusted after a hit: paler, with a few flakes clinging to the coat. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-fx='dusted'] .ecoArt {
+  filter: brightness(1.08) saturate(0.85);
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing[data-fx='dusted']:not(
+    [data-state='sit'],
+    [data-state='tumble'],
+    [data-state='hit'],
+    [data-state='plant'],
+    [data-state='flat'],
+    [data-state='daze']
+  )
+  .ecoPose::after {
+  background:
+    radial-gradient(circle at 24% 16%, #f6f8ff 0 7%, transparent 8.5%),
+    radial-gradient(circle at 64% 30%, #f6f8ff 0 9%, transparent 10.5%),
+    radial-gradient(circle at 40% 56%, #f6f8ff 0 7%, transparent 8.5%),
+    radial-gradient(circle at 76% 68%, #f6f8ff 0 6%, transparent 7.5%),
+    radial-gradient(circle at 30% 86%, #f6f8ff 0 6%, transparent 7.5%);
+  content: '';
+  inset: 44% 26% 20% 26%;
+  opacity: 0.92;
+  pointer-events: none;
+  position: absolute;
+}
+
+/* Back from the cocoa cart, glowing. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-fx='warm'] .ecoArt {
+  filter: drop-shadow(0 0 0.28rem rgba(255, 196, 110, 0.95));
+}
+
+/* ---------------------------------------------------------------- toddler */
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='toddler'][data-state='waddle'] .ecoArt {
+  animation: parkWaddle 0.4s ease-in-out infinite alternate;
+}
+
+/* Over like a felled tree, then a little bounce. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='toddler'][data-state='star'] .ecoArt {
+  animation: parkTopple 0.55s cubic-bezier(0.55, 0, 1, 0.6) both;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing[data-species='toddler']:is([data-state='sit'], [data-state='hug'])
+  .ecoArt {
+  animation: parkLaugh 0.2s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='toddler'][data-state='throw'] .ecoArt {
+  animation: parkWindup 0.5s ease-out both;
+}
+
+/* ---------------------------------------------------------------- puppy */
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='puppy'][data-state='stuck'] .ecoArt {
+  animation: parkWiggle 0.16s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='puppy'][data-state='sit'] .ecoArt {
+  animation: parkTilt 2.2s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='puppy'][data-state='push'] .ecoArt {
+  animation: parkStrain 0.12s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='puppy'][data-state='flop'] .ecoArt {
+  animation: parkWiggle 0.22s ease-in-out infinite alternate;
+}
+
+/* Inside the grown dog's picture while it is carried. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='puppy'][data-state='carried'] {
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------- dog */
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='dog'][data-state='trot'] .ecoArt {
+  animation: parkStep 0.3s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing[data-species='dog']:is(
+    [data-state='fetch'],
+    [data-state='sneak'],
+    [data-state='keepaway'],
+    [data-state='carryPup'],
+    [data-state^='to']
+  )
+  .ecoArt {
+  animation: parkGallop 0.2s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing[data-species='dog']:is([data-state='dig'], [data-state='digPup'])
+  .ecoArt {
+  animation: parkDig 0.11s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='dog'][data-state='shake'] .ecoArt {
+  animation: parkShiver 0.07s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='dog'][data-state='bark'] .ecoArt {
+  animation: parkBark 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.2) infinite;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='dog'][data-state='whine'] .ecoArt {
+  animation: parkShiver 0.1s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='dog'][data-state='chew'] .ecoArt {
+  animation: parkChomp 0.24s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='dog'][data-state='beg'] .ecoArt {
+  animation: parkWag 0.22s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='dog'][data-state='flop'] .ecoArt {
+  animation: parkBreathe 2.4s ease-in-out infinite;
+}
+
+/* ---------------------------------------------------------------- snowmen, forts, hedge */
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is([data-species='snowman'], [data-species='snow-fort'])[data-fx='grow']
+  .ecoArt {
+  animation: parkGrow 0.5s ease-out both;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='snowman'][data-state='wobble'] .ecoArt {
+  animation: parkTeeter 0.22s ease-in-out infinite alternate;
+}
+
+/* Awake: a cold light in the coal eyes, and a lean toward whoever it is aiming at. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='snowman'][data-state='awake'] .ecoArt {
+  animation: parkLoom 0.9s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 0.35rem rgba(150, 210, 255, 0.9));
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='snowman'][data-fx='wake'] .ecoArt {
+  animation: parkShiver 0.06s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='snow-fort'][data-fx='thud'] .ecoArt {
+  animation: parkThud 0.3s ease-out both;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='hedge'][data-state='arm'] .ecoArt {
+  animation: parkLunge 0.8s ease-in-out both;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='hedge'][data-state='gulp'] .ecoArt {
+  animation: parkGulp 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.3) both;
+}
+
+/* Rolling things turn exactly as far as they have rolled. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='big-snowball'] .ecoArt {
+  transform: rotate(var(--park-roll, 0deg));
+  transform-origin: 50% 52%;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='snow-head'] .ecoArt {
+  transform: rotate(var(--park-roll, 0deg));
+  transform-origin: 50% 59%;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='hat'][data-state='carried'] {
+  opacity: 0;
+}
+
+/* ---------------------------------------------------------------- snow in the air */
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing:is(
+    [data-species='snowball'],
+    [data-species='snow-puff'],
+    [data-species='feather'],
+    [data-species='hat']
+  )
+  .ecoPop {
+  animation: none;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='snowball'] .ecoArt {
+  animation: parkSpin 0.5s linear infinite;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='snow-puff'] .ecoArt {
+  animation: parkPuff 0.45s ease-out both;
+}
+
+/* ---------------------------------------------------------------- warm light */
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='cocoa-cart'] .ecoArt {
+  filter: drop-shadow(0 0 0.5rem rgba(255, 200, 110, 0.42));
+}
+
+/* Warm light spilling onto the snow under the cart. */
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='cocoa-cart'] .ecoAnchor::before {
+  animation: parkGlow 2.6s ease-in-out infinite alternate;
+  background: radial-gradient(
+    ellipse at center,
+    rgba(255, 222, 150, 0.6) 0,
+    rgba(255, 214, 130, 0.28) 42%,
+    rgba(255, 214, 130, 0) 70%
+  );
+  bottom: -7%;
+  content: '';
+  height: 24%;
+  left: -18%;
+  pointer-events: none;
+  position: absolute;
+  width: 136%;
+  z-index: -1;
+}
+
+/* ---------------------------------------------------------------- cardinal */
+
+.ecoLayer[data-scene='snowy-park']
+  .ecoThing[data-species='cardinal']:is([data-state='fly'], [data-state='flee'])
+  .ecoArt {
+  animation: parkFlap 0.13s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='cardinal'][data-state='perch'] .ecoArt {
+  animation: parkPerch 2.8s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='snowy-park'] .ecoThing[data-species='cardinal'][data-state='hop'] .ecoArt {
+  animation: parkPeck 0.62s ease-in-out infinite;
+  transform-origin: 40% 100%;
+}
+
+/* ---------------------------------------------------------------- keyframes */
+
+/* Anticipation: sink and lean back, arm cocked. */
+@keyframes parkWindup {
+  0% {
+    transform: scale(1, 1) rotate(0deg);
+  }
+
+  60% {
+    transform: scale(1.06, 0.9) rotate(-8deg);
+  }
+
+  100% {
+    transform: scale(1.04, 0.93) rotate(-7deg);
+  }
+}
+
+/* Release and follow-through: stretch forward, overshoot, settle. */
+@keyframes parkThrow {
+  0% {
+    transform: scale(0.94, 1.08) translateX(-3%) rotate(-6deg);
+  }
+
+  35% {
+    transform: scale(1.05, 0.96) translateX(7%) rotate(11deg);
+  }
+
+  70% {
+    transform: scale(0.99, 1.01) translateX(1%) rotate(-2deg);
+  }
+
+  100% {
+    transform: scale(1, 1) translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes parkScoop {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  to {
+    transform: translateY(2%) rotate(4deg);
+  }
+}
+
+/* Splat: knocked back on the heels, then wobbling upright. */
+@keyframes parkSplat {
+  0% {
+    transform: scale(1.1, 0.88) translateX(0) rotate(0deg);
+  }
+
+  25% {
+    transform: scale(0.94, 1.06) translateX(-9%) rotate(-14deg);
+  }
+
+  60% {
+    transform: translateX(-3%) rotate(5deg);
+  }
+
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes parkJolt {
+  0% {
+    transform: scale(1.1, 0.86) translateY(0);
+  }
+
+  35% {
+    transform: scale(0.92, 1.12) translateY(-16%);
+  }
+
+  70% {
+    transform: scale(1.04, 0.96) translateY(0);
+  }
+
+  100% {
+    transform: scale(1, 1) translateY(0);
+  }
+}
+
+@keyframes parkSpinRound {
+  from {
+    transform: scaleX(1) rotate(-6deg);
+  }
+
+  to {
+    transform: scaleX(0.25) rotate(6deg);
+  }
+}
+
+@keyframes parkDaze {
+  from {
+    transform: rotate(-7deg);
+  }
+
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes parkStars {
+  from {
+    transform: rotate(0deg) scaleY(0.5);
+  }
+
+  to {
+    transform: rotate(360deg) scaleY(0.5);
+  }
+}
+
+/* Face first into the snow. */
+@keyframes parkPlant {
+  0% {
+    transform: translateY(-34%) rotate(-70deg);
+  }
+
+  70% {
+    transform: translateY(0) rotate(4deg);
+  }
+
+  85% {
+    transform: translateY(-6%) rotate(0deg);
+  }
+
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes parkTimber {
+  0% {
+    transform: translateY(-26%) rotate(64deg);
+  }
+
+  75% {
+    transform: translateY(0) rotate(-3deg);
+  }
+
+  88% {
+    transform: translateY(-5%) rotate(0deg);
+  }
+
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes parkShiver {
+  from {
+    transform: translateX(-4%) rotate(-3deg);
+  }
+
+  to {
+    transform: translateX(4%) rotate(3deg);
+  }
+}
+
+@keyframes parkLaugh {
+  from {
+    transform: translateY(0) rotate(-1.5deg);
+  }
+
+  to {
+    transform: translateY(-4%) rotate(1.5deg);
+  }
+}
+
+@keyframes parkTumble {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(-360deg);
+  }
+}
+
+/* Crouch, spring, stretch at the top, squash on landing. */
+@keyframes parkCheer {
+  0% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+
+  30% {
+    transform: translateY(-26%) scale(0.93, 1.1);
+  }
+
+  55% {
+    transform: translateY(0) scale(1.1, 0.9);
+  }
+
+  72% {
+    transform: translateY(-9%) scale(0.98, 1.03);
+  }
+
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+}
+
+@keyframes parkProud {
+  from {
+    transform: scale(1, 1) rotate(0deg);
+  }
+
+  to {
+    transform: scale(1.03, 1.05) rotate(-2deg);
+  }
+}
+
+@keyframes parkSigh {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+
+  40% {
+    transform: scale(1.02, 1.04);
+  }
+
+  60% {
+    transform: scale(1.03, 0.95);
+  }
+}
+
+@keyframes parkStrain {
+  from {
+    transform: translateX(-1.5%) rotate(-1deg);
+  }
+
+  to {
+    transform: translateX(1.5%) rotate(1deg);
+  }
+}
+
+@keyframes parkSway {
+  from {
+    transform: rotate(-2.5deg);
+  }
+
+  to {
+    transform: rotate(2.5deg);
+  }
+}
+
+@keyframes parkSip {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-2%);
+  }
+}
+
+@keyframes parkPat {
+  from {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  to {
+    transform: translateY(2.5%) rotate(2.5deg);
+  }
+}
+
+@keyframes parkPeek {
+  0%,
+  58%,
+  100% {
+    transform: translateY(0);
+  }
+
+  70%,
+  88% {
+    transform: translateY(-7%);
+  }
+}
+
+@keyframes parkBreathe {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+
+  50% {
+    transform: scale(1.03, 1.05);
+  }
+}
+
+@keyframes parkZzz {
+  0% {
+    opacity: 0;
+    transform: translate(0, 30%) scale(0.6);
+  }
+
+  30% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(30%, -40%) scale(1.1);
+  }
+}
+
+@keyframes parkWaddle {
+  from {
+    transform: rotate(-7deg);
+  }
+
+  to {
+    transform: rotate(7deg);
+  }
+}
+
+@keyframes parkTopple {
+  0% {
+    transform: rotate(90deg);
+  }
+
+  70% {
+    transform: rotate(0deg) scale(1.06, 0.9);
+  }
+
+  85% {
+    transform: translateY(-10%) rotate(0deg);
+  }
+
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+}
+
+@keyframes parkWiggle {
+  from {
+    transform: rotate(-4deg);
+  }
+
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes parkTilt {
+  0%,
+  60% {
+    transform: rotate(0deg);
+  }
+
+  80%,
+  100% {
+    transform: rotate(-6deg);
+  }
+}
+
+@keyframes parkStep {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+
+  to {
+    transform: translateY(-5%) rotate(2deg);
+  }
+}
+
+@keyframes parkGallop {
+  from {
+    transform: translateY(0) rotate(-3deg);
+  }
+
+  to {
+    transform: translateY(-9%) rotate(3deg);
+  }
+}
+
+@keyframes parkDig {
+  from {
+    transform: translateX(0) rotate(0deg);
+  }
+
+  to {
+    transform: translateX(-2%) rotate(3deg);
+  }
+}
+
+@keyframes parkBark {
+  0%,
+  100% {
+    transform: scale(1, 1) translateX(0);
+  }
+
+  20% {
+    transform: scale(1.06, 0.94) translateX(4%);
+  }
+}
+
+@keyframes parkChomp {
+  from {
+    transform: scale(1, 1);
+  }
+
+  to {
+    transform: scale(1.03, 0.96);
+  }
+}
+
+@keyframes parkWag {
+  from {
+    transform: rotate(-1.5deg);
+  }
+
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+@keyframes parkGrow {
+  0% {
+    transform: scale(1, 1);
+  }
+
+  35% {
+    transform: scale(1.1, 0.92);
+  }
+
+  70% {
+    transform: scale(0.96, 1.06);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes parkTeeter {
+  from {
+    transform: rotate(-4deg);
+  }
+
+  to {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes parkLoom {
+  from {
+    transform: scale(1, 1) rotate(0deg);
+  }
+
+  to {
+    transform: scale(1.04, 1.06) rotate(4deg);
+  }
+}
+
+@keyframes parkThud {
+  0% {
+    transform: scale(1.04, 0.96);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes parkLunge {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  30%,
+  60% {
+    transform: translateX(3%);
+  }
+}
+
+@keyframes parkGulp {
+  0% {
+    transform: scale(1, 1);
+  }
+
+  30% {
+    transform: scale(1.06, 1.12);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes parkSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes parkPuff {
+  from {
+    opacity: 1;
+    transform: scale(0.35);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes parkGlow {
+  from {
+    opacity: 0.78;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes parkFlap {
+  from {
+    transform: scaleY(1);
+  }
+
+  to {
+    transform: scaleY(0.7);
+  }
+}
+
+@keyframes parkPerch {
+  0%,
+  62%,
+  78%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  68%,
+  72% {
+    transform: rotate(-9deg);
+  }
+}
+
+@keyframes parkPeck {
+  0%,
+  45%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  22% {
+    transform: rotate(20deg);
+  }
+
+  70% {
+    transform: translateY(-14%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecoLayer[data-scene='snowy-park'] .ecoThing .ecoArt,
+  .ecoLayer[data-scene='snowy-park'] .ecoThing .ecoAnchor::before,
+  .ecoLayer[data-scene='snowy-park'] .ecoThing .ecoPose::before,
+  .ecoLayer[data-scene='snowy-park'] .ecoThing .ecoPose::after {
+    animation: none !important;
+  }
+}

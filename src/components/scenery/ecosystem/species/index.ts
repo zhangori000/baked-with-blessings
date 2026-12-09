@@ -3,15 +3,21 @@ import {
   menuSpawnedAccentSourcesByScene,
   type SceneTone,
 } from '../../menuHeroScenery'
-import type { EcoSpeciesMap } from '../types'
+import type { EcoSeed, EcoSpeciesMap } from '../types'
+import { antarcticSeeds, antarcticSpecies } from './antarctic'
+import { arcticSeeds, arcticSpecies } from './arctic'
 import { blossomSpecies } from './blossom'
 import { dawnSpecies } from './dawn'
 import { meadowSpecies } from './meadow'
 import { nightSpecies } from './night'
 import { prehistoricSpecies } from './prehistoric'
-import { underseaSpecies } from './undersea'
+import { santaVillageSeeds, santaVillageSpecies } from './santa-village'
 import { cloudSpecies, fireSpecies, flowerSpecies } from './shared'
 import { siegeSpecies } from './siege'
+import { snowyParkSeeds, snowyParkSpecies } from './snowy-park'
+import { timberForestSeeds, timberForestSpecies } from './timber-forest'
+import { underseaSpecies } from './undersea'
+import { snowCloudSpecies } from './winter'
 
 const buildBySceneTone: Partial<Record<SceneTone, () => EcoSpeciesMap>> = {
   blossom: () => ({
@@ -52,7 +58,45 @@ const buildBySceneTone: Partial<Record<SceneTone, () => EcoSpeciesMap>> = {
     ...underseaSpecies,
     fire: fireSpecies,
   }),
+  // Winter sceneries. Each one brings its own `cloud` only if it wants something other than
+  // the shared snow cloud, so the spread comes last.
+  'santa-village': () => ({
+    cloud: snowCloudSpecies(menuCloudSpawnDesignsByScene['santa-village']),
+    fire: fireSpecies,
+    ...santaVillageSpecies,
+  }),
+  'timber-forest': () => ({
+    cloud: snowCloudSpecies(menuCloudSpawnDesignsByScene['timber-forest']),
+    fire: fireSpecies,
+    ...timberForestSpecies,
+  }),
+  antarctic: () => ({
+    cloud: snowCloudSpecies(menuCloudSpawnDesignsByScene.antarctic),
+    fire: fireSpecies,
+    ...antarcticSpecies,
+  }),
+  arctic: () => ({
+    cloud: snowCloudSpecies(menuCloudSpawnDesignsByScene.arctic),
+    fire: fireSpecies,
+    ...arcticSpecies,
+  }),
+  'snowy-park': () => ({
+    cloud: snowCloudSpecies(menuCloudSpawnDesignsByScene['snowy-park']),
+    fire: fireSpecies,
+    ...snowyParkSpecies,
+  }),
 }
+
+const seedsBySceneTone: Partial<Record<SceneTone, readonly EcoSeed[]>> = {
+  antarctic: antarcticSeeds,
+  arctic: arcticSeeds,
+  'santa-village': santaVillageSeeds,
+  'snowy-park': snowyParkSeeds,
+  'timber-forest': timberForestSeeds,
+}
+
+export const ecosystemSeeds = (sceneTone: SceneTone): readonly EcoSeed[] =>
+  seedsBySceneTone[sceneTone] ?? []
 
 export const hasEcosystem = (sceneTone: SceneTone) => sceneTone in buildBySceneTone
 
