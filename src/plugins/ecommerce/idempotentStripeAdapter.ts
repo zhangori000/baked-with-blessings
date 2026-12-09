@@ -498,15 +498,29 @@ export const finalizeOrderFromPaymentIntent = async ({
     })
 
     // The order is written first, the cart and transaction after it. If an
-    // earlier run stopped in between, finish the job now: a cart left open and
-    // a transaction left pending would let this cart be paid for a second time.
-    await completeCheckoutRecords({
-      cartsSlug,
-      orderID: existingOrder.id,
-      req,
-      transaction,
-      transactionsSlug,
-    })
+    // earlier run stopped in between, finish the job now, so the customer is
+    // not left looking at a full cart they have already paid for.
+    //
+    // If that still cannot be done (saving a cart checks its items again, and a
+    // flavor can leave the menu in the meantime), the order is saved all the
+    // same and that is what gets reported. Paying for the cart again is not
+    // possible either way: starting a payment asks Stripe first.
+    try {
+      await completeCheckoutRecords({
+        cartsSlug,
+        orderID: existingOrder.id,
+        req,
+        transaction,
+        transactionsSlug,
+      })
+    } catch (error) {
+      req.payload.logger.error({
+        err: error,
+        msg: 'stripe.finalize.checkout_records_failed',
+        orderID: existingOrder.id,
+        paymentIntentID,
+      })
+    }
 
     return {
       created: false,

@@ -34,7 +34,10 @@ const WEBHOOK_SECRET = 'whsec_test_secret'
 type Docs = Record<string, Record<string, unknown>[]>
 
 /** Payload with a few rows in it. Writes change the rows the test holds. */
-const makePayload = (docs: Docs, { failOrderCreate = false, loseOrderRace = false } = {}) => {
+const makePayload = (
+  docs: Docs,
+  { failCartUpdate = false, failOrderCreate = false, loseOrderRace = false } = {},
+) => {
   const create = vi.fn(async ({ collection }: { collection: string }) => {
     if (collection === 'orders' && failOrderCreate) {
       throw new Error('database unavailable')
@@ -69,7 +72,13 @@ const makePayload = (docs: Docs, { failOrderCreate = false, loseOrderRace = fals
       collection: string
       data: Record<string, unknown>
       id?: number
-    }) => Object.assign((docs[collection] ?? []).find((doc) => doc.id === id) ?? {}, data),
+    }) => {
+      if (collection === 'carts' && failCartUpdate) {
+        throw new Error('Biscoff is catering-only during the current cookie rotation.')
+      }
+
+      return Object.assign((docs[collection] ?? []).find((doc) => doc.id === id) ?? {}, data)
+    },
   )
 
   return {
@@ -219,6 +228,22 @@ describe('recording a card payment as an order', () => {
     expect(create).not.toHaveBeenCalled()
     expect(docs.carts[0]).toMatchObject({ purchasedAt: expect.any(String) })
     expect(docs.transactions[0]).toMatchObject({ order: 31, status: 'succeeded' })
+  })
+
+  it('reports the saved order even when its cart can no longer be closed', async () => {
+    const docs: Docs = { ...pendingCheckout(), orders: [{ accessToken: 'order-token', id: 31 }] }
+    const { payload } = makePayload(docs, { failCartUpdate: true })
+
+    const result = await finalizeOrderFromPaymentIntent({
+      cartsSlug: 'carts',
+      ordersSlug: 'orders',
+      paymentIntentID: 'pi_paid',
+      req: { payload } as unknown as PayloadRequest,
+      stripe: {} as StripeType,
+      transactionsSlug: 'transactions',
+    })
+
+    expect(result).toMatchObject({ created: false, order: { id: 31 } })
   })
 
   it('saves the order instead of starting a second charge when the cart was already paid', async () => {
