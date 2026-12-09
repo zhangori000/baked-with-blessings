@@ -4,6 +4,7 @@ import type { CollectionSlug, DefaultDocumentIDType, Where } from 'payload'
 import Stripe from 'stripe'
 
 import { ALLOW_CUSTOMER_STRIPE_CUSTOMER_ID_WRITE } from '@/collections/Customers/hooks/customerPhoneIdentity'
+import { sendOwnerOrderPaidOnlineNotification } from '@/utilities/email/sendOwnerOrderNotification'
 import { isUniqueConstraintError } from '@/utilities/idempotency'
 import { isPayNowAllowed } from '@/utilities/storeSettings'
 
@@ -912,6 +913,28 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
           paymentIntentID: paymentIntent.id,
           transactionID: result.transactionID,
         })
+
+        // A pay-at-pickup order paid online afterwards. The owner was told to
+        // collect payment at the handoff, so tell her it is settled. Sent from
+        // the webhook alone (Stripe delivers it once per payment) rather than
+        // from wherever the order was settled, because the order page can
+        // settle the same payment at the same moment.
+        if (getString(paymentIntent.metadata?.orderID)) {
+          try {
+            await sendOwnerOrderPaidOnlineNotification({
+              order: result.order as Parameters<
+                typeof sendOwnerOrderPaidOnlineNotification
+              >[0]['order'],
+              payload: req.payload,
+            })
+          } catch (error) {
+            req.payload.logger.error({
+              err: error,
+              msg: 'stripe.webhook.owner_paid_online_notification_failed',
+              orderID: result.order.id,
+            })
+          }
+        }
 
         await existingPaymentIntentSucceededWebhook?.({ event, req, stripe })
       },

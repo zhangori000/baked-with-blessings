@@ -1,5 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import { describeOrderPayment, type OrderPaymentDescription } from '@/utilities/orderPayment'
+
 import { attentionOrderStatuses } from './orderQueue'
 
 export type AttentionOrder = {
@@ -7,6 +9,7 @@ export type AttentionOrder = {
   createdAt: string
   customerName: string | null
   id: number
+  payment: Pick<OrderPaymentDescription, 'label' | 'tone'>
   status: (typeof attentionOrderStatuses)[number]
 }
 
@@ -49,7 +52,10 @@ export const loadAdminDashboardData = async ({
         amount: true,
         createdAt: true,
         customerName: true,
+        manualPaymentMethod: true,
+        manualPaymentStatus: true,
         status: true,
+        stripePaymentIntentID: true,
       },
       sort: 'createdAt',
       where: {
@@ -88,12 +94,15 @@ export const loadAdminDashboardData = async ({
               return []
             }
 
+            const { label, tone } = describeOrderPayment(order)
+
             return [
               {
                 amount: order.amount ?? null,
                 createdAt: order.createdAt,
                 customerName: order.customerName ?? null,
                 id: order.id,
+                payment: { label, tone },
                 status: order.status as (typeof attentionOrderStatuses)[number],
               },
             ]

@@ -27,6 +27,7 @@ describe('admin dashboard order display', () => {
               createdAt,
               customerName: 'Test customer',
               id: 10,
+              payment: { label: 'Not paid yet', tone: 'unpaid' },
               status: 'processing',
             },
           ],
@@ -40,5 +41,29 @@ describe('admin dashboard order display', () => {
     expect(businessTimeZone).toBe('America/Chicago')
     expect(time?.textContent).toBe(expectedDate)
     expect(time?.getAttribute('datetime')).toBe(createdAt)
+  })
+
+  it('says whether each waiting order has been paid, next to where it is in the workflow', () => {
+    const { container } = render(
+      <AttentionOrders
+        state={{
+          docs: [
+            {
+              amount: 1800,
+              createdAt: '2026-07-13T05:30:00.000Z',
+              customerName: 'Test customer',
+              id: 10,
+              payment: { label: 'Paid online', tone: 'paid' },
+              status: 'ready',
+            },
+          ],
+          kind: 'ready',
+          totalDocs: 1,
+        }}
+      />,
+    )
+
+    expect(container.textContent).toContain('Paid online')
+    expect(container.textContent).toContain('Ready for pickup')
   })
 })

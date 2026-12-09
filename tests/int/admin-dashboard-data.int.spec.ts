@@ -33,6 +33,7 @@ describe('admin dashboard data', () => {
             customerEmail: 'not-returned@example.com',
             customerName: 'First customer',
             id: 10,
+            manualPaymentMethod: 'in_person',
             status: 'processing',
           },
           {
@@ -40,7 +41,10 @@ describe('admin dashboard data', () => {
             createdAt: '2026-07-02T10:00:00.000Z',
             customerName: 'Second customer',
             id: 11,
+            // Placed as pay-at-pickup, then paid on the website.
+            manualPaymentMethod: 'in_person',
             status: 'ready',
+            stripePaymentIntentID: 'pi_paid_later',
           },
         ],
         totalDocs: 7,
@@ -57,6 +61,7 @@ describe('admin dashboard data', () => {
           createdAt: '2026-07-01T10:00:00.000Z',
           customerName: 'First customer',
           id: 10,
+          payment: { label: 'Not paid yet', tone: 'unpaid' },
           status: 'processing',
         },
         {
@@ -64,6 +69,7 @@ describe('admin dashboard data', () => {
           createdAt: '2026-07-02T10:00:00.000Z',
           customerName: 'Second customer',
           id: 11,
+          payment: { label: 'Paid online', tone: 'paid' },
           status: 'ready',
         },
       ],

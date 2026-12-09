@@ -356,7 +356,7 @@ export interface Customer {
   collection: 'customers';
 }
 /**
- * Customer orders. Open an order to move it through your workflow and review items and contact details. Pay-at-pickup orders are unpaid until you complete them.
+ * Customer orders. The Payment column shows whether each one has been paid. Open an order to see who to contact, what to make and what to do next.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders".
@@ -401,6 +401,10 @@ export interface Order {
   amount?: number | null;
   currency?: 'USD' | null;
   /**
+   * The customer said they paid by Venmo. After you check Venmo, set this to Verified so the order shows as paid.
+   */
+  manualPaymentStatus?: ('reported_sent' | 'verified' | 'rejected') | null;
+  /**
    * Derived guest checkout contact method. The official ecommerce plugin still requires email for guest purchases.
    */
   guestContactMethod?: ('email' | 'phone') | null;
@@ -425,10 +429,6 @@ export interface Order {
    * Manual payment method reported by the customer. This does not mean payment has been verified.
    */
   manualPaymentMethod?: ('venmo' | 'in_person') | null;
-  /**
-   * Manual payment verification status. Update this after checking the external payment account.
-   */
-  manualPaymentStatus?: ('reported_sent' | 'verified' | 'rejected') | null;
   /**
    * External account handle the customer was instructed to pay.
    */
@@ -3610,6 +3610,7 @@ export interface OrdersSelect<T extends boolean = true> {
   status?: T;
   amount?: T;
   currency?: T;
+  manualPaymentStatus?: T;
   guestContactMethod?: T;
   guestContactValue?: T;
   customerName?: T;
@@ -3617,7 +3618,6 @@ export interface OrdersSelect<T extends boolean = true> {
   ownerNotificationSentAt?: T;
   customerNotificationSentAt?: T;
   manualPaymentMethod?: T;
-  manualPaymentStatus?: T;
   manualPaymentHandle?: T;
   manualPaymentReportedAt?: T;
   manualPaymentReference?: T;

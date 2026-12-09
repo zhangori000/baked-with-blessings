@@ -249,14 +249,22 @@ type BuildOwnerOrderEmailArgs = {
  * can be unit-tested and previewed without sending; the send wrapper below only
  * adds recipients and the non-production banner.
  */
-export const buildOwnerOrderEmail = ({ adminURL, companyName, order }: BuildOwnerOrderEmailArgs) => {
+export const buildOwnerOrderEmail = ({
+  adminURL,
+  companyName,
+  order,
+}: BuildOwnerOrderEmailArgs) => {
   const total = formatMoney(order.amount, order.currency || 'USD')
   const createdAt = order.createdAt ? new Date(order.createdAt).toLocaleString('en-US') : 'Unknown'
   const contactLines = getCustomerContactLines(order)
   const addressLines = getAddressLines(order)
   const itemLines = getItemLines(order)
   const { devNotes, ownerSummary, subjectTag } = getOwnerPaymentSummary(order)
-  const devNotesWithMeta = [`order.id: ${order.id}`, `order.status: ${order.status || 'unknown'}`, ...devNotes]
+  const devNotesWithMeta = [
+    `order.id: ${order.id}`,
+    `order.status: ${order.status || 'unknown'}`,
+    ...devNotes,
+  ]
 
   const subject = `${companyName} order #${order.id} · ${total} · ${subjectTag}`
 
@@ -335,6 +343,74 @@ export const sendOwnerOrderNotification = async ({
       html,
       subject,
       text,
+      to,
+    }),
+  )
+
+  return true
+}
+
+type BuildOwnerOrderPaidOnlineEmailArgs = {
+  adminURL: string
+  companyName: string
+  order: Pick<Order, 'amount' | 'currency' | 'customerName' | 'id'>
+}
+
+/**
+ * The note the owner gets when a pay-at-pickup order is paid on the website
+ * afterwards. Her first email for that order said "not paid yet, collect
+ * payment at the handoff"; without this one she would charge the customer a
+ * second time at pickup.
+ */
+export const buildOwnerOrderPaidOnlineEmail = ({
+  adminURL,
+  companyName,
+  order,
+}: BuildOwnerOrderPaidOnlineEmailArgs) => {
+  const total = formatMoney(order.amount, order.currency || 'USD')
+  const customer = order.customerName ? ` for ${order.customerName}` : ''
+  const headline = `Order #${order.id}${customer} is now paid`
+  const summary = [
+    `How they paid: card or Apple Pay, online through the website. ${total} already went through.`,
+    'What to do: nothing for payment. Do not collect payment at pickup for this order.',
+  ]
+
+  const subject = `${companyName} order #${order.id} · ${total} · now paid online`
+  const text = [headline, '', 'PAYMENT', ...summary, '', `Open in admin: ${adminURL}`].join('\n')
+  const html = `
+    <h1 style="margin:0 0 16px;">${escapeHTML(headline)}</h1>
+    <div style="background:#f6f3ee;border:1px solid #e7e0d4;border-radius:10px;padding:14px 16px;margin:0 0 20px;">
+      ${summary.map((line) => `<p style="margin:0 0 6px;font-size:15px;line-height:1.45;">${boldLabel(line)}</p>`).join('')}
+    </div>
+    <p style="margin:10px 0 0;font-size:12px;"><a href="${escapeHTML(adminURL)}">Open this order in Payload admin</a></p>
+  `
+
+  return { html, subject, text }
+}
+
+export const sendOwnerOrderPaidOnlineNotification = async ({
+  order,
+  payload,
+}: {
+  order: BuildOwnerOrderPaidOnlineEmailArgs['order']
+  payload: Payload
+}) => {
+  const to = getOwnerNotificationRecipients()
+
+  if (!to.length) {
+    payload.logger.warn(
+      'ORDER_NOTIFICATION_TO is not configured; skipping owner paid-online notification.',
+    )
+    return false
+  }
+
+  const companyName =
+    process.env.COMPANY_NAME?.trim() || process.env.SITE_NAME?.trim() || 'Baked with Blessings'
+  const adminURL = `${getServerSideURL()}/admin/collections/orders/${order.id}`
+
+  await payload.sendEmail(
+    decorateEmailEnvelope({
+      ...buildOwnerOrderPaidOnlineEmail({ adminURL, companyName, order }),
       to,
     }),
   )

@@ -322,12 +322,12 @@ export const plugins: Plugin[] = [
             'id',
             'customerName',
             'status',
+            'paymentOverview',
             'amount',
-            'manualPaymentMethod',
             'createdAt',
           ],
           description:
-            'Customer orders. Open an order to move it through your workflow and review items and contact details. Pay-at-pickup orders are unpaid until you complete them.',
+            'Customer orders. The Payment column shows whether each one has been paid. Open an order to see who to contact, what to make and what to do next.',
           listSearchableFields: [
             'id',
             'customerName',
@@ -338,184 +338,209 @@ export const plugins: Plugin[] = [
           useAsTitle: 'id',
         },
         fields: [
+          {
+            name: 'paymentOverview',
+            type: 'ui',
+            admin: {
+              components: {
+                Cell: '@/components/admin/orders/OrderPaymentCell#OrderPaymentCell',
+                Field: '@/components/admin/orders/OrderOverviewField#OrderOverviewField',
+              },
+            },
+            label: 'Payment',
+          },
           ...extendCollectionItemsWithBatchSelections({
             fields: enhanceOrderFields(defaultCollection.fields),
           }),
-          ...createGuestContactFields(),
-          {
-            name: 'customerName',
-            type: 'text',
-            admin: {
-              description:
-                'Copied from the customer account when the order is saved, so the orders list can show and search names at the market stand.',
-              position: 'sidebar',
-              readOnly: true,
-            },
-            hooks: {
-              beforeChange: [
-                async ({ data, req, value }) => {
-                  const customerID = getRelationshipID(data?.customer)
-
-                  if (!customerID) {
-                    // Guest order: fall back to whatever contact we have.
-                    return value || data?.customerEmail || null
-                  }
-
-                  try {
-                    const customer = await req.payload.findByID({
-                      id: customerID,
-                      collection: 'customers',
-                      depth: 0,
-                      overrideAccess: true,
-                      select: {
-                        email: true,
-                        name: true,
-                        phone: true,
-                      },
-                    })
-
-                    // Name first, then email/phone so the orders list always
-                    // shows something Kayla can recognize and search.
-                    return customer?.name || customer?.email || customer?.phone || value || null
-                  } catch {
-                    return value ?? null
-                  }
-                },
-              ],
-            },
-          },
-          {
-            name: 'accessToken',
-            type: 'text',
-            unique: true,
-            index: true,
-            admin: {
-              position: 'sidebar',
-              readOnly: true,
-            },
-            hooks: {
-              beforeValidate: [
-                ({ value, operation }) => {
-                  if (operation === 'create' || !value) {
-                    return crypto.randomUUID()
-                  }
-                  return value
-                },
-              ],
-            },
-          },
-          {
-            name: 'ownerNotificationSentAt',
-            type: 'date',
-            index: true,
-            admin: {
-              date: {
-                pickerAppearance: 'dayAndTime',
-              },
-              description:
-                'Set automatically after the new-order email is sent to the business owner.',
-              position: 'sidebar',
-              readOnly: true,
-            },
-          },
-          {
-            name: 'customerNotificationSentAt',
-            type: 'date',
-            admin: {
-              date: {
-                pickerAppearance: 'dayAndTime',
-              },
-              description:
-                'Set automatically after the order confirmation email is sent to the customer. Stays empty for phone-only accounts with no email address.',
-              position: 'sidebar',
-              readOnly: true,
-            },
-          },
-          {
-            name: 'manualPaymentMethod',
-            type: 'select',
-            admin: {
-              description:
-                'Manual payment method reported by the customer. This does not mean payment has been verified.',
-              position: 'sidebar',
-              readOnly: true,
-            },
-            options: [
-              {
-                label: 'Venmo',
-                value: 'venmo',
-              },
-              {
-                label: 'Pay at pickup',
-                value: 'in_person',
-              },
-            ],
-          },
           {
             name: 'manualPaymentStatus',
             type: 'select',
             admin: {
+              condition: (data) => data?.manualPaymentMethod === 'venmo',
               description:
-                'Manual payment verification status. Update this after checking the external payment account.',
+                'The customer said they paid by Venmo. After you check Venmo, set this to Verified so the order shows as paid.',
               position: 'sidebar',
             },
+            label: 'Venmo payment',
             options: [
               {
-                label: 'Reported sent',
+                label: 'Customer says it was sent',
                 value: 'reported_sent',
               },
               {
-                label: 'Verified',
+                label: 'Verified: the money arrived',
                 value: 'verified',
               },
               {
-                label: 'Rejected',
+                label: 'Not received',
                 value: 'rejected',
               },
             ],
           },
           {
-            name: 'manualPaymentHandle',
-            type: 'text',
+            type: 'collapsible',
             admin: {
-              description: 'External account handle the customer was instructed to pay.',
+              description:
+                'Kept for troubleshooting. You do not need any of these to handle an order.',
+              initCollapsed: true,
               position: 'sidebar',
-              readOnly: true,
             },
-          },
-          {
-            name: 'manualPaymentReportedAt',
-            type: 'date',
-            admin: {
-              date: {
-                pickerAppearance: 'dayAndTime',
+            fields: [
+              ...createGuestContactFields(),
+              {
+                name: 'customerName',
+                type: 'text',
+                admin: {
+                  description:
+                    'Copied from the customer account when the order is saved, so the orders list can show and search names at the market stand.',
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+                hooks: {
+                  beforeChange: [
+                    async ({ data, req, value }) => {
+                      const customerID = getRelationshipID(data?.customer)
+
+                      if (!customerID) {
+                        // Guest order: fall back to whatever contact we have.
+                        return value || data?.customerEmail || null
+                      }
+
+                      try {
+                        const customer = await req.payload.findByID({
+                          id: customerID,
+                          collection: 'customers',
+                          depth: 0,
+                          overrideAccess: true,
+                          select: {
+                            email: true,
+                            name: true,
+                            phone: true,
+                          },
+                        })
+
+                        // Name first, then email/phone so the orders list always
+                        // shows something Kayla can recognize and search.
+                        return customer?.name || customer?.email || customer?.phone || value || null
+                      } catch {
+                        return value ?? null
+                      }
+                    },
+                  ],
+                },
               },
-              description: 'When the customer clicked that the manual payment was sent.',
-              position: 'sidebar',
-              readOnly: true,
-            },
-          },
-          {
-            name: 'manualPaymentReference',
-            type: 'text',
-            unique: true,
-            index: true,
-            admin: {
-              description: 'Internal idempotency reference for manual payment order creation.',
-              position: 'sidebar',
-              readOnly: true,
-            },
-          },
-          {
-            name: 'stripePaymentIntentID',
-            type: 'text',
-            unique: true,
-            index: true,
-            admin: {
-              description: 'Stripe PaymentIntent used as the checkout idempotency key.',
-              position: 'sidebar',
-              readOnly: true,
-            },
+              {
+                name: 'accessToken',
+                type: 'text',
+                unique: true,
+                index: true,
+                admin: {
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+                hooks: {
+                  beforeValidate: [
+                    ({ value, operation }) => {
+                      if (operation === 'create' || !value) {
+                        return crypto.randomUUID()
+                      }
+                      return value
+                    },
+                  ],
+                },
+              },
+              {
+                name: 'ownerNotificationSentAt',
+                type: 'date',
+                index: true,
+                admin: {
+                  date: {
+                    pickerAppearance: 'dayAndTime',
+                  },
+                  description:
+                    'Set automatically after the new-order email is sent to the business owner.',
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+              },
+              {
+                name: 'customerNotificationSentAt',
+                type: 'date',
+                admin: {
+                  date: {
+                    pickerAppearance: 'dayAndTime',
+                  },
+                  description:
+                    'Set automatically after the order confirmation email is sent to the customer. Stays empty for phone-only accounts with no email address.',
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+              },
+              {
+                name: 'manualPaymentMethod',
+                type: 'select',
+                admin: {
+                  description:
+                    'Manual payment method reported by the customer. This does not mean payment has been verified.',
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+                options: [
+                  {
+                    label: 'Venmo',
+                    value: 'venmo',
+                  },
+                  {
+                    label: 'Pay at pickup',
+                    value: 'in_person',
+                  },
+                ],
+              },
+              {
+                name: 'manualPaymentHandle',
+                type: 'text',
+                admin: {
+                  description: 'External account handle the customer was instructed to pay.',
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+              },
+              {
+                name: 'manualPaymentReportedAt',
+                type: 'date',
+                admin: {
+                  date: {
+                    pickerAppearance: 'dayAndTime',
+                  },
+                  description: 'When the customer clicked that the manual payment was sent.',
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+              },
+              {
+                name: 'manualPaymentReference',
+                type: 'text',
+                unique: true,
+                index: true,
+                admin: {
+                  description: 'Internal idempotency reference for manual payment order creation.',
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+              },
+              {
+                name: 'stripePaymentIntentID',
+                type: 'text',
+                unique: true,
+                index: true,
+                admin: {
+                  description: 'Stripe PaymentIntent used as the checkout idempotency key.',
+                  position: 'sidebar',
+                  readOnly: true,
+                },
+              },
+            ],
+            label: 'Technical details',
           },
         ],
         hooks: {

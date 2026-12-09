@@ -4,8 +4,10 @@ import type { Order } from '@/payload-types'
 
 import {
   buildOwnerOrderEmail,
+  buildOwnerOrderPaidOnlineEmail,
   getOwnerPaymentSummary,
 } from '@/utilities/email/sendOwnerOrderNotification'
+import { describeOrderPayment } from '@/utilities/orderPayment'
 
 const makeOrder = (overrides: Partial<Order>): Order =>
   ({ amount: 700, id: 2, status: 'processing', ...overrides }) as Partial<Order> as Order
@@ -78,5 +80,56 @@ describe('buildOwnerOrderEmail', () => {
     expect(text).toContain('What to do:')
     expect(html).toContain('Dev notes')
     expect(text).toContain('manualPaymentMethod: in_person')
+  })
+})
+
+describe('buildOwnerOrderPaidOnlineEmail', () => {
+  it('tells the baker a pay-at-pickup order is settled so she does not collect again', () => {
+    const { subject, text } = buildOwnerOrderPaidOnlineEmail({
+      adminURL: 'https://example.test/admin/collections/orders/2',
+      companyName: 'Baked with Blessings',
+      order: makeOrder({ amount: 2800, customerName: 'Jordan Rivera' }),
+    })
+
+    expect(subject).toBe('Baked with Blessings order #2 · $28.00 · now paid online')
+    expect(text).toContain('Order #2 for Jordan Rivera is now paid')
+    expect(text).toMatch(/do not collect payment at pickup/i)
+    expect(`${subject} ${text}`).not.toMatch(/stripe|paymentintent|—/i)
+  })
+})
+
+describe('describeOrderPayment (what the admin shows for "has this been paid?")', () => {
+  it.each([
+    // The case the old "Manual Payment Method" column got wrong: it read "Pay at pickup".
+    [{ manualPaymentMethod: 'in_person', stripePaymentIntentID: 'pi_1' }, 'Paid online', 'paid'],
+    [{ stripePaymentIntentID: 'pi_1' }, 'Paid online', 'paid'],
+    [{ manualPaymentMethod: 'in_person', status: 'ready' }, 'Not paid yet', 'unpaid'],
+    [{ manualPaymentMethod: 'in_person', status: 'completed' }, 'Paid at pickup', 'paid'],
+    [
+      { manualPaymentMethod: 'venmo', manualPaymentStatus: 'reported_sent' },
+      'Venmo: check it arrived',
+      'attention',
+    ],
+    [{ manualPaymentMethod: 'venmo', manualPaymentStatus: 'verified' }, 'Paid by Venmo', 'paid'],
+    [
+      { manualPaymentMethod: 'venmo', manualPaymentStatus: 'rejected' },
+      'Venmo not received',
+      'attention',
+    ],
+    [
+      { status: 'cancelled', stripePaymentIntentID: 'pi_1' },
+      'Paid online, then cancelled',
+      'attention',
+    ],
+    [{ manualPaymentMethod: 'in_person', status: 'cancelled' }, 'Cancelled, not paid', 'neutral'],
+    [{ status: 'refunded', stripePaymentIntentID: 'pi_1' }, 'Refunded', 'neutral'],
+    [{}, 'No payment recorded', 'attention'],
+    // An order the owner typed in herself has no payment details at all.
+    [{ status: 'completed' }, 'Paid at pickup', 'paid'],
+  ] as const)('%j reads as "%s"', (fields, label, tone) => {
+    const payment = describeOrderPayment(makeOrder({ status: 'processing', ...fields }))
+
+    expect(payment).toMatchObject({ label, tone })
+    expect(payment.ownerAction).not.toMatch(/stripe payment ?intent|paymentintent/i)
   })
 })

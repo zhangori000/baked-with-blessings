@@ -68,6 +68,7 @@ const makePayload = (docs: Docs, { failOrderCreate = false } = {}) => {
       findByID,
       findGlobal: vi.fn(async () => ({ paymentCollectionMode: 'payNow' })),
       logger: { error: vi.fn(), info: vi.fn(), warn: vi.fn() },
+      sendEmail: vi.fn(async () => ({})),
       update,
     },
   }
@@ -146,6 +147,31 @@ describe('recording a card payment as an order', () => {
 
     expect(response.status).toBe(200)
     expect(create).not.toHaveBeenCalled()
+  })
+
+  it('tells the owner once a pay-at-pickup order has been paid online', async () => {
+    vi.stubEnv('ORDER_NOTIFICATION_TO', 'owner@example.test')
+    const docs: Docs = {
+      orders: [{ amount: 1400, customerName: 'Jordan Rivera', id: 7 }],
+      transactions: [{ id: 15, status: 'pending', stripe: { paymentIntentID: 'pi_later' } }],
+    }
+    const { payload } = makePayload(docs)
+
+    const response = await deliverWebhook(payload, {
+      ...succeededIntent('pi_later'),
+      metadata: { orderID: '7' },
+    })
+
+    expect(response.status).toBe(200)
+    expect(docs.orders[0]).toMatchObject({ stripePaymentIntentID: 'pi_later' })
+    expect(payload.sendEmail).toHaveBeenCalledTimes(1)
+    expect(payload.sendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        subject: expect.stringContaining('order #7 · $14.00 · now paid online'),
+        to: expect.arrayContaining(['owner@example.test']),
+      }),
+    )
+    vi.unstubAllEnvs()
   })
 
   it('still fails the webhook when a site payment could not be saved, so Stripe retries', async () => {
