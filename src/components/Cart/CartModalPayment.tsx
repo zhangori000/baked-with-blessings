@@ -298,6 +298,21 @@ export function CartModalPayment({ onOrderComplete }: Props) {
         additionalData: {},
       })) as Record<string, unknown>
 
+      const paidOrderID = paymentData?.alreadyPaid ? paymentData.orderID : undefined
+
+      if (typeof paidOrderID === 'number' || typeof paidOrderID === 'string') {
+        // The server found this cart already paid for and saved the order, so
+        // there is nothing to charge: go straight to "Order received".
+        clearSession()
+        onOrderComplete({
+          accessToken:
+            typeof paymentData.accessToken === 'string' ? paymentData.accessToken : undefined,
+          orderID: paidOrderID,
+          paymentMethod: 'stripe',
+        })
+        return
+      }
+
       const nextClientSecret =
         typeof paymentData?.clientSecret === 'string' ? paymentData.clientSecret : ''
 
@@ -312,7 +327,7 @@ export function CartModalPayment({ onOrderComplete }: Props) {
     } finally {
       setIsInitiating(false)
     }
-  }, [canStartPayment, initiatePayment])
+  }, [canStartPayment, clearSession, initiatePayment, onOrderComplete])
 
   const markVenmoSent = useCallback(async () => {
     if (!canStartPayment) {
