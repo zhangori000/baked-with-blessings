@@ -890,8 +890,19 @@
     --bakery-page-surface-width: 100%;
   }
 
+  /*
+   * A paper card is always cream, so its text uses the theme's ink, not the
+   * scenery's. Night sceneries set cream text for the page around the card.
+   * Its see-through cream sits on the theme's light page color, so a night
+   * scenery behind it does not turn it grey.
+   */
   .bakeryPageSurface-paper {
-    background: var(--bakery-page-panel);
+    --bakery-page-border: var(--bakery-color-panel-border);
+    --bakery-page-fg: var(--bakery-color-fg);
+    --bakery-page-muted: var(--bakery-color-fg-muted);
+
+    background:
+      linear-gradient(var(--bakery-page-panel), var(--bakery-page-panel)), var(--bakery-color-bg);
     border: 1px solid var(--bakery-page-border);
     border-radius: var(--bakery-radius-lg);
     box-shadow: var(--bakery-shadow-raisedSoft);
