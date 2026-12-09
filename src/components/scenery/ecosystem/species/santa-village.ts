@@ -1,6 +1,7 @@
 import { ecoAsset, registerAssetScales, registerViewBoxes } from '../assets'
 import { ballistic, between, clamp, groundLine, pick } from '../behaviors'
 import { sleighRunPresentCount } from '../../spawnables'
+import { giantGingerbreadMilestone } from './santa-village.tray'
 import type { EcoControls, EcoEntity, EcoSeed, EcoSpecies, EcoSpeciesMap, EcoWorld } from '../types'
 import { isSnowedOn, meltSnowed } from './winter'
 
@@ -120,6 +121,7 @@ const isPresent = (other: EcoEntity) => other.species === 'present'
 const isSnowman = (other: EcoEntity) => other.species === 'snowman'
 const isGingerbread = (other: EcoEntity) => other.species === 'gingerbread'
 const isDragon = (other: EcoEntity) => other.species === 'frost-dragon'
+const isGiant = (other: EcoEntity) => other.species === 'giant-gingerbread'
 
 // Krampus is a threat only while he is up to no good.
 const harmlessKrampusStates = new Set([
@@ -3406,6 +3408,17 @@ const gingerbread: EcoSpecies = {
   anchor: 'bottom',
   asset: art('gingerbread'),
   init(entity, world) {
+    // Every one the visitor spawns counts towards the giant (the tray shows how many).
+    if (entity.user) {
+      const spawned = world.tally(giantGingerbreadMilestone.tally)
+
+      // One giant at a time: while he is about, the count waits at full.
+      if (spawned >= giantGingerbreadMilestone.at && world.count(isGiant) === 0) {
+        world.resetTally(giantGingerbreadMilestone.tally)
+        world.spawn('giant-gingerbread', { facing: entity.facing, x: entity.x })
+      }
+    }
+
     entity.data.tauntIn = entity.data.tauntIn ?? between(2, 4)
     entity.data.hideIn = between(7, 12)
 
@@ -3742,6 +3755,128 @@ const gingerkid: EcoSpecies = {
     if ((entity.data.tripIn ?? 0) <= 0 && far > unit * 2) {
       entity.data.tripIn = between(5, 9)
       world.setState(entity, 'trip')
+    }
+  },
+}
+
+// ---------------------------------------------------------------------------- giant gingerbread
+
+/**
+ * The giant gingerbread: the very same gingerbread man, drawn about three times bigger, who
+ * runs about and teases just like the small ones. He turns up after the visitor has spawned
+ * enough gingerbread men from the tray (`giantGingerbreadMilestone`), rising out of a burst of
+ * crumbs where the last one landed. After a minute he runs off home, and the count starts again.
+ */
+const giantSize = 6
+// How much bigger than an ordinary gingerbread he is, so his hops are the same, only bigger.
+const giantHop = giantSize / 2.05
+const giantStaySeconds = 60
+
+/** Keeps him (most of him) inside the scene. */
+function giantBounds(entity: EcoEntity, world: EcoWorld) {
+  const margin = Math.min(world.widthOf(entity) * 0.5, world.width * 0.2)
+
+  entity.x = clamp(entity.x, margin, world.width - margin)
+}
+
+const giantGingerbread: EcoSpecies = {
+  anchor: 'bottom',
+  asset: art('gingerbread'),
+  countAs: null,
+  init(entity, world) {
+    // He grows in his first frames (see 'emerge'), so a still, reduced-motion scene shows him
+    // at full size.
+    entity.data.stayLeft = giantStaySeconds
+    entity.data.tauntIn = between(3, 5)
+    puffOf(world, 'crumbs', entity.x, entity.y - world.unit * 2, 2.8)
+    world.shake(1)
+    banner(world, entity, 'The giant gingerbread!', 'heal')
+  },
+  layer: 'front',
+  rest(entity) {
+    entity.lift = 0
+    entity.scale = 1
+  },
+  size: [giantSize, giantSize],
+  state: 'emerge',
+  tags: ['grown-up'],
+  tick(entity, world, dt) {
+    const unit = world.unit
+    const hop = (height: number, rate: number) => bounce(entity, world, height * giantHop, rate)
+
+    tickFx(entity, dt)
+    // A giant stands in front of everybody.
+    entity.data.zBoost = unit * 4
+
+    if (entity.state === 'emerge') {
+      // Rises like dough, a little too far, then settles.
+      world.setAsset(entity, art('gingerbread-taunt'))
+      entity.y = groundLine(entity, world)
+      entity.scale =
+        entity.t < 1.2
+          ? 0.4 + 0.72 * (entity.t / 1.2)
+          : 1.12 - 0.12 * Math.min(1, (entity.t - 1.2) / 0.3)
+      entity.x += entity.facing * unit * 2.4 * dt
+      hop(0.3, 12)
+
+      if (entity.t > 1.5) {
+        entity.scale = 1
+        world.setState(entity, 'run')
+      }
+      return
+    }
+
+    settle(entity, world, dt)
+
+    switch (entity.state) {
+      case 'taunt': {
+        // "Can't catch me!", just like the little ones.
+        world.setAsset(entity, art('gingerbread-taunt'))
+        hop(0.3, 12)
+
+        if (entity.t > 1.3) {
+          entity.data.tauntIn = between(5, 9)
+          world.setState(entity, 'run')
+        }
+        return
+      }
+
+      case 'leave': {
+        // Off home. Runs out of the scene and is gone.
+        world.setAsset(entity, art('gingerbread'))
+        hop(0.35, 13)
+        entity.x += entity.facing * unit * 9 * dt
+
+        if (entity.x < -world.widthOf(entity) || entity.x > world.width + world.widthOf(entity)) {
+          world.remove(entity)
+        }
+        return
+      }
+
+      default: {
+        // Running, just like the little ones: nobody can catch him either.
+        world.setAsset(entity, art('gingerbread'))
+        hop(0.35, 13)
+        dash(entity, world, entity.facing, unit * 9, dt)
+        giantBounds(entity, world)
+
+        if (entity.x <= world.widthOf(entity) * 0.55) {
+          entity.facing = 1
+        } else if (entity.x >= world.width - world.widthOf(entity) * 0.55) {
+          entity.facing = -1
+        }
+
+        if (expired(entity, 'stayLeft', dt)) {
+          // Had his fun: off home, out the nearest side.
+          entity.facing = entity.x < world.width / 2 ? -1 : 1
+          world.setState(entity, 'leave')
+          return
+        }
+
+        if (expired(entity, 'tauntIn', dt)) {
+          world.setState(entity, 'taunt')
+        }
+      }
     }
   },
 }
@@ -5528,6 +5663,7 @@ export const santaVillageSpecies: EcoSpeciesMap = {
   'frost-orb': frostOrb,
   'frost-patch': frostPatch,
   'gift-drop': giftDrop,
+  'giant-gingerbread': giantGingerbread,
   gingerbread,
   gingerkid,
   hatchling,
