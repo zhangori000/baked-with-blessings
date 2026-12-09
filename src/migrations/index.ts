@@ -39,6 +39,7 @@ import * as migration_20260925_034500_add_store_settings_mailing_address from '.
 import * as migration_20260925_044709_add_flavor_poll_opens_at from './20260925_044709_add_flavor_poll_opens_at';
 import * as migration_20260925_060000_add_bakery_update_templates from './20260925_060000_add_bakery_update_templates';
 import * as migration_20260926_055420_flavor_nudges from './20260926_055420_flavor_nudges';
+import * as migration_20261209_120000_add_review_order_link from './20261209_120000_add_review_order_link';
 
 export const migrations = [
   {
@@ -245,5 +246,10 @@ export const migrations = [
     up: migration_20260926_055420_flavor_nudges.up,
     down: migration_20260926_055420_flavor_nudges.down,
     name: '20260926_055420_flavor_nudges',
+  },
+  {
+    up: migration_20261209_120000_add_review_order_link.up,
+    down: migration_20261209_120000_add_review_order_link.down,
+    name: '20261209_120000_add_review_order_link',
   },
 ];

@@ -11,6 +11,43 @@ import { getPayload } from 'payload'
 import { redirect } from 'next/navigation'
 import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
 import { buildCustomerLoginHref } from '@/utilities/routes'
+import { formatDateTime } from '@/utilities/formatDateTime'
+import { buildReviewAnchorHref, buildReviewWriteHref } from '@/features/reviews/links'
+import { getOrderReviewStates } from '@/features/reviews/services/reviewOrders'
+import type { OrderReviewState } from '@/features/reviews/types'
+
+type OrderReviewLink = {
+  href: string
+  text: 'Write a review' | 'Your review' | 'Reviewed'
+  ariaLabel: string
+}
+
+// "Review" alone read as "look over this order" on a page whose subtitle is "Review your
+// orders…", so the buttons say what they do.
+const getOrderReviewLink = (
+  order: Order,
+  state: OrderReviewState | undefined,
+): OrderReviewLink | null => {
+  const orderDate = formatDateTime({ date: order.createdAt, format: 'MMMM d, yyyy' })
+
+  if (state) {
+    return state.isPublished
+      ? {
+          ariaLabel: `See your review of your order from ${orderDate}`,
+          href: buildReviewAnchorHref(state.reviewId),
+          text: 'Your review',
+        }
+      : { ariaLabel: 'Reviewed', href: '', text: 'Reviewed' }
+  }
+
+  if (order.status === 'cancelled') return null
+
+  return {
+    ariaLabel: `Write a review of your order from ${orderDate}`,
+    href: buildReviewWriteHref({ orderId: order.id }),
+    text: 'Write a review',
+  }
+}
 
 export default async function Orders() {
   const headers = await getHeaders()
@@ -45,6 +82,13 @@ export default async function Orders() {
     orders = ordersResult?.docs || []
   } catch (_error) {}
 
+  const reviewStates =
+    orders && orders.length > 0
+      ? await getOrderReviewStates({ payload, orderIds: orders.map((order) => order.id) }).catch(
+          () => new Map<string, OrderReviewState>(),
+        )
+      : new Map<string, OrderReviewState>()
+
   return (
     <>
       <BakeryPageSurface spacing="lg" width="full">
@@ -56,7 +100,10 @@ export default async function Orders() {
           <ul className="flex flex-col gap-6">
             {orders?.map((order) => (
               <li key={order.id}>
-                <OrderItem order={order} />
+                <OrderItem
+                  order={order}
+                  review={getOrderReviewLink(order, reviewStates.get(String(order.id)))}
+                />
               </li>
             ))}
           </ul>

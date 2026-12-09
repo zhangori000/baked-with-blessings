@@ -1,8 +1,10 @@
 import { getReviewsPageData } from '@/features/reviews/services/reviewData'
+import { getReviewWriteContext } from '@/features/reviews/services/reviewOrders'
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { getSitePages } from '@/utilities/getSitePages'
 import config from '@/payload.config'
 import { Cormorant_Garamond } from 'next/font/google'
+import { headers as getHeaders } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { Suspense } from 'react'
@@ -19,13 +21,23 @@ const reviewSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
+type ReviewsSearchParams = {
+  orderId?: string | string[]
+  orderToken?: string | string[]
+  scene?: string | string[]
+  write?: string | string[]
+}
+
+type PageProps = {
+  searchParams: Promise<ReviewsSearchParams>
+}
+
 export const metadata = {
-  description:
-    'Public reviews, bakery responses, and visible action logs for Baked with Blessings.',
+  description: 'Reviews from Baked with Blessings customers, with our replies.',
   title: 'Reviews',
 }
 
-async function ReviewsPageContent() {
+async function ReviewsPageContent({ searchParams }: PageProps) {
   const sitePages = await getSitePages()
   if (!sitePages.reviewsEnabled) {
     notFound()
@@ -33,19 +45,28 @@ async function ReviewsPageContent() {
 
   const initialSceneryTone = await getMenuSceneToneFromCookies()
   const payload = await getPayload({ config })
-  const data = await getReviewsPageData(payload)
+  const headers = await getHeaders()
+  const { orderId, orderToken, write } = await searchParams
+  const [data, writeContext] = await Promise.all([
+    getReviewsPageData(payload),
+    getReviewWriteContext({ headers, params: { orderId, orderToken, write }, payload }),
+  ])
 
   return (
     <div className={reviewSerif.variable}>
-      <ReviewsClient initialData={data} initialSceneryTone={initialSceneryTone} />
+      <ReviewsClient
+        initialData={data}
+        initialSceneryTone={initialSceneryTone}
+        writeContext={writeContext}
+      />
     </div>
   )
 }
 
-export default function ReviewsPage() {
+export default function ReviewsPage({ searchParams }: PageProps) {
   return (
     <Suspense fallback={<Loading />}>
-      <ReviewsPageContent />
+      <ReviewsPageContent searchParams={searchParams} />
     </Suspense>
   )
 }

@@ -51,6 +51,10 @@ export type PublicReview = {
   title: string
   visitContext?: string
   body: string
+  /** What the public may see about the linked order. Never an order id. */
+  order: PublicReviewOrder | null
+  /** Plain text of the bakery reply, whitespace collapsed; null when there is no reply. */
+  replyPreview: string | null
 }
 
 export type ReviewsPageData = {
@@ -61,3 +65,53 @@ export type ReviewsPageData = {
     stoodFirmCount: number
   }
 }
+
+export type PublicReviewOrder = {
+  /** ISO timestamp of the order (orders.createdAt). */
+  orderedOn: string
+  /** Product titles at the time of linking, de-duplicated, in order. */
+  items: string[]
+}
+
+export type ReviewOrderProof =
+  | { kind: 'id'; orderId: string }
+  | { kind: 'token'; orderToken: string }
+
+export type ReviewOrderChoice = {
+  /** React key and radio value: `id-${orderId}` or 'token'. Never shown as text. */
+  key: string
+  proof: ReviewOrderProof
+  orderedOn: string
+  items: string[]
+}
+
+export type ReviewLinkNotice = 'not_found' | 'already_reviewed' | 'cancelled' | 'sign_in'
+
+export type ReviewWriteContext = {
+  isSignedIn: boolean
+  /** "Victor L." for signed-in customers with a name; '' otherwise. */
+  suggestedName: string
+  /** Up to 5 (6 with a token pick) eligible orders, newest first, preselected one included. */
+  choices: ReviewOrderChoice[]
+  /** Key of the choice selected when the sheet opens; null = none. */
+  selectedKey: string | null
+  notice: ReviewLinkNotice | null
+  /** Set only with notice 'already_reviewed' when that review is published. */
+  existingReviewId: string | null
+  /** True when the URL had write=1. */
+  openOnLoad: boolean
+  signInHref: string
+}
+
+export type ReviewSubmitErrorCode =
+  | 'invalid'
+  | 'order_not_found'
+  | 'order_cancelled'
+  | 'order_already_reviewed'
+  | 'server'
+
+export type ReviewSubmitResponse =
+  | { success: true; review: { id: string } }
+  | { success: false; error: string; code: ReviewSubmitErrorCode }
+
+export type OrderReviewState = { reviewId: string; isPublished: boolean }

@@ -1,10 +1,27 @@
+/* Reviews page. The write sheet's own styles live in review-write.css. */
+
 .reviewsPage {
+  /* existing page overrides, keep */
   --bakery-color-action-bg: #244f2d;
   --bakery-color-action-fg: #fffdf6;
   --scene-action-aura: rgba(112, 185, 93, 0.28);
+  /* named roles (values already in reviews.css) */
+  --reviews-page: #fff8f2;
+  --reviews-paper: #fffdf6;
+  --reviews-wash: #eef7e8;
+  --reviews-ink: #172415;
+  --reviews-text: #352d24;
+  --reviews-muted: #755d45;
+  --reviews-cocoa: #6b4926;
+  --reviews-green: #244f2d;
+  --reviews-green-deep: #17341f;
+  --reviews-rule: rgba(36, 79, 45, 0.14);
+  --reviews-control-border: rgba(36, 79, 45, 0.34);
+  --reviews-field-border: rgba(36, 25, 15, 0.28);
+  --reviews-overlay: rgba(15, 24, 12, 0.28);
 
-  background: #fff8f2;
-  color: var(--foreground);
+  background: var(--reviews-page);
+  color: var(--reviews-text);
   min-height: 100vh;
   overflow-x: clip;
 }
@@ -15,19 +32,117 @@
   box-sizing: border-box;
 }
 
+/* ---------- Scenery band: the shared menu hero, compacted ---------- */
+
+.reviewsHeroExperience .cateringHeroEyebrow,
+.reviewsHeroExperience .cateringHeroSummary {
+  display: none !important;
+}
+
+@media (max-width: 767px) {
+  .reviewsHeroExperience .cateringHeroBand,
+  .reviewsHeroExperience .cateringHeroContent {
+    min-height: 17rem !important;
+  }
+
+  .reviewsHeroExperience .cateringHeroBand {
+    --catering-hero-meadow-height: 3.75rem;
+  }
+
+  .reviewsHeroExperience .cateringHeroContent {
+    padding-top: calc(var(--catering-header-underlap) + 0.25rem) !important;
+    padding-bottom: calc(var(--catering-hero-meadow-height) + 0.5rem) !important;
+  }
+
+  .reviewsHeroExperience .cateringMenuHeroDisplay {
+    font-size: clamp(2.6rem, 12vw, 3rem) !important;
+  }
+
+  .reviewsHeroExperience .cateringHeroCopy > div {
+    gap: 0 !important;
+  }
+
+  .reviewsHeroExperience .cateringHeroCopy > div > * + * {
+    margin-top: 0.5rem;
+  }
+
+  .reviewsHeroExperience .cateringActionRow {
+    flex-wrap: nowrap !important;
+  }
+
+  .reviewsHeroExperience .cateringActionRow > * {
+    flex: 0 1 auto !important;
+    min-width: 0;
+  }
+
+  .reviewsHeroExperience .cateringActionRow button {
+    width: auto !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .reviewsHeroExperience .cateringHeroBand,
+  .reviewsHeroExperience .cateringHeroContent {
+    min-height: 20rem !important;
+  }
+
+  .reviewsHeroExperience .cateringHeroContent {
+    padding-bottom: calc(var(--catering-hero-meadow-height) + 1rem) !important;
+  }
+
+  /* The copy column is only as wide as "Reviews", which stacked the two scene buttons. */
+  .reviewsHeroExperience .cateringHeroCopy {
+    max-width: 100%;
+    width: max-content;
+  }
+
+  .reviewsHeroExperience .cateringActionRow {
+    flex-wrap: nowrap !important;
+  }
+}
+
+/* The compact band brings the title and buttons down onto the ground where the creatures walk
+   at every width, not only on a phone. So the scenery's own phone rule
+   (catering-menu-hero.css, max-width 639px) applies here on wider screens too: on the land
+   sceneries creatures pass behind the copy (play mode puts them back in front), and taps on
+   the copy's empty box fall through to them. */
+@media (min-width: 640px) {
+  :root:not([data-eco-play])
+    .reviewsHeroExperience
+    :is(.cateringScene-santa-village, .cateringScene-timber-forest, .cateringScene-snowy-park)
+    .cateringHeroSpawnLayer--ground.ecoLayer--front {
+    z-index: 2;
+  }
+
+  .reviewsHeroExperience
+    :is(.cateringScene-santa-village, .cateringScene-timber-forest, .cateringScene-snowy-park)
+    .cateringHeroContent {
+    pointer-events: none;
+  }
+
+  .reviewsHeroExperience
+    :is(.cateringScene-santa-village, .cateringScene-timber-forest, .cateringScene-snowy-park)
+    .cateringHeroContent
+    :is(a, button, input, select, textarea, label, [role='button'], [role='dialog']) {
+    pointer-events: auto;
+  }
+}
+
+/* ---------- Shell ---------- */
+
 .reviewsShell {
-  display: grid;
-  gap: 1.25rem;
+  display: block;
+  gap: 0;
   max-width: 100%;
   min-width: 0;
-  padding-bottom: 4rem;
-  padding-top: clamp(1.2rem, 3vw, 2rem);
+  padding-bottom: 0;
+  padding-top: 0;
   position: relative;
   z-index: 1;
 }
 
 .reviewsShell::before {
-  background: linear-gradient(180deg, #eef7e8 0%, #fff8f2 18rem);
+  background: linear-gradient(180deg, var(--reviews-wash) 0%, var(--reviews-page) 18rem);
   bottom: 0;
   content: '';
   left: 50%;
@@ -39,676 +154,581 @@
   z-index: -1;
 }
 
-.reviewsPrinciples,
-.reviewsLayout {
+.reviewsBody {
   display: grid;
-  gap: 0.85rem;
   grid-template-columns: minmax(0, 1fr);
-}
-
-.reviewsLayout {
-  margin-inline: auto;
-  max-width: 54rem;
-  width: 100%;
-}
-
-.reviewsPrincipleCard,
-.reviewDiscountPolicy {
-  display: grid;
-  gap: 0.75rem;
-}
-
-.reviewsEyebrow {
-  color: #6b4926;
-  font-size: 0.76rem;
-  font-weight: 900;
-  letter-spacing: 0;
-  margin: 0;
-  text-transform: uppercase;
-}
-
-.reviewsPrinciples h2,
-.reviewDiscountPolicy h2,
-.reviewsForm h2,
-.reviewCard h2 {
-  color: #152714;
-  font-size: 1rem;
-  font-weight: 900;
-  line-height: 1.1;
-  margin: 0;
-}
-
-.reviewsForm h2,
-.reviewsForm .reviewsEyebrow,
-.reviewsForm legend,
-.reviewsForm label {
-  font-family: Arial, Helvetica, sans-serif;
-}
-
-.reviewsPrinciples p,
-.reviewDiscountPolicy p,
-.reviewBody,
-.reviewResponse p {
-  color: #352d24;
-  line-height: 1.5;
-  margin: 0;
-}
-
-.reviewsPrinciples svg {
-  color: var(--sheep-grass-deep);
-}
-
-.reviewDiscountPolicy {
-  --bakery-card-border: rgba(67, 92, 37, 0.2);
-  --bakery-card-wash-end: rgba(255, 252, 244, 0.92);
-  --bakery-card-wash-start: rgba(232, 240, 222, 0.95);
-
-  border-color: rgba(67, 92, 37, 0.2);
-}
-
-.reviewsForm {
-  background: linear-gradient(180deg, rgba(255, 253, 246, 0.98), rgba(250, 247, 238, 0.98));
-  border: 1px solid rgba(36, 79, 45, 0.16);
-  border-radius: 7px;
-  box-shadow:
-    0 18px 42px rgba(69, 43, 18, 0.08),
-    0 1px 0 rgba(255, 255, 255, 0.7) inset;
-  display: grid;
-  gap: 0.6rem;
-  color: #172415;
-  font-family: Arial, Helvetica, sans-serif;
-  overflow: hidden;
-  padding: 0 0.9rem 0.9rem;
-  position: relative;
-  text-shadow: none;
-}
-
-.reviewsForm[data-submitting='true'] {
-  cursor: wait;
-}
-
-.reviewsComposerOverlay {
-  align-items: end;
-  background: rgba(15, 24, 12, 0.28);
-  display: grid;
-  inset: 0;
-  padding: 0.75rem;
-  position: fixed;
-  z-index: 80;
-}
-
-.reviewsComposerPanel {
-  margin-inline: auto;
-  max-height: min(86dvh, 44rem);
-  max-width: 31rem;
-  overflow-y: auto;
-  position: relative;
-  scrollbar-color: #244f2d transparent;
-  scrollbar-gutter: stable;
-  scrollbar-width: thin;
-  width: 100%;
-}
-
-.reviewsComposerPanel::-webkit-scrollbar {
-  width: 0.78rem;
-}
-
-.reviewsComposerPanel::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.reviewsComposerPanel::-webkit-scrollbar-thumb {
-  background: #244f2d;
-  border: 0.2rem solid transparent;
-  border-radius: 999px;
-  background-clip: content-box;
-}
-
-.reviewsComposerPanel::-webkit-scrollbar-thumb:hover {
-  background: #17341f;
-  background-clip: content-box;
-}
-
-.reviewsComposerClose {
-  align-items: center;
-  background: #fffdf6;
-  border: 1px solid rgba(36, 25, 15, 0.16);
-  border-radius: 999px;
-  color: #152714;
-  cursor: pointer;
-  display: inline-flex;
-  height: 2.35rem;
-  justify-content: center;
-  position: absolute;
-  right: 0.7rem;
-  top: 0.7rem;
-  width: 2.35rem;
-  z-index: 4;
-}
-
-.reviewsFormGarden {
-  background:
-    radial-gradient(ellipse at 24% 38%, rgba(255, 255, 255, 0.9) 0 2.7rem, transparent 2.8rem),
-    radial-gradient(ellipse at 76% 42%, rgba(255, 255, 255, 0.82) 0 3rem, transparent 3.1rem),
-    linear-gradient(180deg, #c7e8fb 0%, #e8f3e2 68%, #9fca58 69%, #74a83a 100%);
-  border-bottom: 1px solid rgba(67, 92, 37, 0.2);
-  height: 3.65rem;
-  margin-inline: -0.9rem;
-  overflow: hidden;
-  position: relative;
-}
-
-.reviewsFormGrass {
-  background: linear-gradient(180deg, #92bf46, #5f922f);
-  bottom: 0;
-  display: block;
-  height: 0.95rem;
-  left: 0;
-  position: absolute;
-  right: 0;
-  z-index: 1;
-}
-
-.reviewsLetterFlower {
-  pointer-events: none;
-  position: absolute;
-  top: 0.92rem;
-  width: 2.18rem;
-  z-index: 3;
-}
-
-.reviewsLetterFlower-left {
-  left: 23%;
-}
-
-.reviewsLetterFlower-right {
-  left: 73%;
-}
-
-.reviewsFormIntro {
-  display: grid;
-  gap: 0.15rem;
-  padding-top: 0.65rem;
-}
-
-.reviewsForm label {
-  border: 0;
-  color: #231c14;
-  display: grid;
-  font-size: 0.78rem;
-  font-weight: 900;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0;
-  text-transform: uppercase;
-}
-
-.reviewsToneField {
-  border: 0;
-  margin: 0;
-  padding: 0;
-}
-
-.reviewsToneField legend {
-  color: #594329;
-  font-size: 0.7rem;
-  font-weight: 900;
-  margin-bottom: 0.45rem;
-  text-transform: uppercase;
-}
-
-.reviewsToneOptions {
-  display: grid;
-  gap: 0.45rem;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.reviewsToneOptions label {
-  display: block;
-}
-
-.reviewsToneOptions input {
-  opacity: 0;
-  position: absolute;
-}
-
-.reviewsToneOptions span {
-  align-items: center;
-  background: rgba(238, 247, 232, 0.72);
-  border: 1px solid rgba(36, 79, 45, 0.16);
-  border-radius: 999px;
-  color: #244f2d !important;
-  cursor: pointer;
-  display: inline-flex;
-  font-size: 0.86rem !important;
-  font-weight: 900 !important;
-  gap: 0.4rem;
-  min-height: 2.35rem;
-  padding: 0.55rem 0.85rem;
-  text-transform: none !important;
-}
-
-.reviewsToneOptions input:checked + span {
-  background: #244f2d;
-  color: #fffdf6 !important;
-}
-
-.reviewsToneOptions input:focus-visible + span {
-  box-shadow: 0 0 0 3px rgba(36, 79, 45, 0.18);
-}
-
-.reviewsForm label span {
-  color: #594329;
-  font-size: 0.7rem;
-  font-weight: 850;
-  text-transform: none;
-}
-
-.reviewsContactDisclosure {
-  display: grid;
-  gap: 0.55rem;
-}
-
-.reviewsContactToggle {
-  align-items: center;
-  background: rgba(238, 247, 232, 0.82);
-  border: 1px solid rgba(36, 79, 45, 0.16);
-  border-radius: 7px;
-  color: #244f2d;
-  cursor: pointer;
-  display: flex;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 0.86rem;
-  font-weight: 900;
-  justify-content: space-between;
-  min-height: 2.6rem;
-  padding: 0.62rem 0.75rem;
-  text-align: left;
-  width: 100%;
-}
-
-.reviewsContactToggle > span {
-  align-items: center;
-  display: inline-flex;
-  gap: 0.42rem;
   min-width: 0;
 }
 
-.reviewsContactToggle:hover,
-.reviewsContactToggle:focus-visible,
-.reviewsContactToggle[aria-expanded='true'] {
-  background: #244f2d;
-  color: #fffdf6;
+.reviewsBody > * {
+  min-width: 0;
 }
 
-.reviewsContactFields {
-  background: rgba(255, 253, 246, 0.66);
-  border: 1px solid rgba(36, 25, 15, 0.12);
-  border-radius: 7px;
+/* ---------- Tools strip: chips (or the count), the write button from 768 px, the offer ---------- */
+
+.reviewsTools {
   display: grid;
-  gap: 0.62rem;
-  padding: 0.7rem;
+  gap: var(--bakery-space-2);
+  min-width: 0;
+  padding: var(--bakery-space-3) 0 var(--bakery-space-2);
 }
 
-.reviewsContactField {
-  display: grid;
-  gap: 0.42rem;
+.reviewsToolsRow {
+  align-items: center;
+  display: flex;
+  gap: var(--bakery-space-3);
+  justify-content: space-between;
+  min-width: 0;
 }
 
-.reviewsForm input,
-.reviewsForm textarea {
-  background: #fffdf6;
-  border: 1px solid rgba(36, 25, 15, 0.28);
-  border-radius: 7px;
-  color: #172415 !important;
-  caret-color: #244f2d;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 0.94rem;
-  font-weight: 500;
-  min-height: 2.55rem;
-  padding: 0.65rem 0.72rem;
-  text-transform: none;
+.reviewsToolsRow > :first-child {
+  flex: 1 1 auto;
 }
 
-.reviewsForm input::placeholder,
-.reviewsForm textarea::placeholder {
-  color: rgba(63, 50, 35, 0.74);
-  opacity: 1;
+/* Phones use the floating button instead. */
+.reviewsInlineWrite {
+  display: none !important;
 }
 
-.reviewsForm textarea {
-  resize: vertical;
+.reviewsChips {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--bakery-space-1);
+  height: 2rem;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.reviewsVisibilityToggle {
-  align-items: center !important;
-  color: #315226 !important;
+.reviewsChips::-webkit-scrollbar {
+  display: none;
+}
+
+.reviewsChip {
+  align-items: center;
+  background: transparent;
+  border: 1px solid var(--reviews-control-border);
+  border-radius: var(--bakery-radius-pill);
+  color: var(--reviews-green);
   cursor: pointer;
-  display: inline-flex !important;
-  font-size: 0.78rem !important;
-  font-weight: 850 !important;
-  gap: 0.45rem !important;
-  line-height: 1.25;
-  margin-top: 0.05rem !important;
-  text-transform: none !important;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font-family: var(--font-rounded-display);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  gap: 0.3em;
+  height: 2rem;
+  line-height: 1;
+  margin: 0;
+  min-width: 2.75rem;
+  padding-block: 0;
+  padding-inline: var(--bakery-space-3);
+  transition:
+    background-color var(--bakery-motion-quick) ease,
+    color var(--bakery-motion-quick) ease;
+  white-space: nowrap;
 }
 
-.reviewsVisibilityToggle input {
-  accent-color: #244f2d;
-  border-radius: 4px;
-  flex: 0 0 auto;
+.reviewsChip:hover {
+  border-color: var(--reviews-green);
+}
+
+.reviewsChip[aria-pressed='true'] {
+  background: var(--reviews-green);
+  border-color: var(--reviews-green);
+  color: var(--reviews-paper);
+}
+
+.reviewsChipCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  opacity: 0.8;
+}
+
+.reviewsCountText {
+  align-items: center;
+  color: var(--reviews-ink);
+  display: flex;
+  font-family: var(--font-rounded-display);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  height: 2rem;
+  line-height: 1;
+  margin: 0;
+}
+
+.reviewsOffer {
+  color: var(--reviews-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1rem;
+  margin: 0;
+}
+
+.reviewsButtonIcon {
   height: 1rem;
-  min-height: 0;
-  padding: 0;
   width: 1rem;
 }
 
-.reviewsVisibilityToggle span {
-  color: inherit !important;
-  font-size: inherit !important;
-  font-weight: inherit !important;
-}
+/* ---------- Review list ---------- */
 
-.reviewsNotice {
-  background: #eef7e8;
-  border: 1px solid rgba(67, 92, 37, 0.22);
-  border-radius: 7px;
-  color: #315226;
-  font-size: 0.88rem;
-  font-weight: 850;
-  margin: 0;
-  padding: 0.7rem 0.75rem;
-}
-
-.reviewsFloatingNotice {
-  background: #eef7e8;
-  border: 1px solid rgba(67, 92, 37, 0.22);
-  border-radius: 999px;
-  bottom: 6rem;
-  box-shadow: 0 14px 34px rgba(15, 24, 12, 0.14);
-  color: #315226;
-  font-size: 0.88rem;
-  font-weight: 850;
-  margin: 0;
-  max-width: min(24rem, calc(100vw - 2rem));
-  padding: 0.75rem 1rem;
-  position: fixed;
-  right: 1rem;
-  z-index: 70;
-}
-
-.reviewsRoutePending {
-  background: rgba(255, 253, 246, 0.94);
-  border: 1px solid rgba(67, 92, 37, 0.22);
-  border-radius: 999px;
-  bottom: 5.35rem;
-  box-shadow: 0 14px 34px rgba(15, 24, 12, 0.14);
-  color: #244f2d;
-  font-family: Arial, Helvetica, sans-serif;
-  font-size: 0.82rem;
-  font-weight: 800;
-  margin: 0;
-  padding: 0.62rem 0.88rem;
-  position: fixed;
-  right: 1.2rem;
-  z-index: 70;
-}
-
-.reviewsRoutePending::before {
-  animation: reviewsPendingPulse 900ms ease-in-out infinite;
-  background: #70b95d;
-  border-radius: 999px;
-  content: '';
-  display: inline-block;
-  height: 0.48rem;
-  margin-right: 0.45rem;
-  vertical-align: 0.02rem;
-  width: 0.48rem;
-}
-
-.reviewsSubmitButton {
-  border-radius: 7px;
-  justify-self: start;
-}
-
-.reviewsComposeButton {
-  border: 1px solid rgba(255, 253, 246, 0.28);
-  bottom: 1.2rem;
-  box-shadow: 0 18px 40px rgba(15, 24, 12, 0.24);
-  position: fixed;
-  right: 1.2rem;
-  z-index: 70;
-}
-
-.reviewsComposeButton:hover,
-.reviewsComposeButton:focus-visible {
-  background: #17341f;
+.reviewsListArea {
+  min-width: 0;
+  padding-bottom: 4.5rem;
 }
 
 .reviewsList {
+  border-bottom: 1px solid var(--reviews-rule);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.reviewRow {
+  border-top: 1px solid var(--reviews-rule);
+  margin: 0;
+  padding: var(--bakery-space-2) 0 var(--bakery-space-3);
+}
+
+.reviewRow[data-highlighted] {
+  animation: reviewsRowHighlight 1.6s ease-out forwards;
+}
+
+@keyframes reviewsRowHighlight {
+  from {
+    background-color: var(--reviews-wash);
+  }
+
+  to {
+    background-color: transparent;
+  }
+}
+
+.reviewRowArticle {
   display: grid;
-  gap: 0.85rem;
+  gap: var(--bakery-space-0-5);
+  grid-template-columns: minmax(0, 1fr);
+  scroll-margin-top: var(--bakery-space-4);
 }
 
-.reviewThread {
-  display: grid;
-  gap: 0.45rem;
+.reviewRowArticle[data-can-expand] {
+  cursor: pointer;
 }
 
-.reviewCard {
-  display: grid;
-  gap: 0.75rem;
-  overflow: hidden;
-  position: relative;
-}
-
-.reviewCard h2,
-.reviewBody {
-  color: #172415;
-}
-
-.reviewPublicSocials {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.reviewPublicSocial {
-  align-items: center;
-  background: rgba(36, 79, 45, 0.08);
-  border: 1px solid rgba(36, 79, 45, 0.14);
-  border-radius: 999px;
-  color: #244f2d;
-  display: inline-flex;
-  font-size: 0.76rem;
-  font-weight: 850;
-  gap: 0.32rem;
-  max-width: 100%;
-  min-height: 2rem;
-  padding: 0.34rem 0.55rem;
-  text-decoration: none;
-}
-
-.reviewPublicSocial strong {
-  color: #172415;
-  font-weight: 900;
+.reviewRowArticle > *,
+.reviewRowMore > * {
   min-width: 0;
-  overflow-wrap: anywhere;
 }
 
-.reviewPublicSocial:hover,
-.reviewPublicSocial:focus-visible {
-  background: #244f2d;
-  color: #fffdf6;
+.reviewRowArticle p,
+.reviewRowArticle h3,
+.reviewRowArticle ul {
+  margin: 0;
 }
 
-.reviewPublicSocial:hover strong,
-.reviewPublicSocial:focus-visible strong {
-  color: #fffdf6;
-}
-
-.reviewCardTop {
-  align-items: start;
-  display: flex;
-  gap: 0.75rem;
-  justify-content: space-between;
-}
-
-.reviewMeta {
+.reviewRowMeta {
   align-items: center;
-  color: #755d45;
   display: flex;
-  flex-wrap: wrap;
-  font-size: 0.74rem;
-  font-weight: 900;
-  gap: 0.35rem;
-  margin: 0 0 0.35rem;
-  text-transform: uppercase;
+  gap: var(--bakery-space-2);
+  justify-content: space-between;
+  min-width: 0;
 }
 
-.reviewMeta span::before {
-  content: '/';
-  margin-right: 0.35rem;
+.reviewRowMetaText {
+  color: var(--reviews-muted);
+  flex: 1 1 auto;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.125rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.reviewMeta span:first-child::before {
-  content: none;
-  margin-right: 0;
+.reviewRowTone {
+  color: var(--reviews-green);
 }
 
-.reviewMeta span:first-child {
-  background: rgba(36, 79, 45, 0.1);
-  border-radius: 999px;
-  color: #244f2d;
-  padding: 0.16rem 0.45rem;
+.reviewRowTone[data-tone='suggestion'] {
+  color: var(--reviews-cocoa);
 }
 
-.reviewPhotos {
+.reviewRowToneIcon {
+  display: inline-block;
+  height: 0.75rem;
+  margin-right: 0.25em;
+  vertical-align: -0.05rem;
+  width: 0.75rem;
+}
+
+.reviewRowToggle {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  color: var(--reviews-muted);
+  cursor: pointer;
+  display: inline-flex;
+  flex: 0 0 auto;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  gap: 0.15rem;
+  justify-content: flex-end;
+  line-height: 1.125rem;
+  margin: 0;
+  min-width: 3.25rem;
+  padding: 0;
+  position: relative;
+  white-space: nowrap;
+}
+
+/* A 2.75rem tall hit area that takes no room in the row. */
+.reviewRowToggle::after {
+  content: '';
+  inset: -0.8125rem -0.5rem;
+  position: absolute;
+}
+
+.reviewRowToggle:hover {
+  color: var(--reviews-green);
+}
+
+.reviewRowToggleIcon {
+  height: 0.75rem;
+  width: 0.75rem;
+}
+
+.reviewRowTitle {
+  color: var(--reviews-ink);
+  font-family: var(--font-rounded-display);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reviewRowBody {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--reviews-text);
+  display: -webkit-box;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-clamp: 2;
+  line-height: 1.3125rem;
+  overflow: hidden;
+  white-space: pre-line;
+}
+
+.reviewRowOrder {
+  color: var(--reviews-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.reviewRow[data-expanded] .reviewRowTitle,
+.reviewRow[data-expanded] .reviewRowOrder {
+  overflow: visible;
+  white-space: normal;
+}
+
+.reviewRow[data-expanded] .reviewRowBody {
+  -webkit-line-clamp: unset;
+  display: block;
+  line-clamp: none;
+  overflow: visible;
+}
+
+/* The bakery's reply hangs under the review with its flower beside "From the bakery". The flower's
+   box starts at the label line; on a one- or two-line reply its stem stands on the row's bottom
+   rule. Opening the review does not move it (it stays at the top of the reply). */
+.reviewRowReply {
+  align-items: start;
+  column-gap: var(--bakery-space-2);
   display: grid;
-  gap: 0.45rem;
+  grid-template-columns: 2.25rem minmax(0, 1fr);
+  margin-top: var(--bakery-space-1);
+}
+
+.reviewRowReply[hidden],
+.reviewRowMore[hidden] {
+  display: none;
+}
+
+/* 3.125rem = two reply lines (2.375rem) + the row's bottom padding (0.75rem). */
+.reviewRowFlower {
+  display: block;
+  height: 3.125rem;
+  margin-bottom: calc(-1 * var(--bakery-space-3));
+  object-fit: contain;
+  object-position: bottom center;
+  pointer-events: none;
+  width: 2.25rem;
+}
+
+.reviewRowReplyText {
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--reviews-text);
+  display: -webkit-box;
+  font-size: 0.875rem;
+  line-clamp: 2;
+  line-height: 1.1875rem;
+  overflow: hidden;
+}
+
+.reviewRowReplyText strong,
+.reviewRowReplyLabel {
+  color: var(--reviews-green);
+  font-weight: 800;
+}
+
+.reviewRowReplyFull {
+  display: grid;
+  gap: var(--bakery-space-2);
+  min-width: 0;
+}
+
+.reviewRowReplyLabel {
+  font-size: 0.875rem;
+  line-height: 1.1875rem;
+  margin-bottom: calc(-1 * var(--bakery-space-1)) !important;
+}
+
+.reviewRowReplyBody,
+.reviewRowRichText,
+.reviewRowActions {
+  color: var(--reviews-text);
+  font-size: 0.875rem;
+  line-height: 1.1875rem;
+  white-space: pre-line;
+}
+
+.reviewRowRichText {
+  display: grid;
+  gap: var(--bakery-space-2);
+  white-space: normal;
+}
+
+.reviewRowRichText p,
+.reviewRowRichText ul,
+.reviewRowRichText ol {
+  margin: 0;
+}
+
+.reviewRowNote {
+  display: grid;
+  gap: var(--bakery-space-0-5);
+}
+
+.reviewRowExtraHeading {
+  color: var(--reviews-ink);
+  font-size: 0.8125rem;
+  font-weight: 800;
+  line-height: 1.125rem;
+}
+
+.reviewRowActions {
+  display: grid;
+  gap: var(--bakery-space-0-5);
+  list-style: none;
+  padding: 0;
+}
+
+.reviewRowMore {
+  display: grid;
+  gap: var(--bakery-space-2);
+  padding-top: var(--bakery-space-1);
+}
+
+.reviewRowSocials {
+  color: var(--reviews-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1.125rem;
+}
+
+.reviewRowSocials a {
+  color: var(--reviews-green);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
+.reviewRowPhotos {
+  display: grid;
+  gap: var(--bakery-space-2);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
-.reviewPhoto {
+.reviewRowPhoto {
   aspect-ratio: 1;
-  background: #eee4d8;
-  border-radius: 7px;
+  border-radius: var(--bakery-radius-sm);
   overflow: hidden;
   position: relative;
 }
 
-.reviewPhoto img {
+.reviewRowPhoto img {
   object-fit: cover;
 }
 
-.reviewResponse {
-  align-items: center;
-  --bakery-card-border: rgba(36, 79, 45, 0.16);
-  --bakery-card-wash-end: rgba(246, 249, 239, 0.9);
-  --bakery-card-wash-start: rgba(246, 249, 239, 0.94);
-
-  border-left: 4px solid rgba(36, 79, 45, 0.34);
+.reviewsShowMore {
   display: flex;
-  gap: 0.8rem;
-  justify-self: end;
-  margin-left: 1.35rem;
-  overflow: hidden;
-  position: relative;
-  width: calc(100% - 1.35rem);
+  justify-content: center;
+  margin-top: var(--bakery-space-4);
 }
 
-.reviewResponse::before {
-  background: rgba(36, 79, 45, 0.24);
-  border: 0;
-  border-radius: 999px;
-  content: '';
-  height: 0.42rem;
-  left: -0.34rem;
-  position: absolute;
-  top: 1rem;
-  width: 0.42rem;
-}
+/* ---------- Empty state ---------- */
 
-.reviewResponseContent {
+.reviewsEmpty {
   display: grid;
-  flex: 1 1 auto;
-  gap: 0.4rem;
-  min-width: 0;
+  gap: var(--bakery-space-2);
+  justify-items: start;
+  padding-block: var(--bakery-space-8);
 }
 
-.reviewResponseFlower {
-  align-self: end;
-  flex: 0 0 auto;
-  height: clamp(2.4rem, 6vw, 3.5rem);
-  margin-bottom: -0.42rem;
-  margin-right: -0.1rem;
-  object-fit: contain;
-  opacity: 0.92;
-  pointer-events: none;
-  width: clamp(2.4rem, 6vw, 3.5rem);
-}
-
-.reviewResponseLabel {
-  color: #244f2d !important;
-  font-size: 0.7rem;
-  font-weight: 900;
-  line-height: 1;
-  margin: 0;
-  text-transform: uppercase;
-}
-
-.reviewResponseRichText {
-  color: #352d24;
-  line-height: 1.5;
-}
-
-.reviewResponseRichText p {
+.reviewsEmptyTitle {
+  color: var(--reviews-ink);
+  font-family: var(--font-rounded-display);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.25rem;
   margin: 0;
 }
 
-.reviewReadToggle {
+.reviewsEmptyText {
+  color: var(--reviews-text);
+  font-size: 0.9375rem;
+  line-height: 1.3125rem;
+  margin: 0;
+}
+
+.reviewsEmpty .reviewsOffer {
+  margin-bottom: var(--bakery-space-2);
+}
+
+/* ---------- Floating write button and success status ---------- */
+
+.reviewsWriteFab {
+  bottom: calc(var(--bakery-space-4) + env(safe-area-inset-bottom));
+  box-shadow: var(--bakery-shadow-raisedSoft);
+  min-height: 2.75rem;
+  position: fixed;
+  right: var(--bakery-space-4);
+  z-index: 70;
+}
+
+.reviewsWriteFab[hidden],
+.reviewsWriteFab[data-inline-write='visible'] {
+  display: none;
+}
+
+.reviewsPage .bakeryAction-primary:hover {
+  background: var(--reviews-green-deep);
+}
+
+/* The scenery's secondary fill turns navy on the cold sceneries; on this cream page a secondary
+   action is an outline in the page green, like the chips. */
+.reviewsPage .bakeryAction-secondary {
   background: transparent;
-  border: 0;
-  color: #244f2d;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 900;
-  justify-self: start;
-  padding: 0;
-  text-decoration: underline;
-  text-underline-offset: 0.18rem;
+  border-color: var(--reviews-control-border);
+  color: var(--reviews-green);
 }
 
-@keyframes reviewsPendingPulse {
-  0%,
-  100% {
-    opacity: 0.52;
-    transform: scale(0.86);
-  }
-
-  50% {
-    opacity: 1;
-    transform: scale(1);
-  }
+.reviewsPage .bakeryAction-secondary:hover,
+.reviewsPage .bakeryAction-secondary:focus-visible {
+  border-color: var(--reviews-green);
 }
 
-@media (min-width: 760px) {
-  .reviewsPrinciples {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+.reviewsStatus {
+  background: var(--reviews-green);
+  border-radius: var(--bakery-radius-pill);
+  bottom: calc(
+    var(--bakery-space-4) + 2.75rem + var(--bakery-space-2) + env(safe-area-inset-bottom)
+  );
+  color: var(--reviews-paper);
+  font-size: 0.875rem;
+  font-weight: 700;
+  line-height: 1.1875rem;
+  margin: 0;
+  max-width: calc(100vw - 2rem);
+  padding: var(--bakery-space-2) var(--bakery-space-3);
+  position: fixed;
+  right: var(--bakery-space-4);
+  visibility: hidden;
+  z-index: 70;
+}
+
+.reviewsStatus[data-visible] {
+  visibility: visible;
+}
+
+/* ---------- Focus ---------- */
+
+.reviewsPage :is(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--reviews-green);
+  outline-offset: 2px;
+}
+
+/* ---------- Tablet and desktop: one reading column ---------- */
+
+@media (min-width: 768px) {
+  .reviewsBody {
+    margin-inline: auto;
+    max-width: 42rem;
   }
 
-  .reviewsLayout {
-    grid-template-columns: minmax(0, 1fr);
+  .reviewsTools {
+    padding-top: var(--bakery-space-4);
   }
 
-  .reviewPhotos {
+  /* The write button sits at the right end of the chips row. */
+  .reviewsInlineWrite {
+    display: inline-flex !important;
+    flex: 0 0 auto;
+  }
+
+  /* The floating button only comes in once that button has scrolled off. */
+  .reviewsWriteFab:not([data-inline-write='hidden']) {
+    display: none;
+  }
+
+  .reviewRowPhotos {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 767px) {
-  .reviewsToneOptions {
-    grid-template-columns: minmax(0, 1fr);
+@media (min-width: 1024px) {
+  .reviewsShell {
+    padding-bottom: var(--bakery-space-12);
+  }
+
+  .reviewsListArea {
+    padding-bottom: 0;
+  }
+
+  .reviewRow {
+    padding: var(--bakery-space-3) 0 var(--bakery-space-3);
+  }
+}
+
+/* ---------- Reduced motion ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .reviewsChip,
+  .reviewsPage .bakeryAction {
+    transition: none;
+  }
+
+  .reviewRow[data-highlighted] {
+    animation: none;
+    background-color: var(--reviews-wash);
   }
 }

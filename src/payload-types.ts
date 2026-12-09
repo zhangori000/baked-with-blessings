@@ -1834,6 +1834,18 @@ export interface Review {
    * Optional public context, for example pickup order, catering, or cafe visit.
    */
   visitContext?: string | null;
+  /**
+   * The order this review is about. Filled in when the customer picks one of their own orders.
+   */
+  order?: (number | null) | Order;
+  /**
+   * The date of that order. Shown on the review.
+   */
+  orderedOn?: string | null;
+  /**
+   * One item per line. Shown on the review.
+   */
+  orderedItems?: string | null;
   photos?: (number | Media)[] | null;
   publicStatus: 'under_review' | 'published' | 'declined';
   /**
@@ -2769,6 +2781,9 @@ export interface ReviewsSelect<T extends boolean = true> {
   title?: T;
   body?: T;
   visitContext?: T;
+  order?: T;
+  orderedOn?: T;
+  orderedItems?: T;
   photos?: T;
   publicStatus?: T;
   moderationNote?: T;

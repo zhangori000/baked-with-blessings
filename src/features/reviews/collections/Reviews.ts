@@ -6,8 +6,22 @@ import {
 } from '@payloadcms/richtext-lexical'
 
 import { adminOnly } from '@/access/adminOnly'
+import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
 import { REVIEW_TENANT_ID, reviewResponseStatuses, reviewStatuses } from '../types'
 import { adminOrPublishedReview } from './access'
+
+// Anyone can read a published review through the REST and GraphQL APIs, so every field that is
+// not meant for the public is closed to everyone but admins here. The storefront reads reviews
+// on the server with access overridden and decides there what to show.
+const privateFieldAccess = { read: adminOnlyFieldAccess }
+
+// The order link is set by the server after it has proved the order belongs to the person
+// writing (see services/reviewOrders.ts). Nobody sets or changes it through the API.
+const lockedFieldAccess = {
+  create: adminOnlyFieldAccess,
+  read: adminOnlyFieldAccess,
+  update: adminOnlyFieldAccess,
+}
 
 export const Reviews: CollectionConfig = {
   slug: 'reviews',
@@ -18,7 +32,7 @@ export const Reviews: CollectionConfig = {
     update: adminOnly,
   },
   admin: {
-    defaultColumns: ['title', 'publicStatus', 'responseStatus', 'createdAt'],
+    defaultColumns: ['title', 'order', 'publicStatus', 'responseStatus', 'createdAt'],
     group: 'Review System',
     useAsTitle: 'title',
   },
@@ -39,6 +53,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'customerEmail',
       type: 'email',
+      access: privateFieldAccess,
       admin: {
         description: 'Private. Used only if the bakery needs to follow up.',
       },
@@ -46,6 +61,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'instagramHandle',
       type: 'text',
+      access: privateFieldAccess,
       admin: {
         description: 'Optional Instagram handle from the public review form.',
       },
@@ -54,6 +70,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'instagramHandlePublic',
       type: 'checkbox',
+      access: privateFieldAccess,
       defaultValue: false,
       admin: {
         description: 'Show the Instagram handle on the public review.',
@@ -63,6 +80,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'linkedinUrl',
       type: 'text',
+      access: privateFieldAccess,
       admin: {
         description: 'Optional LinkedIn URL from the public review form.',
       },
@@ -71,6 +89,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'linkedinUrlPublic',
       type: 'checkbox',
+      access: privateFieldAccess,
       defaultValue: false,
       admin: {
         description: 'Show the LinkedIn URL on the public review.',
@@ -80,6 +99,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'discordUsername',
       type: 'text',
+      access: privateFieldAccess,
       admin: {
         description: 'Optional Discord username from the public review form.',
       },
@@ -88,6 +108,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'discordUsernamePublic',
       type: 'checkbox',
+      access: privateFieldAccess,
       defaultValue: false,
       admin: {
         description: 'Show the Discord username on the public review.',
@@ -97,6 +118,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'leagueUsername',
       type: 'text',
+      access: privateFieldAccess,
       admin: {
         description: 'Optional League username from the public review form.',
       },
@@ -105,6 +127,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'leagueUsernamePublic',
       type: 'checkbox',
+      access: privateFieldAccess,
       defaultValue: false,
       admin: {
         description: 'Show the League username on the public review.',
@@ -114,6 +137,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'nintendoId',
       type: 'text',
+      access: privateFieldAccess,
       admin: {
         description: 'Optional Nintendo ID from the public review form.',
       },
@@ -122,6 +146,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'nintendoIdPublic',
       type: 'checkbox',
+      access: privateFieldAccess,
       defaultValue: false,
       admin: {
         description: 'Show the Nintendo ID on the public review.',
@@ -131,6 +156,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'ptcgId',
       type: 'text',
+      access: privateFieldAccess,
       admin: {
         description: 'Optional PTCG ID from the public review form.',
       },
@@ -139,6 +165,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'ptcgIdPublic',
       type: 'checkbox',
+      access: privateFieldAccess,
       defaultValue: false,
       admin: {
         description: 'Show the PTCG ID on the public review.',
@@ -148,6 +175,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'otherContact',
       type: 'textarea',
+      access: privateFieldAccess,
       admin: {
         description: 'Optional extra contact details from the public review form.',
       },
@@ -156,6 +184,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'otherContactPublic',
       type: 'checkbox',
+      access: privateFieldAccess,
       defaultValue: false,
       admin: {
         description: 'Show other contact details on the public review.',
@@ -190,6 +219,47 @@ export const Reviews: CollectionConfig = {
       },
     },
     {
+      name: 'order',
+      type: 'relationship',
+      access: lockedFieldAccess,
+      admin: {
+        condition: (data) => Boolean(data?.order),
+        description:
+          'The order this review is about. Filled in when the customer picks one of their own orders.',
+        position: 'sidebar',
+        readOnly: true,
+      },
+      label: 'Order',
+      relationTo: 'orders',
+      // One review per order. Reviews with no order are not affected.
+      unique: true,
+    },
+    {
+      name: 'orderedOn',
+      type: 'date',
+      access: lockedFieldAccess,
+      admin: {
+        condition: (data) => Boolean(data?.orderedOn),
+        date: { pickerAppearance: 'dayOnly' },
+        description: 'The date of that order. Shown on the review.',
+        position: 'sidebar',
+        readOnly: true,
+      },
+      label: 'Order date',
+    },
+    {
+      name: 'orderedItems',
+      type: 'textarea',
+      access: lockedFieldAccess,
+      admin: {
+        condition: (data) => Boolean(data?.orderedItems),
+        description: 'One item per line. Shown on the review.',
+        position: 'sidebar',
+        readOnly: true,
+      },
+      label: 'What they ordered',
+    },
+    {
       name: 'photos',
       type: 'relationship',
       hasMany: true,
@@ -218,6 +288,7 @@ export const Reviews: CollectionConfig = {
     {
       name: 'moderationNote',
       type: 'textarea',
+      access: privateFieldAccess,
       admin: {
         description: 'Private admin note for spam, abuse, unverifiable claims, or unfair framing.',
       },

@@ -1,27 +1,25 @@
 'use client'
 
-import { FlowerSprite } from '@/components/flowers/FlowerSprite'
-import { RichText } from '@/components/RichText'
 import { usePersistentMenuSceneTone } from '@/components/scenery/usePersistentMenuSceneTone'
-import { BakeryAction, BakeryCard, BakeryPageShell, BakeryPressable } from '@/design-system/bakery'
-import type { PublicReview, ReviewsPageData } from '@/features/reviews/types'
-import {
-  AtSign,
-  ChevronDown,
-  ChevronUp,
-  ClipboardCheck,
-  Heart,
-  Lightbulb,
-  MessageSquareReply,
-  PenLine,
-  Scale,
-  Send,
-  X,
-} from 'lucide-react'
-import Image from 'next/image'
+import { BakeryAction, BakeryPageShell, useBakeryAnnouncer } from '@/design-system/bakery'
+import { reviewAnchorId } from '@/features/reviews/links'
+import type {
+  PublicReview,
+  ReviewTone,
+  ReviewWriteContext,
+  ReviewsPageData,
+} from '@/features/reviews/types'
+import { PenLine } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import type { FormEvent } from 'react'
-import { startTransition, useEffect, useState, useTransition } from 'react'
+import {
+  startTransition,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from 'react'
 
 import {
   MenuHero,
@@ -29,54 +27,194 @@ import {
   preloadSceneryAssets,
 } from '../menu/_components/catering-menu-scenery'
 import type { MenuSceneryTone } from '../menu/_components/catering-menu-types'
+import { ReviewRow } from './ReviewRow'
+import { ReviewWriteSheet } from './ReviewWriteSheet'
 
 type Props = {
   initialData: ReviewsPageData
   initialSceneryTone?: MenuSceneryTone
+  writeContext: ReviewWriteContext
 }
 
-const formatDate = (value: string) => {
-  return new Intl.DateTimeFormat('en', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  }).format(new Date(value))
+type ReviewFilter = 'all' | ReviewTone
+
+const PAGE_SIZE = 20
+const STATUS_VISIBLE_MS = 6000
+const HIGHLIGHT_MS = 2000
+const SUCCESS_MESSAGE = 'Thank you! Your review is up.'
+const OFFER_TEXT = 'Leave a review and get 20% off a future order.'
+const WRITE_PARAMS = ['write', 'orderId', 'orderToken'] as const
+const REVIEW_HASH_PREFIX = '#review-'
+
+const countLabel = (count: number) => (count === 1 ? '1 review' : `${count} reviews`)
+
+const filterAnnouncement = (filter: ReviewFilter, count: number) => {
+  if (filter === 'loved_it') {
+    return count === 1 ? 'Showing 1 Loved it review' : `Showing ${count} Loved it reviews`
+  }
+  if (filter === 'suggestion') {
+    return count === 1 ? 'Showing 1 suggestion' : `Showing ${count} suggestions`
+  }
+  return `Showing all ${count} reviews`
 }
 
-const responseFlowerSources = [
-  '/flowers/daisy-large.svg',
-  '/flowers/menu-nav-flower.svg',
-  '/flowers/moonlit-purple-flower.svg',
-  '/flowers/pink-daisy-wildflower.svg',
-  '/flowers/poppy.svg',
-  '/flowers/rose.svg',
-  '/flowers/sunflower.svg',
-  '/flowers/tulip.svg',
-  '/flowers/white-wildflower.svg',
-]
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const getResponseFlowerSrc = (review: PublicReview) => {
-  const seed = Array.from(review.id || review.title).reduce((total, character) => {
-    return total + character.charCodeAt(0)
-  }, 0)
+const matchesFilter = (review: PublicReview, filter: ReviewFilter) =>
+  filter === 'all' || review.reviewTone === filter
 
-  return responseFlowerSources[seed % responseFlowerSources.length] || responseFlowerSources[0]
-}
-
-export function ReviewsClient({ initialData, initialSceneryTone = 'dawn' }: Props) {
+export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeContext }: Props) {
   const router = useRouter()
-  const [notice, setNotice] = useState<string | null>(null)
-  const [isSubmitting, setIsSubmitting] = useState(false)
-  const [isComposerOpen, setIsComposerOpen] = useState(false)
-  const [isPageRefreshing, startPageRefresh] = useTransition()
+  const { announce } = useBakeryAnnouncer()
+  const reviews = initialData.reviews
   const [heroSceneryTone, setHeroSceneryTone] = usePersistentMenuSceneTone(initialSceneryTone)
   const [isSceneryPickerOpen, setIsSceneryPickerOpen] = useState(false)
+  const [isWriteOpen, setIsWriteOpen] = useState(writeContext.openOnLoad)
+  const [filter, setFilter] = useState<ReviewFilter>('all')
+  const [renderedCount, setRenderedCount] = useState(PAGE_SIZE)
+  const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set())
+  const [highlightedId, setHighlightedId] = useState<string | null>(null)
+  const [statusMessage, setStatusMessage] = useState('')
+  const [scrollRequest, setScrollRequest] = useState(0)
+  const scrollTargetRef = useRef<string | null>(null)
+  const postedIdRef = useRef<string | null>(null)
+  const [portalEl, setPortalEl] = useState<HTMLDivElement | null>(null)
+  const [isRefreshing, startRefresh] = useTransition()
+  // The in-page write button (top of the list from 768 px, or the empty state's). While one is on
+  // screen the floating button stays away; once it scrolls off, the floating button takes over.
+  // `position: sticky` cannot do this job here: body is the scroll container (globals.css).
+  const [inlineWriteEl, setInlineWriteEl] = useState<HTMLElement | null>(null)
+  const [inlineWriteState, setInlineWriteState] = useState<'hidden' | 'visible' | undefined>()
+
+  const counts = useMemo(() => {
+    let lovedIt = 0
+    let suggestion = 0
+    for (const review of reviews) {
+      if (review.reviewTone === 'suggestion') suggestion += 1
+      else lovedIt += 1
+    }
+    return { all: reviews.length, lovedIt, suggestion }
+  }, [reviews])
+
+  const filteredReviews = useMemo(
+    () => reviews.filter((review) => matchesFilter(review, filter)),
+    [reviews, filter],
+  )
+  const visibleReviews = filteredReviews.slice(0, renderedCount)
+  const hasMore = filteredReviews.length > visibleReviews.length
+  const isEmpty = reviews.length === 0
+  const showChips = counts.lovedIt > 0 && counts.suggestion > 0
 
   useEffect(() => {
     for (const sceneryTone of menuSceneryTones) {
       preloadSceneryAssets(sceneryTone)
     }
   }, [])
+
+  useEffect(() => {
+    if (!inlineWriteEl || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => {
+      setInlineWriteState(entry?.isIntersecting ? 'visible' : 'hidden')
+    })
+    observer.observe(inlineWriteEl)
+    return () => observer.disconnect()
+  }, [inlineWriteEl])
+
+  // The write deep link opens the sheet once; take its params out of the address bar so a
+  // reload or a shared link does not reopen it. `scene` and the hash stay.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const hadWriteParams = WRITE_PARAMS.some((name) => url.searchParams.has(name))
+    if (!hadWriteParams) return
+    for (const name of WRITE_PARAMS) url.searchParams.delete(name)
+    const query = url.searchParams.toString()
+    router.replace(`${url.pathname}${query ? `?${query}` : ''}${url.hash}`, { scroll: false })
+  }, [router])
+
+  const revealReview = useCallback(
+    (reviewId: string, { expand, highlight }: { expand: boolean; highlight: boolean }) => {
+      const index = reviews.findIndex((review) => review.id === reviewId)
+      if (index === -1) return false
+      const review = reviews[index]
+
+      let nextFilter = filter
+      if (!matchesFilter(review, filter)) {
+        nextFilter = 'all'
+        setFilter('all')
+      }
+      const position = reviews
+        .filter((candidate) => matchesFilter(candidate, nextFilter))
+        .findIndex((candidate) => candidate.id === reviewId)
+      if (position >= renderedCount || nextFilter !== filter) {
+        setRenderedCount(Math.max(PAGE_SIZE, Math.ceil((position + 1) / PAGE_SIZE) * PAGE_SIZE))
+      }
+      if (expand) {
+        setOpenIds((current) => {
+          if (current.has(reviewId)) return current
+          const next = new Set(current)
+          next.add(reviewId)
+          return next
+        })
+      }
+      if (highlight) setHighlightedId(reviewId)
+      scrollTargetRef.current = reviewId
+      setScrollRequest((current) => current + 1)
+      return true
+    },
+    [filter, renderedCount, reviews],
+  )
+
+  const revealReviewRef = useRef(revealReview)
+  useEffect(() => {
+    revealReviewRef.current = revealReview
+  }, [revealReview])
+
+  // Deep links: /reviews#review-{id}, on load and when the hash changes.
+  useEffect(() => {
+    const handleHash = () => {
+      const { hash } = window.location
+      if (!hash.startsWith(REVIEW_HASH_PREFIX)) return
+      revealReviewRef.current(decodeURIComponent(hash.slice(REVIEW_HASH_PREFIX.length)), {
+        expand: true,
+        highlight: false,
+      })
+    }
+    handleHash()
+    window.addEventListener('hashchange', handleHash)
+    return () => window.removeEventListener('hashchange', handleHash)
+  }, [])
+
+  // Runs after the render that put the requested row on the page.
+  useEffect(() => {
+    const targetId = scrollTargetRef.current
+    if (!targetId) return
+    const element = document.getElementById(reviewAnchorId(targetId))
+    if (!element) return
+    scrollTargetRef.current = null
+    element.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+  }, [scrollRequest])
+
+  // After a post: wait for the refreshed list to contain the new review, then show it.
+  useEffect(() => {
+    const postedId = postedIdRef.current
+    if (!postedId) return
+    if (!reviews.some((review) => review.id === postedId)) return
+    postedIdRef.current = null
+    revealReview(postedId, { expand: false, highlight: true })
+  }, [reviews, revealReview])
+
+  useEffect(() => {
+    if (!highlightedId) return
+    const timer = window.setTimeout(() => setHighlightedId(null), HIGHLIGHT_MS)
+    return () => window.clearTimeout(timer)
+  }, [highlightedId])
+
+  useEffect(() => {
+    if (!statusMessage) return
+    const timer = window.setTimeout(() => setStatusMessage(''), STATUS_VISIBLE_MS)
+    return () => window.clearTimeout(timer)
+  }, [statusMessage])
 
   const handleSelectHeroScenery = (nextSceneryTone: MenuSceneryTone) => {
     if (nextSceneryTone === heroSceneryTone) return
@@ -88,458 +226,184 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn' }: Prop
     preloadSceneryAssets(nextSceneryTone)
   }
 
-  const submitReview = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    if (isSubmitting) return
+  const handleSelectFilter = (nextFilter: ReviewFilter) => {
+    if (nextFilter === filter) return
+    setFilter(nextFilter)
+    setRenderedCount(PAGE_SIZE)
+    const nextCount =
+      nextFilter === 'all'
+        ? counts.all
+        : nextFilter === 'loved_it'
+          ? counts.lovedIt
+          : counts.suggestion
+    announce(filterAnnouncement(nextFilter, nextCount))
+  }
 
-    setIsSubmitting(true)
-    setNotice(null)
+  const handleToggleRow = useCallback((reviewId: string) => {
+    setOpenIds((current) => {
+      const next = new Set(current)
+      if (next.has(reviewId)) next.delete(reviewId)
+      else next.add(reviewId)
+      return next
+    })
+  }, [])
 
-    const form = event.currentTarget
-    const formData = new FormData(form)
-
-    try {
-      const response = await fetch('/api/reviews', {
-        body: formData,
-        credentials: 'include',
-        method: 'POST',
-      })
-      const json = (await response.json()) as { error?: string; success?: boolean }
-
-      if (!response.ok || !json.success) {
-        throw new Error(json.error || 'Unable to submit review.')
-      }
-
-      form.reset()
-      setNotice('Review submitted. It is now public, and the owner can unpublish it if needed.')
-      setIsComposerOpen(false)
-      startPageRefresh(() => {
+  const handlePosted = useCallback(
+    ({ reviewId }: { reviewId: string }) => {
+      setFilter('all')
+      setRenderedCount(PAGE_SIZE)
+      setStatusMessage(SUCCESS_MESSAGE)
+      postedIdRef.current = reviewId
+      startRefresh(() => {
         router.refresh()
       })
-    } catch (error) {
-      setNotice(error instanceof Error ? error.message : 'Unable to submit review.')
-    } finally {
-      setIsSubmitting(false)
-    }
-  }
+    },
+    [router],
+  )
+
+  const openWriteSheet = () => setIsWriteOpen(true)
+
+  const chips: Array<{ count: number; label: string; value: ReviewFilter }> = [
+    { count: counts.all, label: 'All', value: 'all' },
+    { count: counts.lovedIt, label: 'Loved it', value: 'loved_it' },
+    { count: counts.suggestion, label: 'Suggestions', value: 'suggestion' },
+  ]
 
   return (
     <main
-      aria-busy={isSubmitting || isPageRefreshing}
+      aria-busy={isRefreshing}
       className="reviewsPage"
       style={{ fontFamily: 'var(--font-rounded-body)' }}
     >
       <div className="cateringMenuExperience reviewsHeroExperience">
         <MenuHero
-          eyebrow="Review transparency"
+          eyebrow="Baked with Blessings"
           isSceneryPickerOpen={isSceneryPickerOpen}
           isSceneChanging={false}
           onSelectScenery={handleSelectHeroScenery}
           onToggleSceneryPicker={() => setIsSceneryPickerOpen((current) => !current)}
           sceneryTone={heroSceneryTone}
-          summary="This page is experimental."
+          summary=""
           title="Reviews"
         />
       </div>
-      <BakeryPageShell as="section" className="reviewsShell" spacing="none" width="container">
-        <section className="reviewsPrinciples" aria-label="Review policy">
-          <BakeryCard as="article" className="reviewsPrincipleCard" spacing="sm">
-            <MessageSquareReply aria-hidden="true" className="h-5 w-5" />
-            <h2>We respond in public</h2>
-            <p>When a review exposes a real problem, the response and follow-up stay visible.</p>
-          </BakeryCard>
-          <BakeryCard as="article" className="reviewsPrincipleCard" spacing="sm">
-            <ClipboardCheck aria-hidden="true" className="h-5 w-5" />
-            <h2>We track action</h2>
-            <p>Changes are folded into the bakery reply so the response stays easy to read.</p>
-          </BakeryCard>
-          <BakeryCard as="article" className="reviewsPrincipleCard" spacing="sm">
-            <Scale aria-hidden="true" className="h-5 w-5" />
-            <h2>We keep boundaries</h2>
-            <p>Unfair, abusive, or inaccurate claims can be declined or answered with context.</p>
-          </BakeryCard>
-        </section>
 
-        <BakeryCard
-          as="section"
-          className="reviewDiscountPolicy"
-          aria-label="Review discount policy"
-          spacing="sm"
-          tone="wash"
-        >
-          <div>
-            <p className="reviewsEyebrow">Review thank-you</p>
-            <h2>Leave a review and get 20% off a future order.</h2>
-          </div>
-          <p>
-            The secure version should attach the reward to a logged-in customer account after a
-            public review is received. To prevent abuse, the coupon should be single-use, limited to
-            one reward per week, and capped at 8 total review rewards per account.
-          </p>
-        </BakeryCard>
+      <BakeryPageShell as="div" className="reviewsShell" spacing="none" width="container">
+        <div className="reviewsBody" data-empty={isEmpty || undefined}>
+          {isEmpty ? null : (
+            <div className="reviewsTools">
+              <div className="reviewsToolsRow">
+                {showChips ? (
+                  <div aria-label="Show reviews" className="reviewsChips" role="group">
+                    {chips.map((chip) => (
+                      <button
+                        aria-pressed={filter === chip.value}
+                        className="reviewsChip"
+                        key={chip.value}
+                        onClick={() => handleSelectFilter(chip.value)}
+                        type="button"
+                      >
+                        {chip.label} <span className="reviewsChipCount">{chip.count}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="reviewsCountText">{countLabel(counts.all)}</p>
+                )}
+                <BakeryAction
+                  aria-haspopup="dialog"
+                  className="reviewsInlineWrite"
+                  onClick={openWriteSheet}
+                  ref={setInlineWriteEl}
+                  size="md"
+                  start={<PenLine aria-hidden="true" className="reviewsButtonIcon" />}
+                  type="button"
+                  variant="primary"
+                >
+                  Write a review
+                </BakeryAction>
+              </div>
+              <p className="reviewsOffer">{OFFER_TEXT}</p>
+            </div>
+          )}
 
-        <section className="reviewsLayout">
-          <div className="reviewsList" aria-label="Published reviews">
-            {initialData.reviews.map((review) => (
-              <ReviewCard key={review.id} review={review} />
-            ))}
+          <div className="reviewsListArea">
+            {isEmpty ? (
+              <div className="reviewsEmpty">
+                <h2 className="reviewsEmptyTitle">No reviews yet</h2>
+                <p className="reviewsEmptyText">Tried our cookies? Tell us how they were.</p>
+                <p className="reviewsOffer">{OFFER_TEXT}</p>
+                <BakeryAction
+                  aria-haspopup="dialog"
+                  onClick={openWriteSheet}
+                  ref={setInlineWriteEl}
+                  size="md"
+                  start={<PenLine aria-hidden="true" className="reviewsButtonIcon" />}
+                  type="button"
+                  variant="primary"
+                >
+                  Write a review
+                </BakeryAction>
+              </div>
+            ) : (
+              <>
+                <h2 className="sr-only">All reviews</h2>
+                <ul className="reviewsList">
+                  {visibleReviews.map((review) => (
+                    <ReviewRow
+                      expanded={openIds.has(review.id)}
+                      highlighted={highlightedId === review.id}
+                      key={review.id}
+                      onToggle={handleToggleRow}
+                      review={review}
+                    />
+                  ))}
+                </ul>
+                {hasMore ? (
+                  <div className="reviewsShowMore">
+                    <BakeryAction
+                      onClick={() => setRenderedCount((current) => current + PAGE_SIZE)}
+                      size="sm"
+                      type="button"
+                      variant="secondary"
+                    >
+                      Show more reviews
+                    </BakeryAction>
+                  </div>
+                ) : null}
+              </>
+            )}
           </div>
-        </section>
+        </div>
       </BakeryPageShell>
 
-      {notice ? <p className="reviewsFloatingNotice">{notice}</p> : null}
-      {isPageRefreshing ? (
-        <p aria-live="polite" className="reviewsRoutePending">
-          Refreshing reviews
-        </p>
-      ) : null}
+      <p className="reviewsStatus" data-visible={statusMessage ? '' : undefined} role="status">
+        {statusMessage}
+      </p>
 
       <BakeryAction
-        className="reviewsComposeButton"
-        onClick={() => setIsComposerOpen(true)}
-        size="lg"
+        aria-haspopup="dialog"
+        className="reviewsWriteFab"
+        data-inline-write={inlineWriteState}
+        hidden={isWriteOpen}
+        onClick={openWriteSheet}
+        size="md"
+        start={<PenLine aria-hidden="true" className="reviewsButtonIcon" />}
         type="button"
         variant="primary"
       >
-        <PenLine aria-hidden="true" className="h-5 w-5" />
-        Compose
+        Write a review
       </BakeryAction>
 
-      {isComposerOpen ? (
-        <div className="reviewsComposerOverlay" role="presentation">
-          <BakeryCard
-            aria-label="Share a review"
-            aria-modal="true"
-            className="reviewsComposerPanel"
-            radius="lg"
-            role="dialog"
-            spacing="none"
-            tone="transparent"
-          >
-            <BakeryPressable
-              aria-label="Close review form"
-              className="reviewsComposerClose"
-              onClick={() => setIsComposerOpen(false)}
-              type="button"
-            >
-              <X aria-hidden="true" className="h-5 w-5" />
-            </BakeryPressable>
-            <ReviewForm isSubmitting={isSubmitting} notice={notice} onSubmit={submitReview} />
-          </BakeryCard>
-        </div>
-      ) : null}
+      <ReviewWriteSheet
+        context={writeContext}
+        onOpenChange={setIsWriteOpen}
+        onPosted={handlePosted}
+        open={isWriteOpen}
+        portalContainer={portalEl}
+      />
+
+      <div className="reviewsPortalRoot" ref={setPortalEl} />
     </main>
-  )
-}
-
-function ReviewForm({
-  isSubmitting,
-  notice,
-  onSubmit,
-}: {
-  isSubmitting: boolean
-  notice: string | null
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void
-}) {
-  const [isContactOpen, setIsContactOpen] = useState(false)
-
-  return (
-    <form className="reviewsForm" data-submitting={isSubmitting} onSubmit={onSubmit}>
-      <div className="reviewsFormGarden" aria-hidden="true">
-        <span className="reviewsFormGrass" />
-        <FlowerSprite
-          asset="/flowers/menu-nav-flower.svg"
-          className="reviewsLetterFlower reviewsLetterFlower-left"
-          living
-        />
-        <FlowerSprite
-          asset="/flowers/menu-nav-flower.svg"
-          className="reviewsLetterFlower reviewsLetterFlower-right"
-          living
-        />
-      </div>
-
-      <div className="reviewsFormIntro">
-        <p className="reviewsEyebrow">Share a review</p>
-        <h2>Write a note to the bakery.</h2>
-      </div>
-
-      <fieldset className="reviewsToneField">
-        <legend>Choose one</legend>
-        <div className="reviewsToneOptions">
-          <label>
-            <input defaultChecked name="reviewTone" type="radio" value="loved_it" />
-            <span>
-              <Heart aria-hidden="true" className="h-4 w-4" />
-              Loved it
-            </span>
-          </label>
-          <label>
-            <input name="reviewTone" type="radio" value="suggestion" />
-            <span>
-              <Lightbulb aria-hidden="true" className="h-4 w-4" />I have a suggestion
-            </span>
-          </label>
-        </div>
-      </fieldset>
-
-      <label>
-        Name <span>optional</span>
-        <input name="customerName" placeholder="Bakery guest" />
-      </label>
-
-      <label>
-        Title <span>required</span>
-        <input name="title" placeholder="Short summary" required />
-      </label>
-
-      <label>
-        Review <span>required</span>
-        <textarea name="body" placeholder="Tell us what happened." required rows={5} />
-      </label>
-
-      <div className="reviewsContactDisclosure">
-        <BakeryPressable
-          aria-controls="reviews-contact-fields"
-          aria-expanded={isContactOpen}
-          className="reviewsContactToggle"
-          onClick={() => setIsContactOpen((current) => !current)}
-          type="button"
-        >
-          <span>
-            <AtSign aria-hidden="true" className="h-4 w-4" />
-            Attach socials/contact
-          </span>
-          {isContactOpen ? (
-            <ChevronUp aria-hidden="true" className="h-4 w-4" />
-          ) : (
-            <ChevronDown aria-hidden="true" className="h-4 w-4" />
-          )}
-        </BakeryPressable>
-
-        {isContactOpen ? (
-          <div className="reviewsContactFields" id="reviews-contact-fields">
-            <label>
-              Email <span>optional, private</span>
-              <input name="customerEmail" placeholder="you@example.com" type="email" />
-            </label>
-            <div className="reviewsContactField">
-              <label htmlFor="review-instagram">
-                Instagram <span>optional</span>
-              </label>
-              <input id="review-instagram" name="instagramHandle" placeholder="@yourhandle" />
-              <label className="reviewsVisibilityToggle" htmlFor="review-instagram-public">
-                <input id="review-instagram-public" name="instagramHandlePublic" type="checkbox" />
-                <span>Show on public review</span>
-              </label>
-            </div>
-            <div className="reviewsContactField">
-              <label htmlFor="review-linkedin">
-                LinkedIn <span>optional</span>
-              </label>
-              <input
-                id="review-linkedin"
-                name="linkedinUrl"
-                placeholder="https://www.linkedin.com/in/..."
-                type="url"
-              />
-              <label className="reviewsVisibilityToggle" htmlFor="review-linkedin-public">
-                <input id="review-linkedin-public" name="linkedinUrlPublic" type="checkbox" />
-                <span>Show on public review</span>
-              </label>
-            </div>
-            <div className="reviewsContactField">
-              <label htmlFor="review-discord">
-                Discord <span>optional</span>
-              </label>
-              <input id="review-discord" name="discordUsername" placeholder="yourname" />
-              <label className="reviewsVisibilityToggle" htmlFor="review-discord-public">
-                <input id="review-discord-public" name="discordUsernamePublic" type="checkbox" />
-                <span>Show on public review</span>
-              </label>
-            </div>
-            <div className="reviewsContactField">
-              <label htmlFor="review-league">
-                League username <span>optional</span>
-              </label>
-              <input id="review-league" name="leagueUsername" placeholder="Summoner or Riot ID" />
-              <label className="reviewsVisibilityToggle" htmlFor="review-league-public">
-                <input id="review-league-public" name="leagueUsernamePublic" type="checkbox" />
-                <span>Show on public review</span>
-              </label>
-            </div>
-            <div className="reviewsContactField">
-              <label htmlFor="review-nintendo">
-                Nintendo ID <span>optional</span>
-              </label>
-              <input
-                id="review-nintendo"
-                name="nintendoId"
-                placeholder="Nintendo ID or friend code"
-              />
-              <label className="reviewsVisibilityToggle" htmlFor="review-nintendo-public">
-                <input id="review-nintendo-public" name="nintendoIdPublic" type="checkbox" />
-                <span>Show on public review</span>
-              </label>
-            </div>
-            <div className="reviewsContactField">
-              <label htmlFor="review-ptcg">
-                PTCG ID <span>optional</span>
-              </label>
-              <input id="review-ptcg" name="ptcgId" placeholder="PTCG ID" />
-              <label className="reviewsVisibilityToggle" htmlFor="review-ptcg-public">
-                <input id="review-ptcg-public" name="ptcgIdPublic" type="checkbox" />
-                <span>Show on public review</span>
-              </label>
-            </div>
-            <div className="reviewsContactField">
-              <label htmlFor="review-other-contact">
-                Other contact <span>optional</span>
-              </label>
-              <textarea
-                id="review-other-contact"
-                name="otherContact"
-                placeholder="Anything else the bakery can use to reach you."
-                rows={3}
-              />
-              <label className="reviewsVisibilityToggle" htmlFor="review-other-contact-public">
-                <input id="review-other-contact-public" name="otherContactPublic" type="checkbox" />
-                <span>Show on public review</span>
-              </label>
-            </div>
-          </div>
-        ) : null}
-      </div>
-
-      {notice ? <p className="reviewsNotice">{notice}</p> : null}
-
-      <BakeryAction
-        className="reviewsSubmitButton"
-        disabled={isSubmitting}
-        size="sm"
-        type="submit"
-        variant="primary"
-      >
-        <Send aria-hidden="true" className="h-4 w-4" />
-        {isSubmitting ? 'Submitting' : 'Submit review'}
-      </BakeryAction>
-    </form>
-  )
-}
-
-function ReviewCard({ review }: { review: PublicReview }) {
-  const [isExpanded, setIsExpanded] = useState(false)
-  const hasResponse = Boolean(review.businessResponse) || Boolean(review.businessResponseRichText)
-  const hasHiddenDetails = review.photos.length > 0
-  const toneLabel = review.reviewTone === 'suggestion' ? 'I have a suggestion' : 'Loved it'
-  const responseFlowerSrc = getResponseFlowerSrc(review)
-
-  return (
-    <article
-      className="reviewThread"
-      data-expanded={isExpanded}
-      data-status={review.responseStatus}
-    >
-      <BakeryCard as="section" className="reviewCard" spacing="sm">
-        <div className="reviewCardTop">
-          <div>
-            <p className="reviewMeta">
-              <span>{toneLabel}</span>
-              {review.customerName}
-              <span>{formatDate(review.createdAt)}</span>
-            </p>
-            <h2>{review.title}</h2>
-          </div>
-        </div>
-
-        <p className="reviewBody">{review.body}</p>
-
-        {review.publicSocials.length ? (
-          <div className="reviewPublicSocials" aria-label="Public reviewer links">
-            {review.publicSocials.map((social) =>
-              social.href ? (
-                <a
-                  className="reviewPublicSocial"
-                  href={social.href}
-                  key={`${social.label}-${social.value}`}
-                  rel="noreferrer"
-                  target="_blank"
-                >
-                  <AtSign aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>{social.label}</span>
-                  <strong>{social.value}</strong>
-                </a>
-              ) : (
-                <span className="reviewPublicSocial" key={`${social.label}-${social.value}`}>
-                  <AtSign aria-hidden="true" className="h-3.5 w-3.5" />
-                  <span>{social.label}</span>
-                  <strong>{social.value}</strong>
-                </span>
-              ),
-            )}
-          </div>
-        ) : null}
-
-        {isExpanded && review.photos.length ? (
-          <div className="reviewPhotos">
-            {review.photos.map((photo) => (
-              <div className="reviewPhoto" key={photo.id || photo.url}>
-                <Image
-                  alt={photo.alt}
-                  fill
-                  sizes="(max-width: 760px) 45vw, 220px"
-                  src={photo.url}
-                />
-              </div>
-            ))}
-          </div>
-        ) : null}
-      </BakeryCard>
-
-      {hasResponse ? (
-        <BakeryCard
-          as="section"
-          className="reviewResponse"
-          aria-label="Bakery reply"
-          spacing="sm"
-          tone="wash"
-        >
-          <div className="reviewResponseContent">
-            <p className="reviewResponseLabel">Baked with Blessings replied</p>
-            {review.businessResponseRichText ? (
-              <RichText
-                className="reviewResponseRichText"
-                data={review.businessResponseRichText}
-                enableGutter={false}
-                enableProse={false}
-              />
-            ) : review.businessResponse ? (
-              <p>{review.businessResponse}</p>
-            ) : null}
-          </div>
-          <Image
-            alt=""
-            aria-hidden="true"
-            className="reviewResponseFlower"
-            height={64}
-            src={responseFlowerSrc}
-            unoptimized
-            width={64}
-          />
-        </BakeryCard>
-      ) : null}
-
-      {hasHiddenDetails ? (
-        <BakeryAction
-          className="reviewReadToggle"
-          onClick={() => setIsExpanded((current) => !current)}
-          size="sm"
-          type="button"
-          variant="secondary"
-        >
-          {isExpanded ? 'Hide photos' : 'Show photos'}
-        </BakeryAction>
-      ) : null}
-    </article>
   )
 }
