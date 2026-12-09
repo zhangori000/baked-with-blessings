@@ -4,7 +4,7 @@ import type { CollectionSlug, DefaultDocumentIDType, Where } from 'payload'
 import Stripe from 'stripe'
 
 import { ALLOW_CUSTOMER_STRIPE_CUSTOMER_ID_WRITE } from '@/collections/Customers/hooks/customerPhoneIdentity'
-import { isUniqueConstraintError } from '@/utilities/idempotency'
+import { sendOwnerOrderPaidOnlineNotification } from '@/utilities/email/sendOwnerOrderNotification'
 import { isPayNowAllowed } from '@/utilities/storeSettings'
 
 import { retireSiblingCartsOnPurchase } from './cartLifecycle'
@@ -47,6 +47,12 @@ type OrderLike = {
   id?: DefaultDocumentIDType
 }
 
+type ExistingOrderLike = OrderLike & {
+  amount?: null | number
+  stripePaymentIntentID?: null | string
+  transactions?: (DefaultDocumentIDType | { id?: DefaultDocumentIDType })[] | null
+}
+
 type FinalizeOrderFromPaymentIntentArgs = {
   cartsSlug: CollectionSlug
   customerEmail?: string
@@ -63,6 +69,16 @@ type FinalizeOrderFromPaymentIntentResult = {
   order: OrderLike
   transactionID?: DefaultDocumentIDType
 }
+
+/**
+ * A problem the customer can act on. The ecommerce plugin replaces anything an
+ * adapter throws with a generic "Error initiating payment.", so these are
+ * handed back in the response instead, where the storefront shows them as-is.
+ */
+class CheckoutUserError extends Error {}
+
+/** Stripe reported a payment this site has no record of starting. */
+export class UnknownPaymentIntentError extends Error {}
 
 const getRelationshipID = (
   value: DefaultDocumentIDType | { id?: DefaultDocumentIDType } | null | undefined,
@@ -142,6 +158,9 @@ const createStripeClient = (args: StripeAdapterArgs) => {
   })
 }
 
+const CART_ALREADY_ORDERED_MESSAGE =
+  'This cart was already ordered. Close the cart and start a new one.'
+
 const assertCartIsActive = async ({
   cart,
   cartsSlug,
@@ -156,7 +175,7 @@ const assertCartIsActive = async ({
   }
 
   if (cart.purchasedAt) {
-    throw new Error('This cart has already been purchased. Start a new cart before paying.')
+    throw new CheckoutUserError(CART_ALREADY_ORDERED_MESSAGE)
   }
 
   const latestCart = (await req.payload.findByID({
@@ -171,7 +190,7 @@ const assertCartIsActive = async ({
   })) as CartLike | null
 
   if (latestCart?.purchasedAt) {
-    throw new Error('This cart has already been purchased. Start a new cart before paying.')
+    throw new CheckoutUserError(CART_ALREADY_ORDERED_MESSAGE)
   }
 }
 
@@ -387,6 +406,64 @@ const isStripePaymentIntent = (value: unknown): value is Stripe.PaymentIntent =>
     (value as { object?: unknown }).object === 'payment_intent',
   )
 
+/**
+ * Brings the cart and transaction in line with an order that already exists
+ * for their PaymentIntent: the cart is closed and the transaction is marked
+ * succeeded and linked. Only writes what is actually out of date.
+ */
+const completeCheckoutRecords = async ({
+  cartsSlug,
+  orderID,
+  req,
+  transaction,
+  transactionsSlug,
+}: {
+  cartsSlug: CollectionSlug
+  orderID: DefaultDocumentIDType
+  req: Parameters<PaymentAdapter['confirmOrder']>[0]['req']
+  transaction?: TransactionLike
+  transactionsSlug: CollectionSlug
+}) => {
+  if (!transaction?.id) {
+    return
+  }
+
+  const cartID = getRelationshipID(transaction.cart)
+
+  if (cartID) {
+    const cart = (await req.payload
+      .findByID({
+        id: cartID,
+        collection: cartsSlug,
+        depth: 0,
+        overrideAccess: true,
+        req,
+        select: { purchasedAt: true },
+      })
+      .catch(() => null)) as CartLike | null
+
+    if (cart && !cart.purchasedAt) {
+      await req.payload.update({
+        id: cartID,
+        collection: cartsSlug,
+        data: { purchasedAt: new Date().toISOString() },
+        overrideAccess: true,
+        req,
+      })
+    }
+  }
+
+  if (transaction.status !== 'succeeded' || !getRelationshipID(transaction.order)) {
+    await req.payload.update({
+      id: transaction.id,
+      collection: transactionsSlug,
+      data: { order: orderID, status: 'succeeded' },
+      overrideAccess: true,
+      req,
+    })
+  }
+}
+
 export const finalizeOrderFromPaymentIntent = async ({
   cartsSlug,
   customerEmail,
@@ -407,6 +484,11 @@ export const finalizeOrderFromPaymentIntent = async ({
     paymentIntentID,
     req,
   })
+  const transaction = await findTransactionByPaymentIntentID({
+    paymentIntentID,
+    req,
+    transactionsSlug,
+  })
 
   if (existingOrder?.id) {
     req.payload.logger.info({
@@ -415,17 +497,37 @@ export const finalizeOrderFromPaymentIntent = async ({
       paymentIntentID,
     })
 
+    // The order is written first, the cart and transaction after it. If an
+    // earlier run stopped in between, finish the job now, so the customer is
+    // not left looking at a full cart they have already paid for.
+    //
+    // If that still cannot be done (saving a cart checks its items again, and a
+    // flavor can leave the menu in the meantime), the order is saved all the
+    // same and that is what gets reported. Paying for the cart again is not
+    // possible either way: starting a payment asks Stripe first.
+    try {
+      await completeCheckoutRecords({
+        cartsSlug,
+        orderID: existingOrder.id,
+        req,
+        transaction,
+        transactionsSlug,
+      })
+    } catch (error) {
+      req.payload.logger.error({
+        err: error,
+        msg: 'stripe.finalize.checkout_records_failed',
+        orderID: existingOrder.id,
+        paymentIntentID,
+      })
+    }
+
     return {
       created: false,
       order: existingOrder,
     }
   }
 
-  const transaction = await findTransactionByPaymentIntentID({
-    paymentIntentID,
-    req,
-    transactionsSlug,
-  })
   const existingOrderID = getRelationshipID(transaction?.order)
 
   if (transaction?.status === 'succeeded' && existingOrderID) {
@@ -459,7 +561,7 @@ export const finalizeOrderFromPaymentIntent = async ({
   }
 
   if (!transaction?.id) {
-    throw new Error('No transaction found for the provided PaymentIntent ID')
+    throw new UnknownPaymentIntentError('No transaction found for the provided PaymentIntent ID')
   }
 
   const paymentIntent =
@@ -510,18 +612,20 @@ export const finalizeOrderFromPaymentIntent = async ({
       req,
     })) as OrderLike
   } catch (error) {
-    if (isUniqueConstraintError(error)) {
-      const duplicateOrder = await findOrderByPaymentIntentID({
-        ordersSlug,
-        paymentIntentID,
-        req,
-      })
+    // The browser, the webhook and the return page can all record the same payment within
+    // a second of each other. Only one of them gets to write the order; the others fail
+    // here on the unique payment ID. Whatever the failure was, an order that now exists
+    // for this payment is the answer, and the payment must not be reported as lost.
+    const duplicateOrder = await findOrderByPaymentIntentID({
+      ordersSlug,
+      paymentIntentID,
+      req,
+    }).catch(() => undefined)
 
-      if (duplicateOrder?.id) {
-        return {
-          created: false,
-          order: duplicateOrder,
-        }
+    if (duplicateOrder?.id) {
+      return {
+        created: false,
+        order: duplicateOrder,
       }
     }
 
@@ -583,17 +687,25 @@ export const finalizeOrderFromPaymentIntent = async ({
 // metadata instead of `cartID`, so rather than creating a new order we mark the
 // existing one paid and flip its transaction to succeeded. Idempotent on the
 // order's stripePaymentIntentID.
+//
+// Called from three places that can race each other: the Stripe webhook, the
+// order page (which settles on view so the customer never waits on the
+// webhook), and the pay route (before it would start another charge).
 export const finalizeExistingOrderPayment = async ({
   orderID,
   ordersSlug,
+  paymentIntent: providedPaymentIntent,
   paymentIntentID,
   req,
+  stripe,
   transactionsSlug,
 }: {
   orderID: string
   ordersSlug: CollectionSlug
+  paymentIntent?: Stripe.PaymentIntent
   paymentIntentID: string
   req: Parameters<PaymentAdapter['confirmOrder']>[0]['req']
+  stripe: Stripe
   transactionsSlug: CollectionSlug
 }): Promise<FinalizeOrderFromPaymentIntentResult> => {
   const numericOrderID = Number.parseInt(orderID, 10)
@@ -606,7 +718,7 @@ export const finalizeExistingOrderPayment = async ({
       overrideAccess: true,
       req,
     })
-    .catch(() => null)) as (OrderLike & { stripePaymentIntentID?: null | string }) | null
+    .catch(() => null)) as ExistingOrderLike | null
 
   if (!order?.id) {
     throw new Error(`Order ${String(orderID)} was not found while finalizing its online payment.`)
@@ -617,10 +729,79 @@ export const finalizeExistingOrderPayment = async ({
     return { created: false, order }
   }
 
+  const paymentIntent =
+    providedPaymentIntent || (await stripe.paymentIntents.retrieve(paymentIntentID))
+
+  if (paymentIntent.status !== 'succeeded') {
+    throw new Error('Payment not completed.')
+  }
+
+  if (getString(paymentIntent.metadata?.orderID) !== String(order.id)) {
+    throw new Error(
+      `PaymentIntent ${paymentIntentID} was not created for order ${String(order.id)}.`,
+    )
+  }
+
   const transaction = await findTransactionByPaymentIntentID({
     paymentIntentID,
     req,
     transactionsSlug,
+  })
+
+  if (order.stripePaymentIntentID) {
+    // A different PaymentIntent already settled this order, so this one is a
+    // second charge. Keep the first payment on the order, still record this
+    // transaction against it so the money can be traced and refunded, and log
+    // loudly: someone has to refund it by hand.
+    if (transaction?.id) {
+      await req.payload.update({
+        id: transaction.id,
+        collection: transactionsSlug,
+        data: { order: order.id, status: 'succeeded' },
+        overrideAccess: true,
+        req,
+      })
+    }
+
+    req.payload.logger.error({
+      amount: paymentIntent.amount,
+      msg: 'stripe.finalize.duplicate_order_payment',
+      orderID: order.id,
+      paymentIntentID,
+      settledByPaymentIntentID: order.stripePaymentIntentID,
+      transactionID: transaction?.id,
+    })
+
+    return { created: false, order, transactionID: transaction?.id }
+  }
+
+  if (typeof order.amount === 'number' && paymentIntent.amount !== order.amount) {
+    req.payload.logger.warn({
+      msg: 'stripe.finalize.existing_order_amount_mismatch',
+      orderAmount: order.amount,
+      orderID: order.id,
+      paidAmount: paymentIntent.amount,
+      paymentIntentID,
+    })
+  }
+
+  const linkedTransactionIDs = (order.transactions || [])
+    .map((entry) => getRelationshipID(entry))
+    .filter((id): id is DefaultDocumentIDType => id !== undefined)
+
+  // The order first: it is what the customer, the owner and the "may I charge
+  // this again?" checks all read. The transaction is bookkeeping.
+  await req.payload.update({
+    id: order.id,
+    collection: ordersSlug,
+    data: {
+      stripePaymentIntentID: paymentIntentID,
+      ...(transaction?.id
+        ? { transactions: [...new Set([...linkedTransactionIDs, transaction.id])] }
+        : {}),
+    },
+    overrideAccess: true,
+    req,
   })
 
   if (transaction?.id) {
@@ -633,17 +814,6 @@ export const finalizeExistingOrderPayment = async ({
     })
   }
 
-  await req.payload.update({
-    id: order.id,
-    collection: ordersSlug,
-    data: {
-      stripePaymentIntentID: paymentIntentID,
-      ...(transaction?.id ? { transactions: [transaction.id] } : {}),
-    },
-    overrideAccess: true,
-    req,
-  })
-
   req.payload.logger.info({
     msg: 'stripe.finalize.existing_order_paid',
     orderID: order.id,
@@ -651,7 +821,51 @@ export const finalizeExistingOrderPayment = async ({
     transactionID: transaction?.id,
   })
 
-  return { created: true, order, transactionID: transaction?.id }
+  const settledOrder: ExistingOrderLike = { ...order, stripePaymentIntentID: paymentIntentID }
+
+  return { created: true, order: settledOrder, transactionID: transaction?.id }
+}
+
+/**
+ * Records a successful PaymentIntent, whichever checkout started it. A cart
+ * checkout carries `cartID` metadata and becomes a new order; a payment for an
+ * order that already exists carries `orderID` and settles that order.
+ * Idempotent, so the webhook and the return page can both call it.
+ */
+export const finalizeStripePaymentIntent = async ({
+  paymentIntent: providedPaymentIntent,
+  paymentIntentID,
+  req,
+  stripe,
+}: {
+  paymentIntent?: Stripe.PaymentIntent
+  paymentIntentID: string
+  req: Parameters<PaymentAdapter['confirmOrder']>[0]['req']
+  stripe: Stripe
+}): Promise<FinalizeOrderFromPaymentIntentResult> => {
+  const paymentIntent =
+    providedPaymentIntent || (await stripe.paymentIntents.retrieve(paymentIntentID))
+  const orderIDFromMetadata = getString(paymentIntent.metadata?.orderID)
+
+  return orderIDFromMetadata
+    ? finalizeExistingOrderPayment({
+        orderID: orderIDFromMetadata,
+        ordersSlug: 'orders' as CollectionSlug,
+        paymentIntent,
+        paymentIntentID,
+        req,
+        stripe,
+        transactionsSlug: 'transactions' as CollectionSlug,
+      })
+    : finalizeOrderFromPaymentIntent({
+        cartsSlug: 'carts' as CollectionSlug,
+        ordersSlug: 'orders' as CollectionSlug,
+        paymentIntent,
+        paymentIntentID,
+        req,
+        stripe,
+        transactionsSlug: 'transactions' as CollectionSlug,
+      })
 }
 
 export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter => {
@@ -679,26 +893,31 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
           status: paymentIntent.status,
         })
 
-        // An existing-order payment (Phase 3) carries `orderID` metadata; the
-        // normal cart checkout carries `cartID`. Route accordingly.
-        const orderIDFromMetadata = getString(paymentIntent.metadata?.orderID)
-        const result = orderIDFromMetadata
-          ? await finalizeExistingOrderPayment({
-              orderID: orderIDFromMetadata,
-              ordersSlug: 'orders' as CollectionSlug,
-              paymentIntentID: paymentIntent.id,
-              req,
-              transactionsSlug: 'transactions' as CollectionSlug,
-            })
-          : await finalizeOrderFromPaymentIntent({
-              cartsSlug: 'carts' as CollectionSlug,
-              ordersSlug: 'orders' as CollectionSlug,
-              paymentIntent,
-              paymentIntentID: paymentIntent.id,
-              req,
-              stripe,
-              transactionsSlug: 'transactions' as CollectionSlug,
-            })
+        let result: FinalizeOrderFromPaymentIntentResult
+
+        try {
+          result = await finalizeStripePaymentIntent({
+            paymentIntent,
+            paymentIntentID: paymentIntent.id,
+            req,
+            stripe,
+          })
+        } catch (error) {
+          if (!(error instanceof UnknownPaymentIntentError)) {
+            throw error
+          }
+
+          // The Stripe account also takes payments that never touch this site
+          // (a card at the market stand, a payment link). Answering those with
+          // an error makes Stripe retry for days and can get the endpoint
+          // disabled, which would stop real orders from being recorded.
+          req.payload.logger.info({
+            eventID: event.id,
+            msg: 'stripe.webhook.payment_intent_succeeded.ignored_not_from_checkout',
+            paymentIntentID: paymentIntent.id,
+          })
+          return
+        }
 
         req.payload.logger.info({
           created: result.created,
@@ -709,12 +928,34 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
           transactionID: result.transactionID,
         })
 
+        // A pay-at-pickup order paid online afterwards. The owner was told to
+        // collect payment at the handoff, so tell her it is settled. Sent from
+        // the webhook alone, which Stripe normally delivers once per payment,
+        // rather than from wherever the order was settled: the order page can
+        // settle the same payment at the same moment and would send a second.
+        if (getString(paymentIntent.metadata?.orderID)) {
+          try {
+            await sendOwnerOrderPaidOnlineNotification({
+              order: result.order as Parameters<
+                typeof sendOwnerOrderPaidOnlineNotification
+              >[0]['order'],
+              payload: req.payload,
+            })
+          } catch (error) {
+            req.payload.logger.error({
+              err: error,
+              msg: 'stripe.webhook.owner_paid_online_notification_failed',
+              orderID: result.order.id,
+            })
+          }
+        }
+
         await existingPaymentIntentSucceededWebhook?.({ event, req, stripe })
       },
     },
   })
 
-  return {
+  const checkoutAdapter: PaymentAdapter = {
     ...adapter,
     initiatePayment: async (initiateArgs) => {
       const payload = initiateArgs.req.payload
@@ -722,7 +963,7 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
       // Mode is enforced here (initiation) but never in confirmOrder or the
       // webhook: once Stripe has taken money, the order must be recorded.
       if (!(await isPayNowAllowed(payload))) {
-        throw new Error(
+        throw new CheckoutUserError(
           'Online payment is turned off right now. Place your order and pay when you pick it up.',
         )
       }
@@ -834,6 +1075,42 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
           }
 
           const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentID)
+
+          if (paymentIntent.status === 'succeeded') {
+            // This cart was already paid for, but the order was never recorded
+            // (the connection dropped after the charge and the webhook has not
+            // landed). Record it now. Starting a new PaymentIntent here would
+            // charge the customer a second time for the same cart.
+            const { order } = await finalizeOrderFromPaymentIntent({
+              cartsSlug: 'carts' as CollectionSlug,
+              ordersSlug: 'orders' as CollectionSlug,
+              paymentIntent,
+              paymentIntentID,
+              req: initiateArgs.req,
+              stripe,
+              transactionsSlug,
+            })
+
+            payload.logger.info({
+              cartID: cart.id,
+              msg: 'stripe.initiate.cart_already_paid',
+              orderID: order.id,
+              paymentIntentID,
+            })
+
+            return {
+              ...(order.accessToken ? { accessToken: order.accessToken } : {}),
+              alreadyPaid: true,
+              message: 'This cart was already paid for. Your order is saved.',
+              orderID: order.id,
+            }
+          }
+
+          if (paymentIntent.status === 'processing') {
+            throw new CheckoutUserError(
+              'Your earlier payment for this cart is still processing. Give it a minute before trying again.',
+            )
+          }
 
           if (
             !isReusablePaymentIntentStatus(paymentIntent.status) ||
@@ -960,6 +1237,10 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
           transactionID: transaction.id,
         }
       } catch (error) {
+        if (error instanceof CheckoutUserError) {
+          throw error
+        }
+
         payload.logger.error({
           cartID: cart.id,
           err: error,
@@ -1011,6 +1292,21 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
       }
 
       return adapter.confirmOrder(confirmArgs)
+    },
+  }
+
+  return {
+    ...checkoutAdapter,
+    initiatePayment: async (initiateArgs) => {
+      try {
+        return await checkoutAdapter.initiatePayment(initiateArgs)
+      } catch (error) {
+        if (error instanceof CheckoutUserError) {
+          return { error: error.message, message: error.message }
+        }
+
+        throw error
+      }
     },
   }
 }

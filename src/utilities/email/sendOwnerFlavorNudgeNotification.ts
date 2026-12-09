@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import { BRING_BACK_ADMIN_HREF } from '@/features/flavor-nudges/constants'
 import { getOwnerFlavorNudgeNotificationRecipients } from '@/utilities/email/contactChannels'
-import { decorateEmailEnvelope } from '@/utilities/email/decorateEmailEnvelope'
+import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 
 const escapeHTML = (value: unknown) =>
@@ -57,6 +57,6 @@ export const sendOwnerFlavorNudgeNotification = async ({
     <p><a href="${escapeHTML(adminURL)}">See every request, most wanted first</a></p>
   `
 
-  await payload.sendEmail(decorateEmailEnvelope({ html, subject, text, to }))
+  await sendBakeryEmail(payload, { html, subject, text, to })
   return true
 }

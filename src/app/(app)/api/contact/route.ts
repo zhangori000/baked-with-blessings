@@ -1,6 +1,10 @@
 import config from '@/payload.config'
-import { getOwnerContactNotificationRecipients } from '@/utilities/email/contactChannels'
-import { decorateEmailEnvelope } from '@/utilities/email/decorateEmailEnvelope'
+import {
+  BAKERY_INBOX,
+  getOwnerContactNotificationRecipients,
+} from '@/utilities/email/contactChannels'
+import { formatBakeryDateTime } from '@/utilities/businessInfo'
+import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 import { getPayload } from 'payload'
 
@@ -84,7 +88,7 @@ export const POST = async (request: Request) => {
     const companyName =
       process.env.COMPANY_NAME?.trim() || process.env.SITE_NAME?.trim() || 'Baked with Blessings'
     const safeSubject = subject || 'Website contact message'
-    const submittedAt = new Date().toLocaleString('en-US')
+    const submittedAt = formatBakeryDateTime(new Date())
     const sourceURL = getServerSideURL()
     const emailSubject = `New ${companyName} contact message - ${safeSubject}`
 
@@ -118,24 +122,31 @@ export const POST = async (request: Request) => {
       <p>${escapeHTML(message).replace(/\n/g, '<br />')}</p>
     `
 
-    await payload.sendEmail(
-      decorateEmailEnvelope({
-        html,
-        replyTo: email || undefined,
-        subject: emailSubject,
-        text,
-        to: ownerEmail,
-      }),
-    )
+    await sendBakeryEmail(payload, {
+      html,
+      replyTo: email || undefined,
+      subject: emailSubject,
+      text,
+      to: ownerEmail,
+    })
 
     return Response.json({ success: true })
   } catch (error) {
-    const status =
-      error && typeof error === 'object' && 'status' in error && typeof error.status === 'number'
-        ? error.status
-        : 500
-    const message = error instanceof Error ? error.message : 'Unable to send this message.'
+    if (error instanceof ContactSubmissionError) {
+      return Response.json({ error: error.message, success: false }, { status: error.status })
+    }
 
-    return Response.json({ error: message, success: false }, { status })
+    // The message is kept nowhere but this email, so if it does not go out it
+    // is gone. Leave a trace, and give the visitor a way to reach the bakery
+    // instead of the mail provider's own error text.
+    payload.logger.error({ err: error, msg: 'contact.message_not_sent' })
+
+    return Response.json(
+      {
+        error: `We could not send your message. Please email us directly at ${BAKERY_INBOX}.`,
+        success: false,
+      },
+      { status: 502 },
+    )
   }
 }

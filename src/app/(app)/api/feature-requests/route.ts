@@ -30,9 +30,7 @@ export const GET = async (request: Request) => {
     const url = new URL(request.url)
     const cursor = url.searchParams.get('cursor')
     const sort = parseSort(url.searchParams.get('sort'))
-    const limitParam = Number(
-      url.searchParams.get('limit') ?? FEATURE_REQUESTS_PAGE_SIZE,
-    )
+    const limitParam = Number(url.searchParams.get('limit') ?? FEATURE_REQUESTS_PAGE_SIZE)
     const limit =
       Number.isFinite(limitParam) && limitParam > 0 && limitParam <= 60
         ? Math.floor(limitParam)
@@ -98,15 +96,19 @@ export const POST = async (request: Request) => {
       id: created.id,
     })
 
-    sendOwnerFeatureRequestNotification({
-      payload,
-      request: populated as never,
-    }).catch((error: unknown) => {
+    // Awaited on purpose. A serverless function can be frozen the moment it
+    // answers, so an email still in flight at that point may never leave.
+    try {
+      await sendOwnerFeatureRequestNotification({
+        payload,
+        request: populated as never,
+      })
+    } catch (error) {
       payload.logger.error(
         { err: error, requestID: (populated as { id: number | string }).id },
         'Owner feature-request notification failed',
       )
-    })
+    }
 
     return Response.json({
       request: toPublicRequest(populated as never, { id: customer.id as number }, 0),
@@ -114,10 +116,7 @@ export const POST = async (request: Request) => {
     })
   } catch (error) {
     if (error instanceof FeatureRequestServiceError) {
-      return Response.json(
-        { error: error.message, success: false },
-        { status: error.status },
-      )
+      return Response.json({ error: error.message, success: false }, { status: error.status })
     }
     console.error('[feature-requests] POST failed', error)
     return Response.json(

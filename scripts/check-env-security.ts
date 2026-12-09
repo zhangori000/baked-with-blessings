@@ -2,6 +2,8 @@ import { loadScriptEnv } from './lib/load-script-env'
 
 loadScriptEnv()
 
+import { findInvalidEmailRecipients } from '../src/utilities/email/recipients'
+
 type EnvRule = {
   key: string
   minLength?: number
@@ -84,6 +86,22 @@ const requiredProductionRules: EnvRule[] = [
     requiredInProduction: true,
     sensitiveOnVercel: true,
   },
+  // Without both Resend values Payload quietly falls back to writing emails to
+  // the log: no order alert, receipt or verification code is ever delivered,
+  // and nothing reports an error.
+  {
+    key: 'RESEND_API_KEY',
+    note: 'Resend API key. Without it no email is sent.',
+    placeholders: commonPlaceholders,
+    requiredInProduction: true,
+    sensitiveOnVercel: true,
+  },
+  {
+    key: 'RESEND_FROM_EMAIL',
+    note: 'Verified sender address used for outbound email. Without it no email is sent.',
+    placeholders: [...commonPlaceholders, ...localOnlyValues],
+    requiredInProduction: true,
+  },
 ]
 
 const optionalSensitiveRules: EnvRule[] = [
@@ -123,17 +141,6 @@ const optionalSensitiveRules: EnvRule[] = [
     key: 'TWILIO_FROM_NUMBER',
     note: 'Twilio Messaging from-number for bakery texts.',
     placeholders: commonPlaceholders,
-  },
-  {
-    key: 'RESEND_API_KEY',
-    note: 'Resend API key.',
-    placeholders: commonPlaceholders,
-    sensitiveOnVercel: true,
-  },
-  {
-    key: 'RESEND_FROM_EMAIL',
-    note: 'Verified sender address used for outbound email.',
-    placeholders: [...commonPlaceholders, ...localOnlyValues],
   },
 ]
 
@@ -211,11 +218,36 @@ const resendApiKey = getEnvValue('RESEND_API_KEY')
 const resendFromEmail = getEnvValue('RESEND_FROM_EMAIL')
 
 if (resendApiKey && !resendFromEmail) {
-  report('RESEND_FROM_EMAIL is required when RESEND_API_KEY is configured. Payload email falls back without both values.')
+  report(
+    'RESEND_FROM_EMAIL is required when RESEND_API_KEY is configured. Payload email falls back without both values.',
+  )
 }
 
 if (resendFromEmail && !resendApiKey) {
-  report('RESEND_API_KEY is required when RESEND_FROM_EMAIL is configured. Payload email falls back without both values.')
+  report(
+    'RESEND_API_KEY is required when RESEND_FROM_EMAIL is configured. Payload email falls back without both values.',
+  )
+}
+
+// A typo in one of these lists drops that entry, so say so at build time
+// instead of leaving someone off the bakery's emails without a word. Only the
+// position is printed, never the address.
+const recipientListKeys = [
+  'ORDER_NOTIFICATION_TO',
+  'CONTACT_NOTIFICATION_TO',
+  'REVIEW_NOTIFICATION_TO',
+  'FEATURE_REQUEST_NOTIFICATION_TO',
+  'CUSTOMER_CONTACT_EMAILS',
+]
+
+for (const key of recipientListKeys) {
+  const invalidCount = findInvalidEmailRecipients(getEnvValue(key)).length
+
+  if (invalidCount) {
+    warn(
+      `${key} has ${invalidCount} ${invalidCount === 1 ? 'entry that is' : 'entries that are'} not an email address and will be ignored. Separate addresses with commas.`,
+    )
+  }
 }
 
 const allowedPublicEnv = new Set([

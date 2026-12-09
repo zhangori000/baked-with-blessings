@@ -6,6 +6,7 @@ import { Message } from '@/components/Message'
 import { BakeryAction, BakeryCard } from '@/design-system/bakery'
 import { useAuth } from '@/providers/Auth'
 import { cssVariables } from '@/cssVariables'
+import { readPaymentErrorMessage } from '@/utilities/paymentErrorMessage'
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
 import { useCart, useEcommerce, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
@@ -298,6 +299,21 @@ export function CartModalPayment({ onOrderComplete }: Props) {
         additionalData: {},
       })) as Record<string, unknown>
 
+      const paidOrderID = paymentData?.alreadyPaid ? paymentData.orderID : undefined
+
+      if (typeof paidOrderID === 'number' || typeof paidOrderID === 'string') {
+        // The server found this cart already paid for and saved the order, so
+        // there is nothing to charge: go straight to "Order received".
+        clearSession()
+        onOrderComplete({
+          accessToken:
+            typeof paymentData.accessToken === 'string' ? paymentData.accessToken : undefined,
+          orderID: paidOrderID,
+          paymentMethod: 'stripe',
+        })
+        return
+      }
+
       const nextClientSecret =
         typeof paymentData?.clientSecret === 'string' ? paymentData.clientSecret : ''
 
@@ -307,12 +323,16 @@ export function CartModalPayment({ onOrderComplete }: Props) {
 
       setClientSecret(nextClientSecret)
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not initiate payment.'
-      setError(message)
+      setError(
+        readPaymentErrorMessage(
+          error,
+          'We could not start the payment. Please try again in a moment.',
+        ),
+      )
     } finally {
       setIsInitiating(false)
     }
-  }, [canStartPayment, initiatePayment])
+  }, [canStartPayment, clearSession, initiatePayment, onOrderComplete])
 
   const markVenmoSent = useCallback(async () => {
     if (!canStartPayment) {

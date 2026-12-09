@@ -4,6 +4,7 @@ import { Message } from '@/components/Message'
 import { Button } from '@/components/ui/button'
 import { ECOMMERCE_SESSION_RESET_EVENT } from '@/providers/Ecommerce'
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
+import Link from 'next/link'
 import React, { FormEvent } from 'react'
 import { useEcommerce, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
 import { Address } from '@/payload-types'
@@ -11,6 +12,9 @@ import { Address } from '@/payload-types'
 const STRIPE_LOADING_ERROR = 'Stripe is still loading. Please try again in a moment.'
 const PAYMENT_FIELDS_LOADING_ERROR =
   'The secure payment fields are still loading. Please wait a moment.'
+// The charge has gone through by the time the order is confirmed, so a failed
+// confirmation is retried rather than shown: waits before each attempt, in ms.
+const CONFIRM_ORDER_ATTEMPT_DELAYS = [0, 1500, 4000]
 
 type Props = {
   customerEmail?: string
@@ -206,6 +210,7 @@ export const CheckoutForm: React.FC<Props> = ({
   const [isLoading, setIsLoading] = React.useState(false)
   const [isPaymentElementReady, setIsPaymentElementReady] = React.useState(false)
   const [isConfirmingOrder, setIsConfirmingOrder] = React.useState(false)
+  const [isPaidWithoutOrder, setIsPaidWithoutOrder] = React.useState(false)
   const { clearSession } = useEcommerce()
   const { confirmOrder } = usePayments()
   const billingCity = billingAddress?.city || undefined
@@ -256,6 +261,31 @@ export const CheckoutForm: React.FC<Props> = ({
     setProcessingPayment(false)
   }
 
+  const confirmPaidOrder = async (paymentIntentID: string) => {
+    for (const delay of CONFIRM_ORDER_ATTEMPT_DELAYS) {
+      if (delay) {
+        await new Promise((resolve) => setTimeout(resolve, delay))
+      }
+
+      try {
+        const result = (await confirmOrder('stripe', {
+          additionalData: {
+            paymentIntentID,
+            ...(customerEmail ? { customerEmail } : {}),
+          },
+        })) as unknown
+
+        if (result && typeof result === 'object' && 'orderID' in result && result.orderID) {
+          return result as { accessToken?: unknown; orderID: number | string }
+        }
+      } catch {
+        // Try again; the payment itself is already done.
+      }
+    }
+
+    return null
+  }
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (isLoading) return
@@ -284,88 +314,80 @@ export const CheckoutForm: React.FC<Props> = ({
         return
       }
 
-      const returnUrl = `${window.location.origin}/checkout/confirm-order${customerEmail ? `?email=${customerEmail}` : ''}`
+      // Only methods that leave the site (a bank or wallet app) come back
+      // through this URL; card and Apple Pay finish right here. Stripe adds
+      // the PaymentIntent to it, which is all the return page needs.
+      const returnUrl = `${window.location.origin}/checkout/confirm-order`
 
-      const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
-        confirmParams: {
-          return_url: returnUrl,
-          payment_method_data: {
-            billing_details: {
-              email: customerEmail || undefined,
-              phone: billingPhone,
-              address: {
-                city: billingCity,
-                country: billingCountry,
-                line1: billingLine1,
-                line2: billingLine2,
-                postal_code: billingPostalCode,
-                state: billingState,
+      const { error: stripeError, paymentIntent: confirmedPaymentIntent } =
+        await stripe.confirmPayment({
+          confirmParams: {
+            return_url: returnUrl,
+            payment_method_data: {
+              billing_details: {
+                email: customerEmail || undefined,
+                phone: billingPhone,
+                address: {
+                  city: billingCity,
+                  country: billingCountry,
+                  line1: billingLine1,
+                  line2: billingLine2,
+                  postal_code: billingPostalCode,
+                  state: billingState,
+                },
               },
             },
           },
-        },
-        elements,
-        redirect: 'if_required',
-      })
+          elements,
+          redirect: 'if_required',
+        })
 
-      if (stripeError?.message) {
+      // Stripe refuses to confirm a payment that already went through (a retry
+      // after a dropped connection). That is a paid cart, not a failure.
+      const paymentIntent =
+        stripeError?.payment_intent?.status === 'succeeded'
+          ? stripeError.payment_intent
+          : confirmedPaymentIntent
+
+      if (stripeError?.message && paymentIntent?.status !== 'succeeded') {
         setError(stripeError.message)
         stopLoading()
         return
       }
 
       if (paymentIntent && paymentIntent.status === 'succeeded') {
-        try {
-          setIsConfirmingOrder(true)
+        setIsConfirmingOrder(true)
 
-          const confirmResult = await confirmOrder('stripe', {
-            additionalData: {
-              paymentIntentID: paymentIntent.id,
-              ...(customerEmail ? { customerEmail } : {}),
-            },
-          })
+        const confirmResult = await confirmPaidOrder(paymentIntent.id)
 
-          // The charge already succeeded and the webhook owns order creation, so
-          // empty the cart now even if confirmOrder did not echo back an orderID
-          // (on a live deployment the webhook can finalize first, leaving
-          // confirmResult without one). clearSession() is client-only and safe.
-          clearSession()
+        if (!confirmResult) {
+          // Charged, but the order could not be confirmed from here. The Stripe
+          // webhook saves it regardless. The cart is left alone, because
+          // emptying it would swap this notice for "Your cart is empty", and
+          // the Pay button is not offered again: that would be a second charge.
+          setIsPaidWithoutOrder(true)
+          return
+        }
 
-          if (
-            confirmResult &&
-            typeof confirmResult === 'object' &&
-            'orderID' in confirmResult &&
-            confirmResult.orderID
-          ) {
-            const accessToken =
-              'accessToken' in confirmResult ? (confirmResult.accessToken as string) : ''
-            const queryParams = new URLSearchParams()
+        clearSession()
 
-            if (customerEmail) {
-              queryParams.set('email', customerEmail)
-            }
-            if (accessToken) {
-              queryParams.set('accessToken', accessToken)
-            }
-            queryParams.set('justOrdered', '1')
+        const accessToken =
+          typeof confirmResult.accessToken === 'string' ? confirmResult.accessToken : ''
+        const queryParams = new URLSearchParams()
 
-            const queryString = queryParams.toString()
-            const redirectUrl = `/orders/${confirmResult.orderID}${queryString ? `?${queryString}` : ''}`
+        if (customerEmail) {
+          queryParams.set('email', customerEmail)
+        }
+        if (accessToken) {
+          queryParams.set('accessToken', accessToken)
+        }
+        queryParams.set('justOrdered', '1')
 
-            if (onOrderComplete) {
-              onOrderComplete({
-                accessToken,
-                orderID: confirmResult.orderID as number | string,
-              })
-            } else {
-              window.dispatchEvent(new Event(ECOMMERCE_SESSION_RESET_EVENT))
-              window.location.assign(redirectUrl)
-            }
-          }
-        } catch (err) {
-          const msg = err instanceof Error ? err.message : 'Something went wrong.'
-          setError(`Error while confirming order: ${msg}`)
-          stopLoading()
+        if (onOrderComplete) {
+          onOrderComplete({ accessToken, orderID: confirmResult.orderID })
+        } else {
+          window.dispatchEvent(new Event(ECOMMERCE_SESSION_RESET_EVENT))
+          window.location.assign(`/orders/${confirmResult.orderID}?${queryParams.toString()}`)
         }
         return
       }
@@ -391,6 +413,26 @@ export const CheckoutForm: React.FC<Props> = ({
       setError(`Error while submitting payment: ${msg}`)
       stopLoading()
     }
+  }
+
+  if (isPaidWithoutOrder) {
+    return (
+      <div
+        className="rounded-3xl border border-[#e8ddc7] bg-[#fff8e8] p-4 text-[#3f351f]"
+        role="status"
+      >
+        <p className="text-sm font-extrabold tracking-[0.08em] text-[#1f3d24] uppercase">
+          Your payment went through
+        </p>
+        <p className="mt-1 text-sm leading-6 text-[#5f4a32]">
+          We are still saving your order. It will appear under Orders within a few minutes, so
+          please do not pay again. If it is not there by then, contact the bakery.
+        </p>
+        <Button asChild className="mt-4" variant="default">
+          <Link href="/orders">View my orders</Link>
+        </Button>
+      </div>
+    )
   }
 
   return (

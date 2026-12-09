@@ -5,7 +5,7 @@ import { BakeryAction } from '@/design-system/bakery'
 import { Elements, PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 const stripePromise = loadStripe(process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || '')
 
@@ -15,7 +15,8 @@ const payButtonClass = 'bg-[#1f3d24] text-white shadow-sm hover:bg-[#163019]'
  * Phase 3 — lets the owner of an unsettled pay-at-pickup order pay online now.
  * Starts a PaymentIntent via /api/payments/order/[id]/pay, collects the card
  * with Stripe's PaymentElement (card + Apple Pay / Google Pay), confirms, then
- * refreshes — the Stripe webhook marks the order paid server-side.
+ * refreshes — the order page asks Stripe on render and marks the order paid, so
+ * the customer is never left looking at a "Pay now" button for a paid order.
  */
 function OrderPayForm({ onPaid }: { onPaid: () => void }) {
   const stripe = useStripe()
@@ -39,9 +40,20 @@ function OrderPayForm({ onPaid }: { onPaid: () => void }) {
       }
 
       const { error: payError, paymentIntent } = await stripe.confirmPayment({
+        // Only methods that leave the site (a bank or wallet app) come back
+        // through this URL; card and Apple Pay finish right here.
+        confirmParams: { return_url: `${window.location.origin}/checkout/confirm-order` },
         elements,
         redirect: 'if_required',
       })
+
+      // Stripe refuses to confirm a payment that already went through (paid in
+      // another tab, or a retry after a dropped connection). That is a paid
+      // order, not a failure.
+      if (payError?.payment_intent?.status === 'succeeded') {
+        onPaid()
+        return
+      }
 
       if (payError?.message) {
         setError(payError.message)
@@ -51,6 +63,15 @@ function OrderPayForm({ onPaid }: { onPaid: () => void }) {
 
       if (paymentIntent?.status === 'succeeded') {
         onPaid()
+        return
+      }
+
+      if (paymentIntent?.status === 'processing') {
+        // Money may still move, so the button stays off: a second payment here
+        // would be a second charge.
+        setError(
+          'Your payment is still processing. We will mark this order paid as soon as it clears, so please do not pay again.',
+        )
         return
       }
 
@@ -90,12 +111,32 @@ export function OrderPayPanel({ amountLabel, orderId }: { amountLabel: string; o
   const [error, setError] = useState<null | string>(null)
   const [paid, setPaid] = useState(false)
 
+  // The page settles the order when it re-renders. Ask again a couple of times
+  // in case Stripe is a moment behind; once the order reads as paid this panel
+  // is no longer rendered and the timers are cleared.
+  useEffect(() => {
+    if (!paid) return
+
+    router.refresh()
+    const timers = [2000, 6000].map((delay) => setTimeout(() => router.refresh(), delay))
+
+    return () => timers.forEach(clearTimeout)
+  }, [paid, router])
+
   const startPayment = async () => {
     setIsStarting(true)
     setError(null)
     try {
       const response = await fetch(`/api/payments/order/${orderId}/pay`, { method: 'POST' })
-      const data = (await response.json()) as { clientSecret?: string; error?: string }
+      const data = (await response.json()) as {
+        clientSecret?: string
+        error?: string
+        paid?: boolean
+      }
+      if (data.paid) {
+        setPaid(true)
+        return
+      }
       if (!response.ok || !data.clientSecret) {
         throw new Error(data.error || 'Could not start payment.')
       }
@@ -118,12 +159,7 @@ export function OrderPayPanel({ amountLabel, orderId }: { amountLabel: string; o
   if (clientSecret) {
     return (
       <Elements options={{ clientSecret }} stripe={stripePromise}>
-        <OrderPayForm
-          onPaid={() => {
-            setPaid(true)
-            setTimeout(() => router.refresh(), 1500)
-          }}
-        />
+        <OrderPayForm onPaid={() => setPaid(true)} />
       </Elements>
     )
   }

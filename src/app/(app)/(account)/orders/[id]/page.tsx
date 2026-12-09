@@ -10,6 +10,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeftIcon } from 'lucide-react'
 import { ProductItem } from '@/components/ProductItem'
+import { settleOrderIfPaidOnline } from '@/plugins/ecommerce/orderOnlinePayment'
 import { headers as getHeaders } from 'next/headers.js'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
@@ -156,11 +157,18 @@ export default async function Order({ params, searchParams }: PageProps) {
 
   const orderIsClosed =
     order.status === 'completed' || order.status === 'cancelled' || order.status === 'refunded'
+  // Ask Stripe before showing "Pay now": the customer may have just paid, and
+  // the webhook that records it can arrive after this page loads.
+  const paidOnline = Boolean(
+    isPickupOrder && !orderIsClosed
+      ? await settleOrderIfPaidOnline({ order, payload })
+      : order.stripePaymentIntentID,
+  )
   // Only the logged-in owner of an unsettled pickup order can pay it online.
   const canPayOnline =
     Boolean(user) &&
     isPickupOrder &&
-    !order.stripePaymentIntentID &&
+    !paidOnline &&
     !orderIsClosed &&
     (await isPayNowAllowed(payload))
   const amountLabel = `$${((order.amount ?? 0) / 100).toFixed(2)}`
@@ -249,13 +257,15 @@ export default async function Order({ params, searchParams }: PageProps) {
                   {isVenmoOrder ? 'Venmo order recorded.' : 'Order received.'}
                 </h2>
                 <p className="mt-3 max-w-2xl text-sm leading-6 text-[#5f5632] sm:text-base">
-                  {isPickupOrder
-                    ? 'Nothing has been charged. You pay when you pick up your order — the baker will personally message you through the contact info on your account to arrange the handoff.'
-                    : isVenmoOrder
-                      ? `We saved this order after you reported a Venmo payment to ${
-                          order.manualPaymentHandle || '@bakedwithblessings'
-                        }. The bakery will verify the payment and contact you through your account contact method.`
-                      : 'Payment went through. We saved this order and marked it as processing so the bakery can prepare it.'}
+                  {isPickupOrder && paidOnline
+                    ? 'Payment went through online, so there is nothing to pay at pickup. The baker will personally message you through the contact info on your account to arrange the handoff.'
+                    : isPickupOrder
+                      ? 'Nothing has been charged. You pay when you pick up your order — the baker will personally message you through the contact info on your account to arrange the handoff.'
+                      : isVenmoOrder
+                        ? `We saved this order after you reported a Venmo payment to ${
+                            order.manualPaymentHandle || '@bakedwithblessings'
+                          }. The bakery will verify the payment and contact you through your account contact method.`
+                        : 'Payment went through. We saved this order and marked it as processing so the bakery can prepare it.'}
                 </p>
               </div>
               <span className="w-fit rounded-full bg-[#f7e7b6] px-3 py-1.5 font-mono text-xs font-bold tracking-[0.16em] text-[#4a421d] uppercase">
@@ -357,7 +367,7 @@ export default async function Order({ params, searchParams }: PageProps) {
               <p className="mb-2 font-mono text-xs font-bold tracking-[0.18em] text-[#75853d] uppercase">
                 Payment
               </p>
-              {order.stripePaymentIntentID ? (
+              {paidOnline ? (
                 <p className="text-sm font-semibold leading-6 text-[#1f3d24]">
                   Paid online — thank you!
                 </p>

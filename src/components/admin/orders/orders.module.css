@@ -1,0 +1,118 @@
+.pill {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.35rem 0.55rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.paid {
+  background: color-mix(in srgb, var(--theme-success-200) 70%, transparent);
+  color: var(--theme-success-700);
+}
+
+.unpaid {
+  background: var(--theme-warning-150);
+  color: var(--theme-warning-800);
+}
+
+.attention {
+  background: color-mix(in srgb, var(--theme-error-200) 70%, transparent);
+  color: var(--theme-error-700);
+}
+
+.neutral {
+  background: var(--theme-elevation-150);
+  color: var(--theme-elevation-800);
+}
+
+.overview {
+  display: grid;
+  gap: calc(var(--base) * 0.75);
+  margin-bottom: calc(var(--base) * 1.5);
+  border: 1px solid var(--theme-elevation-150);
+  border-radius: var(--style-radius-m);
+  background: var(--theme-elevation-50);
+  padding: var(--base);
+}
+
+.overviewGrid {
+  display: grid;
+  gap: var(--base);
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+}
+
+.section {
+  display: grid;
+  align-content: start;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.sectionTitle {
+  margin: 0;
+  color: var(--theme-elevation-600);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lead {
+  margin: 0;
+  color: var(--theme-elevation-1000);
+  font-size: 1.05rem;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: 0;
+  color: var(--theme-elevation-800);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  margin: 0;
+  color: var(--theme-elevation-600);
+  line-height: 1.5;
+}
+
+.contactLinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+}
+
+.itemList {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.itemList ul {
+  margin: 0.2rem 0 0;
+  padding-left: 1.1rem;
+  color: var(--theme-elevation-600);
+  list-style: disc;
+}
+
+.nextStep {
+  border-top: 1px solid var(--theme-elevation-150);
+  padding-top: calc(var(--base) * 0.75);
+}
+
+.emailProblem {
+  border-radius: var(--style-radius-m);
+  padding: calc(var(--base) * 0.6) calc(var(--base) * 0.75);
+  background: color-mix(in srgb, var(--theme-error-200) 55%, transparent);
+}
+
+.emailProblem .sectionTitle {
+  color: var(--theme-error-700);
+}
