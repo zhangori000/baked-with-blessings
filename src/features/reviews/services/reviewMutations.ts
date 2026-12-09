@@ -1,6 +1,12 @@
 import type { File, Payload } from 'payload'
 
 import type { CollectionAuthUser } from '@/access/utilities'
+import { REVIEW_PHOTOS_SLUG } from '@/features/reviews/collections/ReviewPhotos'
+import {
+  MAX_REVIEW_PHOTO_BYTES,
+  MAX_REVIEW_PHOTOS,
+  cleanReviewPhoto,
+} from '@/features/reviews/services/reviewPhotoFiles'
 import {
   resolveReviewOrder,
   type ResolvedReviewOrder,
@@ -77,10 +83,7 @@ const formatOwnerOrderDate = (iso: string) => {
   }).format(date)
 }
 
-const MAX_PHOTOS = 4
-const MAX_PHOTO_SIZE = 6 * 1024 * 1024
 const MAX_OTHER_CONTACT_LENGTH = 800
-const ALLOW_PUBLIC_REVIEW_PHOTO_UPLOADS = false
 
 const cleanText = (value: FormDataEntryValue | null, fallback = '', maxLength = 240) => {
   const text = typeof value === 'string' ? value : fallback
@@ -115,14 +118,27 @@ const escapeHTML = (value: unknown) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 
-const toPayloadFile = async (file: globalThis.File): Promise<File> => {
-  const data = Buffer.from(await file.arrayBuffer())
+// The customer's own file name never goes along: it can carry their name or a date.
+const toPhotoFile = (data: Buffer, index: number): File => ({
+  data,
+  mimetype: 'image/jpeg',
+  name: `review-photo-${index + 1}.jpg`,
+  size: data.byteLength,
+})
 
-  return {
-    data,
-    mimetype: file.type || 'application/octet-stream',
-    name: file.name || 'review-photo',
-    size: data.byteLength,
+const deletePhotos = async (payload: Payload, ids: Array<number | string>) => {
+  if (!ids.length) return
+  try {
+    await payload.delete({
+      collection: REVIEW_PHOTOS_SLUG,
+      overrideAccess: true,
+      where: { id: { in: ids } },
+    })
+  } catch (error) {
+    payload.logger.error(
+      { err: error, photoIDs: ids },
+      'Could not remove photos of a failed review',
+    )
   }
 }
 
@@ -172,6 +188,10 @@ const sendOwnerReviewNotification = async ({
   const reviewTone = review.reviewTone === 'suggestion' ? 'Suggestion' : 'Loved it'
   const stars = parseReviewRating(review.rating)
   const starsLine = stars ? `${stars} of 5` : 'none picked'
+  const photoCount = Array.isArray(review.customerPhotos) ? review.customerPhotos.length : 0
+  const photosLine = photoCount
+    ? `${photoCount} waiting for you. They stay off the site until you open the review, look at them, and tick "Show customer photos on the site".`
+    : null
   const subject = `New published ${companyName} review - ${title}`
   // Private email to the owner: the order number is fine here, never on the public page.
   const orderDate = order ? formatOwnerOrderDate(order.createdAt) : ''
@@ -199,6 +219,7 @@ const sendOwnerReviewNotification = async ({
     `Title: ${title}`,
     `Tone: ${reviewTone}`,
     `Stars: ${starsLine}`,
+    photosLine ? `Photos: ${photosLine}` : null,
     `Customer: ${customerName}`,
     orderLine,
     orderAdminLine,
@@ -219,6 +240,7 @@ const sendOwnerReviewNotification = async ({
     <p><strong>Title:</strong> ${escapeHTML(title)}</p>
     <p><strong>Tone:</strong> ${escapeHTML(reviewTone)}</p>
     <p><strong>Stars:</strong> ${escapeHTML(starsLine)}</p>
+    ${photosLine ? `<p><strong>Photos:</strong> ${escapeHTML(photosLine)} <a href="${escapeHTML(adminURL)}">Open the review</a></p>` : ''}
     <p><strong>Customer:</strong> ${escapeHTML(customerName)}</p>
     ${orderLine ? `<p>${escapeHTML(orderLine)}</p>` : ''}
     ${orderAdminLine ? `<p>Order in Payload admin: <a href="${escapeHTML(orderAdminURL)}">${escapeHTML(orderAdminURL)}</a></p>` : ''}
@@ -307,10 +329,13 @@ export const createReviewSubmission = async ({
   const photoFiles = formData
     .getAll('photos')
     .filter((value): value is globalThis.File => value instanceof File && value.size > 0)
-    .slice(0, MAX_PHOTOS)
 
-  if (!ALLOW_PUBLIC_REVIEW_PHOTO_UPLOADS && photoFiles.length > 0) {
-    throw invalid('Photo uploads are not enabled yet. Please submit the review text only.')
+  if (photoFiles.length > MAX_REVIEW_PHOTOS) {
+    throw invalid(`Add up to ${MAX_REVIEW_PHOTOS} photos.`)
+  }
+
+  if (photoFiles.some((photo) => photo.size > MAX_REVIEW_PHOTO_BYTES)) {
+    throw invalid('Each photo must be 4MB or smaller.')
   }
 
   // Order link: only after the server has proved the order belongs to the writer. Any failure
@@ -335,27 +360,36 @@ export const createReviewSubmission = async ({
     }
   }
 
-  const photoIds: Array<number | string> = []
+  // Photos only come with a review of a real order: one review per order keeps uploads to the
+  // people who bought something, and the owner approves every photo before it shows.
+  if (photoFiles.length > 0 && !order) {
+    throw invalid('Photos can be added when you review one of your orders.')
+  }
 
+  // Clean every photo before saving any, so one bad file leaves nothing behind.
+  const cleanedPhotos: Buffer[] = []
   for (const photo of photoFiles) {
-    if (!photo.type.startsWith('image/')) {
-      throw invalid('Photos must be image files.')
+    try {
+      cleanedPhotos.push((await cleanReviewPhoto(Buffer.from(await photo.arrayBuffer()))).data)
+    } catch {
+      throw invalid("One of the photos couldn't be opened. Try a JPG or PNG.")
     }
+  }
 
-    if (photo.size > MAX_PHOTO_SIZE) {
-      throw invalid('Each photo must be 6MB or smaller.')
+  const photoIds: Array<number | string> = []
+  try {
+    for (const [index, data] of cleanedPhotos.entries()) {
+      const photo = await (payload as LoosePayload).create({
+        collection: REVIEW_PHOTOS_SLUG,
+        data: { alt: `Photo from ${customerName}`, approved: false },
+        file: toPhotoFile(data, index),
+        overrideAccess: true,
+      })
+      photoIds.push(photo.id as number | string)
     }
-
-    const media = await (payload as LoosePayload).create({
-      collection: 'media',
-      data: {
-        alt: `Review photo from ${customerName}`,
-      },
-      file: await toPayloadFile(photo),
-      overrideAccess: true,
-    })
-
-    photoIds.push(media.id as number | string)
+  } catch (error) {
+    await deletePhotos(payload, photoIds)
+    throw error
   }
 
   const orderData = order
@@ -390,7 +424,8 @@ export const createReviewSubmission = async ({
         ptcgIdPublic,
         otherContact: otherContact || undefined,
         otherContactPublic,
-        photos: photoIds,
+        customerPhotos: photoIds,
+        customerPhotosApproved: false,
         publicStatus: 'published',
         rating,
         reviewTone,
@@ -402,6 +437,7 @@ export const createReviewSubmission = async ({
       overrideAccess: true,
     })
   } catch (error) {
+    await deletePhotos(payload, photoIds)
     // Two tabs, one order: the unique index wins the race.
     if (order && isOrderUniqueViolation(error)) throw orderAlreadyReviewed()
     throw error

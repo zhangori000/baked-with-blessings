@@ -1,4 +1,8 @@
-import type { CollectionConfig } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionAfterDeleteHook,
+  CollectionConfig,
+} from 'payload'
 import {
   FixedToolbarFeature,
   InlineToolbarFeature,
@@ -9,6 +13,7 @@ import { adminOnly } from '@/access/adminOnly'
 import { adminOnlyFieldAccess } from '@/access/adminOnlyFieldAccess'
 import { REVIEW_TENANT_ID, reviewResponseStatuses, reviewStatuses } from '../types'
 import { adminOrPublishedReview } from './access'
+import { REVIEW_PHOTOS_SLUG } from './ReviewPhotos'
 
 // Anyone can read a published review through the REST and GraphQL APIs, so every field that is
 // not meant for the public is closed to everyone but admins here. The storefront reads reviews
@@ -23,6 +28,54 @@ const lockedFieldAccess = {
   update: adminOnlyFieldAccess,
 }
 
+const photoIds = (value: unknown): Array<number | string> =>
+  Array.isArray(value)
+    ? value
+        .map((entry) =>
+          entry && typeof entry === 'object' && 'id' in entry
+            ? (entry as { id: number | string }).id
+            : entry,
+        )
+        .filter((id): id is number | string => typeof id === 'number' || typeof id === 'string')
+    : []
+
+const setPhotosApproved = async (
+  req: Parameters<CollectionAfterChangeHook>[0]['req'],
+  ids: Array<number | string>,
+  approved: boolean,
+) => {
+  if (!ids.length) return
+  await req.payload.update({
+    collection: REVIEW_PHOTOS_SLUG,
+    data: { approved },
+    overrideAccess: true,
+    req,
+    where: { id: { in: ids } },
+  })
+}
+
+// The review's "Show customer photos on the site" box is what the owner touches; each photo's own
+// `approved` flag follows it, because that flag is what guards the photo's file and API record.
+// A photo taken off the review is hidden again rather than deleted.
+const syncCustomerPhotoApproval: CollectionAfterChangeHook = async ({ doc, previousDoc, req }) => {
+  const ids = photoIds(doc.customerPhotos)
+  const approved = doc.customerPhotosApproved === true
+  const previousIds = photoIds(previousDoc?.customerPhotos)
+  const removed = previousIds.filter((id) => !ids.includes(id))
+  const wasApproved = previousDoc?.customerPhotosApproved === true
+  const added = ids.some((id) => !previousIds.includes(id))
+
+  if (approved !== wasApproved || (approved && added)) await setPhotosApproved(req, ids, approved)
+  await setPhotosApproved(req, removed, false)
+
+  return doc
+}
+
+const hideDeletedReviewPhotos: CollectionAfterDeleteHook = async ({ doc, req }) => {
+  await setPhotosApproved(req, photoIds(doc.customerPhotos), false)
+  return doc
+}
+
 export const Reviews: CollectionConfig = {
   slug: 'reviews',
   access: {
@@ -35,6 +88,10 @@ export const Reviews: CollectionConfig = {
     defaultColumns: ['title', 'rating', 'order', 'publicStatus', 'responseStatus', 'createdAt'],
     group: 'Review System',
     useAsTitle: 'title',
+  },
+  hooks: {
+    afterChange: [syncCustomerPhotoApproval],
+    afterDelete: [hideDeletedReviewPhotos],
   },
   fields: [
     {
@@ -281,6 +338,31 @@ export const Reviews: CollectionConfig = {
       type: 'relationship',
       hasMany: true,
       relationTo: 'media',
+    },
+    {
+      name: 'customerPhotos',
+      type: 'upload',
+      access: privateFieldAccess,
+      admin: {
+        condition: (data) => Array.isArray(data?.customerPhotos) && data.customerPhotos.length > 0,
+        description:
+          'Photos the customer sent with this review. They stay off the site until you tick the box below. To drop one, remove it here and save.',
+      },
+      hasMany: true,
+      label: 'Customer photos',
+      maxRows: 4,
+      relationTo: REVIEW_PHOTOS_SLUG,
+    },
+    {
+      name: 'customerPhotosApproved',
+      type: 'checkbox',
+      access: privateFieldAccess,
+      admin: {
+        condition: (data) => Array.isArray(data?.customerPhotos) && data.customerPhotos.length > 0,
+        description: "Tick once you've looked at the customer photos above.",
+      },
+      defaultValue: false,
+      label: 'Show customer photos on the site',
     },
     {
       name: 'publicStatus',

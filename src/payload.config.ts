@@ -48,7 +48,7 @@ import {
   DiscussionEdges,
   DiscussionNodes,
 } from '@/features/discussion-graph/collections'
-import { Reviews } from '@/features/reviews/collections/index'
+import { ReviewPhotos, Reviews } from '@/features/reviews/collections/index'
 import { BlogPageContent } from '@/globals/BlogPageContent'
 import { Brand } from '@/globals/Brand'
 import { CommunityPageContent } from '@/globals/CommunityPageContent'
@@ -134,6 +134,7 @@ export default buildConfig({
     DiscussionEdges,
     AwarenessMarks,
     Reviews,
+    ReviewPhotos,
     BlessingsNetworkOwners,
     BlessingsNetworkQuestions,
     BlessingsNetworkAnswers,
@@ -221,6 +222,9 @@ export default buildConfig({
             addRandomSuffix: true,
             collections: {
               media: true,
+              // Served through Payload's file route (not the raw Blob URL), so the photo's
+              // read rule applies to the file too.
+              'review-photos': true,
             },
             token: process.env.BLOB_READ_WRITE_TOKEN,
           }),

@@ -2,6 +2,9 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 
 export const REVIEW_TENANT_ID = 'baked-with-blessings'
 
+/** How many photos a customer can attach to one review. */
+export const MAX_REVIEW_PHOTOS = 4
+
 export const reviewStatuses = ['under_review', 'published', 'declined'] as const
 export const reviewResponseStatuses = [
   'listening',
@@ -57,6 +60,8 @@ export type PublicReview = {
   order: PublicReviewOrder | null
   /** Plain text of the bakery reply, whitespace collapsed; null when there is no reply. */
   replyPreview: string | null
+  /** Menu cookies this review ordered or names, A to Z. Filled by getReviewsPageData. */
+  cookies: string[]
 }
 
 export type ReviewsPageData = {

@@ -41,6 +41,7 @@ import * as migration_20260925_060000_add_bakery_update_templates from './202609
 import * as migration_20260926_055420_flavor_nudges from './20260926_055420_flavor_nudges';
 import * as migration_20261209_120000_add_review_order_link from './20261209_120000_add_review_order_link';
 import * as migration_20261209_130000_add_review_rating from './20261209_130000_add_review_rating';
+import * as migration_20261209_140000_add_review_photos from './20261209_140000_add_review_photos';
 
 export const migrations = [
   {
@@ -257,5 +258,10 @@ export const migrations = [
     up: migration_20261209_130000_add_review_rating.up,
     down: migration_20261209_130000_add_review_rating.down,
     name: '20261209_130000_add_review_rating',
+  },
+  {
+    up: migration_20261209_140000_add_review_photos.up,
+    down: migration_20261209_140000_add_review_photos.down,
+    name: '20261209_140000_add_review_photos',
   },
 ];

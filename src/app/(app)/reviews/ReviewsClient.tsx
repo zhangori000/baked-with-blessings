@@ -2,6 +2,7 @@
 
 import { usePersistentMenuSceneTone } from '@/components/scenery/usePersistentMenuSceneTone'
 import { BakeryAction, BakeryPageShell, useBakeryAnnouncer } from '@/design-system/bakery'
+import { summarizeCookies } from '@/features/reviews/cookieMentions'
 import { reviewAnchorId } from '@/features/reviews/links'
 import {
   MIN_RATINGS_FOR_SUMMARY,
@@ -15,12 +16,13 @@ import type {
   ReviewWriteContext,
   ReviewsPageData,
 } from '@/features/reviews/types'
-import { PenLine, Star } from 'lucide-react'
+import { ChevronDown, PenLine, Star } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import {
   startTransition,
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -46,6 +48,12 @@ type Props = {
 type ReviewFilter = 'all' | ReviewTone
 /** null = any stars (rated or not); 1..5 = only reviews with exactly that many. */
 type StarFilter = number | null
+type ReviewSort = 'newest' | 'highest'
+/** Everything that narrows the list. All of it has to match. */
+type ReviewView = { cookie: string | null; filter: ReviewFilter; stars: StarFilter }
+
+const ALL_REVIEWS: ReviewView = { cookie: null, filter: 'all', stars: null }
+const SORT_LABELS: Record<ReviewSort, string> = { highest: 'Highest rated', newest: 'Newest' }
 
 const STAR_STEPS_DOWN = Array.from(
   { length: REVIEW_RATING_MAX },
@@ -56,6 +64,8 @@ const PAGE_SIZE = 20
 const STATUS_VISIBLE_MS = 6000
 const HIGHLIGHT_MS = 2000
 const SUCCESS_MESSAGE = 'Thank you! Your review is up.'
+const PHOTOS_WAITING_MESSAGE =
+  "Thank you! Your review is up. Your photos show once we've had a look."
 const OFFER_TEXT = 'Leave a review and get 20% off a future order.'
 const WRITE_PARAMS = ['write', 'orderId', 'orderToken'] as const
 const REVIEW_HASH_PREFIX = '#review-'
@@ -77,8 +87,28 @@ const prefersReducedMotion = () =>
 
 const starWord = (stars: number) => (stars === 1 ? '1-star' : `${stars}-star`)
 
-const matchesFilter = (review: PublicReview, filter: ReviewFilter, stars: StarFilter = null) =>
-  (filter === 'all' || review.reviewTone === filter) && (stars === null || review.rating === stars)
+const matchesView = (review: PublicReview, { cookie, filter, stars }: ReviewView) =>
+  (filter === 'all' || review.reviewTone === filter) &&
+  (stars === null || review.rating === stars) &&
+  (cookie === null || review.cookies.includes(cookie))
+
+/** The list arrives newest first; sort() keeps that order among reviews with the same stars. */
+const sortReviews = (list: PublicReview[], sort: ReviewSort) =>
+  sort === 'highest'
+    ? [...list].sort((left, right) => (right.rating ?? 0) - (left.rating ?? 0))
+    : list
+
+const viewAnnouncement = (view: ReviewView, count: number) => {
+  if (view.cookie === null && view.stars === null) return filterAnnouncement(view.filter, count)
+  const kind =
+    view.filter === 'suggestion'
+      ? count === 1
+        ? 'suggestion'
+        : 'suggestions'
+      : `${view.filter === 'loved_it' ? 'Loved it ' : ''}${count === 1 ? 'review' : 'reviews'}`
+  const stars = view.stars === null ? '' : `${starWord(view.stars)} `
+  return `Showing ${count} ${stars}${kind}${view.cookie ? ` about ${view.cookie}` : ''}`
+}
 
 export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeContext }: Props) {
   const router = useRouter()
@@ -89,6 +119,13 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
   const [isWriteOpen, setIsWriteOpen] = useState(writeContext.openOnLoad)
   const [filter, setFilter] = useState<ReviewFilter>('all')
   const [starFilter, setStarFilter] = useState<StarFilter>(null)
+  const [cookieFilter, setCookieFilter] = useState<string | null>(null)
+  const [sort, setSort] = useState<ReviewSort>('newest')
+  const view = useMemo<ReviewView>(
+    () => ({ cookie: cookieFilter, filter, stars: starFilter }),
+    [cookieFilter, filter, starFilter],
+  )
+  const cookieLabelId = useId()
   const [renderedCount, setRenderedCount] = useState(PAGE_SIZE)
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set())
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
@@ -121,9 +158,16 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
   const showRatingSummary =
     ratingSummary.average !== null && ratingSummary.count >= MIN_RATINGS_FOR_SUMMARY
 
+  const cookieSummaries = useMemo(() => summarizeCookies(reviews), [reviews])
+  const showSort = ratingSummary.count > 1
+
   const filteredReviews = useMemo(
-    () => reviews.filter((review) => matchesFilter(review, filter, starFilter)),
-    [reviews, filter, starFilter],
+    () =>
+      sortReviews(
+        reviews.filter((review) => matchesView(review, view)),
+        sort,
+      ),
+    [reviews, sort, view],
   )
   const visibleReviews = filteredReviews.slice(0, renderedCount)
   const hasMore = filteredReviews.length > visibleReviews.length
@@ -162,18 +206,18 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
       if (index === -1) return false
       const review = reviews[index]
 
-      let nextFilter = filter
-      let nextStars = starFilter
-      if (!matchesFilter(review, filter, starFilter)) {
-        nextFilter = 'all'
-        nextStars = null
+      let nextView = view
+      if (!matchesView(review, view)) {
+        nextView = ALL_REVIEWS
         setFilter('all')
         setStarFilter(null)
+        setCookieFilter(null)
       }
-      const position = reviews
-        .filter((candidate) => matchesFilter(candidate, nextFilter, nextStars))
-        .findIndex((candidate) => candidate.id === reviewId)
-      if (position >= renderedCount || nextFilter !== filter || nextStars !== starFilter) {
+      const position = sortReviews(
+        reviews.filter((candidate) => matchesView(candidate, nextView)),
+        sort,
+      ).findIndex((candidate) => candidate.id === reviewId)
+      if (position >= renderedCount || nextView !== view) {
         setRenderedCount(Math.max(PAGE_SIZE, Math.ceil((position + 1) / PAGE_SIZE) * PAGE_SIZE))
       }
       if (expand) {
@@ -189,7 +233,7 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
       setScrollRequest((current) => current + 1)
       return true
     },
-    [filter, renderedCount, reviews, starFilter],
+    [renderedCount, reviews, sort, view],
   )
 
   const revealReviewRef = useRef(revealReview)
@@ -253,36 +297,41 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
     preloadSceneryAssets(nextSceneryTone)
   }
 
+  const showView = (nextView: ReviewView) => {
+    setRenderedCount(PAGE_SIZE)
+    const nextCount = reviews.filter((review) => matchesView(review, nextView)).length
+    announce(viewAnnouncement(nextView, nextCount))
+  }
+
   const handleSelectFilter = (nextFilter: ReviewFilter) => {
     if (nextFilter === filter) return
     setFilter(nextFilter)
-    setRenderedCount(PAGE_SIZE)
-    const nextCount =
-      nextFilter === 'all'
-        ? counts.all
-        : nextFilter === 'loved_it'
-          ? counts.lovedIt
-          : counts.suggestion
-    announce(filterAnnouncement(nextFilter, nextCount))
+    showView({ ...view, filter: nextFilter })
   }
 
   const handleSelectStars = (stars: number) => {
     const nextStars = starFilter === stars ? null : stars
     setStarFilter(nextStars)
+    showView({ ...view, stars: nextStars })
+  }
+
+  const handleSelectCookie = (cookie: string) => {
+    const nextCookie = cookieFilter === cookie ? null : cookie
+    setCookieFilter(nextCookie)
+    showView({ ...view, cookie: nextCookie })
+  }
+
+  const handleSelectSort = (nextSort: ReviewSort) => {
+    setSort(nextSort)
     setRenderedCount(PAGE_SIZE)
-    const nextCount = reviews.filter((review) => matchesFilter(review, filter, nextStars)).length
-    announce(
-      nextStars === null
-        ? filterAnnouncement(filter, nextCount)
-        : `Showing ${nextCount} ${starWord(nextStars)} ${nextCount === 1 ? 'review' : 'reviews'}`,
-    )
+    announce(nextSort === 'highest' ? 'Highest rated first' : 'Newest first')
   }
 
   const clearFilters = () => {
     setFilter('all')
     setStarFilter(null)
-    setRenderedCount(PAGE_SIZE)
-    announce(filterAnnouncement('all', counts.all))
+    setCookieFilter(null)
+    showView(ALL_REVIEWS)
   }
 
   const handleToggleRow = useCallback((reviewId: string) => {
@@ -295,11 +344,12 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
   }, [])
 
   const handlePosted = useCallback(
-    ({ reviewId }: { reviewId: string }) => {
+    ({ photoCount, reviewId }: { photoCount: number; reviewId: string }) => {
       setFilter('all')
       setStarFilter(null)
+      setCookieFilter(null)
       setRenderedCount(PAGE_SIZE)
-      setStatusMessage(SUCCESS_MESSAGE)
+      setStatusMessage(photoCount ? PHOTOS_WAITING_MESSAGE : SUCCESS_MESSAGE)
       postedIdRef.current = reviewId
       startRefresh(() => {
         router.refresh()
@@ -420,6 +470,54 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
                 </BakeryAction>
               </div>
               <p className="reviewsOffer">{OFFER_TEXT}</p>
+              {cookieSummaries.length > 0 || showSort ? (
+                <div className="reviewsRefine">
+                  <div className="reviewsRefineHead">
+                    {cookieSummaries.length > 0 ? (
+                      <p className="reviewsRefineLabel" id={cookieLabelId}>
+                        Most loved cookies
+                      </p>
+                    ) : null}
+                    {showSort ? (
+                      <label className="reviewsSort">
+                        <span aria-hidden="true">Sort: {SORT_LABELS[sort]}</span>
+                        <ChevronDown aria-hidden="true" />
+                        <select
+                          aria-label="Sort reviews"
+                          onChange={(event) => handleSelectSort(event.target.value as ReviewSort)}
+                          value={sort}
+                        >
+                          {(Object.keys(SORT_LABELS) as ReviewSort[]).map((option) => (
+                            <option key={option} value={option}>
+                              {SORT_LABELS[option]}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : null}
+                  </div>
+                  {cookieSummaries.length > 0 ? (
+                    <div aria-labelledby={cookieLabelId} className="reviewsChips" role="group">
+                      {cookieSummaries.map((cookie) => (
+                        <button
+                          aria-pressed={cookieFilter === cookie.name}
+                          className="reviewsChip"
+                          key={cookie.name}
+                          onClick={() => handleSelectCookie(cookie.name)}
+                          type="button"
+                        >
+                          {cookie.name} <span className="reviewsChipCount">{cookie.count}</span>
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                  {cookieFilter ? (
+                    <p className="reviewsRefineHint">
+                      Reviews that ordered {cookieFilter} or mention it.
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           )}
 
