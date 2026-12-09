@@ -1,15 +1,13 @@
 import { cookieCatalog } from '@/endpoints/seed/cookie-catalog'
 
-import { formatHolidayPickup, holidaySpecial } from './holidaySpecial'
+import { formatHolidayPickup, HOLIDAY_ANNOUNCEMENT_TITLE, holidaySpecial } from './holidaySpecial'
+
+export { HOLIDAY_ANNOUNCEMENT_TITLE }
 
 /**
  * The holiday note for the Announcements inbox ("From the baker"), built from
  * the same dates, flavors and prices the rest of the site shows.
- *
- * `scripts/sync-holiday-announcement.ts` finds the note by this title, so keep
- * the title as it is once the note has been posted.
  */
-export const HOLIDAY_ANNOUNCEMENT_TITLE = 'Holiday specials, until December 20'
 
 /** The day the note was written. It sorts the note to the top of Updates. */
 const HOLIDAY_ANNOUNCEMENT_POSTED_ON = '2026-12-09T12:00:00.000Z'
