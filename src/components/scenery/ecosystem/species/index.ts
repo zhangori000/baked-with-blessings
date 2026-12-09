@@ -7,6 +7,7 @@ import type { EcoSeed, EcoSpeciesMap } from '../types'
 import { antarcticSeeds, antarcticSpecies } from './antarctic'
 import { arcticSeeds, arcticSpecies } from './arctic'
 import { blossomSpecies } from './blossom'
+import { cozyChristmasSeeds, cozyChristmasSpecies } from './cozy-christmas'
 import { dawnSpecies } from './dawn'
 import { meadowSpecies } from './meadow'
 import { nightSpecies } from './night'
@@ -85,11 +86,14 @@ const buildBySceneTone: Partial<Record<SceneTone, () => EcoSpeciesMap>> = {
     fire: fireSpecies,
     ...snowyParkSpecies,
   }),
+  // Cozy Christmas is a room. It brings no cloud at all, so it cannot snow indoors.
+  'cozy-christmas': () => ({ ...cozyChristmasSpecies }),
 }
 
 const seedsBySceneTone: Partial<Record<SceneTone, readonly EcoSeed[]>> = {
   antarctic: antarcticSeeds,
   arctic: arcticSeeds,
+  'cozy-christmas': cozyChristmasSeeds,
   'santa-village': santaVillageSeeds,
   'snowy-park': snowyParkSeeds,
   'timber-forest': timberForestSeeds,

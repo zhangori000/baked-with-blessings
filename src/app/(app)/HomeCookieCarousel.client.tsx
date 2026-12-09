@@ -1916,7 +1916,8 @@ export function HomeCookieCarousel({
            painted ground is. */
         .homeCookieScene-santa-village .homeCookieSceneSky img,
         .homeCookieScene-timber-forest .homeCookieSceneSky img,
-        .homeCookieScene-snowy-park .homeCookieSceneSky img {
+        .homeCookieScene-snowy-park .homeCookieSceneSky img,
+        .homeCookieScene-cozy-christmas .homeCookieSceneSky img {
           object-position: center bottom;
         }
 

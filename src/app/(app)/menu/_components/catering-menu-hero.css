@@ -460,15 +460,30 @@
     0 5px 18px rgba(11, 15, 24, 0.22);
 }
 
-:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+:is(
+    .cateringScene-moonlit,
+    .cateringScene-santa-village,
+    .cateringScene-snowy-park,
+    .cateringScene-cozy-christmas
+  )
   .cateringMenuHeroDisplay {
   color: var(--scene-hero-title, #eef6ff);
   text-shadow: 0 12px 22px rgba(5, 10, 28, 0.24);
 }
 
-:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+:is(
+    .cateringScene-moonlit,
+    .cateringScene-santa-village,
+    .cateringScene-snowy-park,
+    .cateringScene-cozy-christmas
+  )
   .cateringHeroSummary,
-:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)
+:is(
+    .cateringScene-moonlit,
+    .cateringScene-santa-village,
+    .cateringScene-snowy-park,
+    .cateringScene-cozy-christmas
+  )
   .cateringHeroEyebrow {
   color: #eef6ff;
   text-shadow: 0 12px 22px rgba(5, 10, 28, 0.24);
@@ -484,6 +499,17 @@
     0 0 14px rgba(9, 13, 40, 0.62);
 }
 
+/* Cozy Christmas has its lit window and the city lights behind the copy, so the light text
+   gets a close, dark shadow in the colour of the room's own wall. */
+.cateringScene-cozy-christmas .cateringMenuHeroDisplay,
+.cateringScene-cozy-christmas .cateringHeroSummary,
+.cateringScene-cozy-christmas .cateringHeroEyebrow {
+  text-shadow:
+    0 1px 2px rgba(34, 14, 26, 0.92),
+    0 0 12px rgba(34, 14, 26, 0.8),
+    0 0 26px rgba(34, 14, 26, 0.58);
+}
+
 /* Winter sceneries: one painted backdrop per scene. On a short screen (a phone with its
    browser bars showing) the land scenes keep their ground in view and give up sky; Antarctica
    keeps its waterline and its sea floor, so it gives up a little of each end. These must match
@@ -491,7 +517,8 @@
    ground is. */
 .cateringScene-santa-village .cateringHeroSky img,
 .cateringScene-timber-forest .cateringHeroSky img,
-.cateringScene-snowy-park .cateringHeroSky img {
+.cateringScene-snowy-park .cateringHeroSky img,
+.cateringScene-cozy-christmas .cateringHeroSky img {
   object-position: center bottom;
 }
 
@@ -522,6 +549,13 @@
    creature there needs to receive a click; give this another look if that changes. */
 .cateringScene-antarctic .cateringHeroSpawnLayer--ground.ecoLayer--front,
 .cateringScene-arctic .cateringHeroSpawnLayer--ground.ecoLayer--front {
+  z-index: 2;
+}
+
+/* Cozy Christmas has a tall tree in the corner the copy sits in, and cats that go up it, so
+   its cast passes behind the copy and its buttons too, at every width. Nothing in the room
+   can be taken control of either. */
+.cateringScene-cozy-christmas .cateringHeroSpawnLayer--ground.ecoLayer--front {
   z-index: 2;
 }
 

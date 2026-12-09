@@ -2,6 +2,7 @@ import type { CSSProperties } from 'react'
 
 import { antarcticTray } from './ecosystem/species/antarctic.tray'
 import { arcticTray } from './ecosystem/species/arctic.tray'
+import { cozyChristmasTray } from './ecosystem/species/cozy-christmas.tray'
 import { giantGingerbreadMilestone, santaVillageTray } from './ecosystem/species/santa-village.tray'
 import { snowyParkTray } from './ecosystem/species/snowy-park.tray'
 import { timberForestTray } from './ecosystem/species/timber-forest.tray'
@@ -58,6 +59,7 @@ const milestones = (...items: (SpawnMilestone | undefined)[]) =>
 export const spawnMilestonesByScene: Partial<Record<SceneTone, readonly SpawnMilestone[]>> = {
   antarctic: milestones(antarcticTray.milestone),
   arctic: milestones(arcticTray.milestone),
+  'cozy-christmas': milestones(cozyChristmasTray.milestone),
   moonlit: [{ at: asteroidStarCount, noun: 'stars', tally: 'shooting-star' }],
   prehistoric: [{ at: asteroidStarCount, noun: 'stars', tally: 'shooting-star' }],
   'santa-village': milestones(santaVillageTray.milestone, giantGingerbreadMilestone),
@@ -131,6 +133,7 @@ const accentLabelByScene: Record<SceneTone, string> = {
   antarctic: 'Ice floe',
   arctic: 'Breathing hole',
   'snowy-park': 'Snowman',
+  'cozy-christmas': 'Present',
 }
 
 const accentIconByScene: Partial<Record<SceneTone, string>> = {
@@ -164,12 +167,11 @@ const creatureCloud = creature('cloud', 'Cloud')
 // Winter tiles. Art lives at /spawnables/<prefix>-<id>.svg, so one scene's art never
 // overwrites another's when two sceneries share a species id (both have a `snowman`).
 const snowCloud = creature('cloud', 'Snow cloud', spawnableAsset('snow-cloud'))
-const winterTiles = (tray: WinterTray) => [
-  snowCloud,
-  ...tray.tiles.map((tile) =>
+const trayTiles = (tray: WinterTray) =>
+  tray.tiles.map((tile) =>
     creature(tile.id, tile.label, spawnableAsset(`${tray.prefix}-${tile.icon ?? tile.id}`)),
-  ),
-]
+  )
+const winterTiles = (tray: WinterTray) => [snowCloud, ...trayTiles(tray)]
 
 const creatureFlower = (sceneTone: SceneTone) =>
   creature(
@@ -304,6 +306,8 @@ export const sceneSpawnablesByScene: Record<SceneTone, readonly SceneSpawnable[]
   antarctic: winterTiles(antarcticTray),
   arctic: winterTiles(arcticTray),
   'snowy-park': winterTiles(snowyParkTray),
+  // Indoors, so no Snow cloud in front: only the scenery's own tiles.
+  'cozy-christmas': trayTiles(cozyChristmasTray),
 }
 
 let sceneSpriteSequence = 0
