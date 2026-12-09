@@ -1,6 +1,6 @@
 import config from '@/payload.config'
 import { getOwnerContactNotificationRecipients } from '@/utilities/email/contactChannels'
-import { decorateEmailEnvelope } from '@/utilities/email/decorateEmailEnvelope'
+import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 import { getPayload } from 'payload'
 
@@ -118,15 +118,13 @@ export const POST = async (request: Request) => {
       <p>${escapeHTML(message).replace(/\n/g, '<br />')}</p>
     `
 
-    await payload.sendEmail(
-      decorateEmailEnvelope({
-        html,
-        replyTo: email || undefined,
-        subject: emailSubject,
-        text,
-        to: ownerEmail,
-      }),
-    )
+    await sendBakeryEmail(payload, {
+      html,
+      replyTo: email || undefined,
+      subject: emailSubject,
+      text,
+      to: ownerEmail,
+    })
 
     return Response.json({ success: true })
   } catch (error) {

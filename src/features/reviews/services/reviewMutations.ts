@@ -2,7 +2,7 @@ import type { File, Payload } from 'payload'
 
 import { REVIEW_TENANT_ID } from '@/features/reviews/types'
 import { getOwnerReviewNotificationRecipients } from '@/utilities/email/contactChannels'
-import { decorateEmailEnvelope } from '@/utilities/email/decorateEmailEnvelope'
+import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 
 type LoosePayload = Payload & {
@@ -151,15 +151,13 @@ const sendOwnerReviewNotification = async ({
     <p><a href="${escapeHTML(adminURL)}">Open this review in Payload admin</a></p>
   `
 
-  await payload.sendEmail(
-    decorateEmailEnvelope({
-      html,
-      replyTo: customerEmail || undefined,
-      subject,
-      text,
-      to,
-    }),
-  )
+  await sendBakeryEmail(payload, {
+    html,
+    replyTo: customerEmail || undefined,
+    subject,
+    text,
+    to,
+  })
 }
 
 export const createReviewSubmission = async ({

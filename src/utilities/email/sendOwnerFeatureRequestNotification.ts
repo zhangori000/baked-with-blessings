@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Customer, FeatureRequest } from '@/payload-types'
 import { getOwnerFeatureRequestNotificationRecipients } from '@/utilities/email/contactChannels'
-import { decorateEmailEnvelope } from '@/utilities/email/decorateEmailEnvelope'
+import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 
 const escapeHTML = (value: unknown) =>
@@ -87,14 +87,7 @@ export const sendOwnerFeatureRequestNotification = async ({
     <p><a href="${escapeHTML(adminURL)}">Open this request in Payload admin</a></p>
   `
 
-  await payload.sendEmail(
-    decorateEmailEnvelope({
-      html,
-      subject,
-      text,
-      to,
-    }),
-  )
+  await sendBakeryEmail(payload, { html, subject, text, to })
 
   return true
 }

@@ -2,8 +2,8 @@ import type { CollectionAfterChangeHook, Payload } from 'payload'
 
 import type { Order, Product, Variant } from '@/payload-types'
 import { getOwnerNotificationRecipients } from '@/utilities/email/contactChannels'
-import { decorateEmailEnvelope } from '@/utilities/email/decorateEmailEnvelope'
 import { getVariantDisplayLabel } from '@/utilities/email/orderItemLabels'
+import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 import { classifyOrderPayment } from '@/utilities/orderPayment'
 
@@ -338,14 +338,7 @@ export const sendOwnerOrderNotification = async ({
   const adminURL = `${serverURL}/admin/collections/orders/${order.id}`
   const { html, subject, text } = buildOwnerOrderEmail({ adminURL, companyName, order })
 
-  await payload.sendEmail(
-    decorateEmailEnvelope({
-      html,
-      subject,
-      text,
-      to,
-    }),
-  )
+  await sendBakeryEmail(payload, { html, subject, text, to })
 
   return true
 }
@@ -408,12 +401,10 @@ export const sendOwnerOrderPaidOnlineNotification = async ({
     process.env.COMPANY_NAME?.trim() || process.env.SITE_NAME?.trim() || 'Baked with Blessings'
   const adminURL = `${getServerSideURL()}/admin/collections/orders/${order.id}`
 
-  await payload.sendEmail(
-    decorateEmailEnvelope({
-      ...buildOwnerOrderPaidOnlineEmail({ adminURL, companyName, order }),
-      to,
-    }),
-  )
+  await sendBakeryEmail(payload, {
+    ...buildOwnerOrderPaidOnlineEmail({ adminURL, companyName, order }),
+    to,
+  })
 
   return true
 }

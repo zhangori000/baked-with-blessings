@@ -2,8 +2,8 @@ import type { CollectionAfterChangeHook, Payload } from 'payload'
 
 import type { Order, Product, Variant } from '@/payload-types'
 import { BAKERY_INBOX, getCustomerContactEmails } from '@/utilities/email/contactChannels'
-import { decorateEmailEnvelope } from '@/utilities/email/decorateEmailEnvelope'
 import { getVariantDisplayLabel } from '@/utilities/email/orderItemLabels'
+import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 import { classifyOrderPayment } from '@/utilities/orderPayment'
 
@@ -182,16 +182,14 @@ export const sendCustomerOrderConfirmation = async ({
     orderURL,
   })
 
-  await payload.sendEmail(
-    decorateEmailEnvelope({
-      bcc: BAKERY_INBOX,
-      html,
-      replyTo: contactEmails,
-      subject,
-      text,
-      to,
-    }),
-  )
+  await sendBakeryEmail(payload, {
+    bcc: BAKERY_INBOX,
+    html,
+    replyTo: contactEmails,
+    subject,
+    text,
+    to,
+  })
 
   return true
 }
