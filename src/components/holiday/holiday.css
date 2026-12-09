@@ -1,0 +1,94 @@
+/*
+ * Holiday specials, December 2026. Everything the holiday run adds to the
+ * storefront's look lives in this file: one sprig mark, one line of type.
+ * Colors come from the scenery tokens (--scene-*), so there is no holiday
+ * palette to keep in step with the themes. To remove the treatment, see
+ * src/features/holiday/holidaySpecial.ts.
+ */
+
+.holidayMark {
+  flex: none;
+  width: 0.95em;
+  height: 0.95em;
+}
+
+/*
+ * Home and /rotations: a slim label over the scenery, above the cookie.
+ * It is a sibling of the carousel (not inside it), so its place is set here
+ * by screen width, measured against the header and the two scenery buttons:
+ *   phones    the gap between the header and the buttons
+ *   tablets   under the buttons (the header leaves no gap there)
+ *   desktop   centered under the nav (the buttons are at the top right)
+ */
+.holidayShowcaseFrame {
+  position: relative;
+}
+
+.holidayRunLine {
+  position: absolute;
+  top: 3.35rem;
+  left: 50%;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  max-width: calc(100vw - 1.5rem);
+  margin: 0;
+  transform: translateX(-50%);
+  border: 1px solid var(--scene-panel-border, rgb(23 21 16 / 14%));
+  border-radius: var(--bakery-radius-pill, 999px);
+  background: var(--scene-panel-fill, rgb(255 248 242 / 94%));
+  padding: 0.26rem 0.72rem;
+  color: var(--scene-text, currentColor);
+  font-family: var(--font-rounded-body);
+  font-size: 0.78rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.holidayRunLineLabel {
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.holidayRunLineDeadline {
+  font-weight: 500;
+  color: var(--scene-muted-text, currentColor);
+}
+
+.holidayRunLinePickup {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .holidayRunLinePickup {
+    display: inline;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1040px) {
+  .holidayRunLine {
+    top: 8.7rem;
+  }
+}
+
+@media (min-width: 1041px) {
+  .holidayRunLine {
+    top: 5.7rem;
+  }
+}
+
+/* Step aside while the scenery or spawn menu is open, so it never covers one. */
+.holidayShowcaseFrame:has(.homeCookieSceneButton[aria-expanded='true']) .holidayRunLine {
+  visibility: hidden;
+}
+
+/* The header's desktop nav: the small date next to "Holiday Specials". */
+.holidayNavNote {
+  font-size: max(0.8em, 0.66rem);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  opacity: 0.76;
+  white-space: nowrap;
+}

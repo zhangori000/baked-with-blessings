@@ -6,6 +6,7 @@ import Link from 'next/link'
 import React, { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { HolidayMark } from '@/components/holiday/HolidayMark'
 import { Price } from '@/components/Price'
 import {
   Accordion,
@@ -14,6 +15,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { BakeryCard, BakeryPressable, SceneButton } from '@/design-system/bakery'
+import { getHolidayNoticeForLineup, holidaySpecial } from '@/features/holiday/holidaySpecial'
 import { cn } from '@/utilities/cn'
 import { oldFlavorsHref } from '@/utilities/routes'
 
@@ -216,14 +218,10 @@ function RegularOrderRow({
         indicator={<RegularOrderExpandCue multiSize={sizes.length > 1} />}
       >
         <div className="regularOrderCollapsed grid w-full gap-4">
+          {/* Every flavor is labeled with its name and nothing else. The group
+              heading above already says what the lineup is. */}
           <div className="regularOrderTitleRow">
             <h3 className="cateringMenuRoundHeading regularOrderTitle">{item.title}</h3>
-            <span className="regularFlavorBadge regularFlavorBadgeSeasonal">{item.badgeLabel}</span>
-            {item.categoryLabel ? (
-              <span className="regularFlavorBadge regularFlavorBadgeCategory">
-                {item.categoryLabel}
-              </span>
-            ) : null}
           </div>
 
           {/* Collapsed preview: full-bleed strip on mobile; desktop fills free
@@ -503,10 +501,15 @@ export function RegularOrdersPanel({
   sceneryTone,
   seasonalLabel,
 }: RegularOrdersPanelProps) {
+  // Null unless the holiday run is on AND these are the four holiday flavors.
+  // After the run's end date the regular heading comes back with no edit here.
+  const holidayNotice = getHolidayNoticeForLineup(items.map((item) => item.slug))
   const groups = [
     {
-      description: 'Featured this week, straight from the rotation.',
-      heading: seasonalLabel,
+      description: holidayNotice
+        ? `${holidayNotice.deadline}. One at a time here, or four together in a box under Bundles.`
+        : 'Featured this week, straight from the rotation.',
+      heading: holidayNotice ? holidaySpecial.menuHeading : seasonalLabel,
       items,
       key: 'seasonal',
     },
@@ -532,6 +535,7 @@ export function RegularOrdersPanel({
                   className="cateringMenuRoundHeading regularGroupHeading"
                   id={`regular-group-${group.key}`}
                 >
+                  {holidayNotice ? <HolidayMark className="regularGroupHolidayMark" /> : null}
                   {group.heading}
                   <span className="regularGroupCount"> ({group.items.length})</span>
                 </h2>
@@ -680,6 +684,15 @@ export function RegularOrdersPanel({
           max-width: 34rem;
         }
 
+        /* The holiday sprig before "Holiday specials" (features/holiday). */
+        .regularGroupHolidayMark {
+          display: inline-block;
+          height: 0.72em;
+          margin-right: 0.32em;
+          vertical-align: -0.02em;
+          width: 0.72em;
+        }
+
         .regularGroupCount {
           color: rgba(23, 21, 16, 0.38);
           font-weight: 500;
@@ -704,34 +717,7 @@ export function RegularOrdersPanel({
           margin: 0;
         }
 
-        .regularFlavorBadge {
-          align-items: center;
-          align-self: center;
-          border-radius: 999px;
-          display: inline-flex;
-          flex: 0 0 auto;
-          font-family: var(--font-rounded-display);
-          font-size: 0.78rem;
-          font-weight: 600;
-          letter-spacing: 0.08em;
-          line-height: 1;
-          min-height: 2rem;
-          padding: 0.32rem 0.8rem;
-          text-transform: uppercase;
-          white-space: nowrap;
-        }
-
-        .regularFlavorBadgeSeasonal {
-          background: #ffe9c2;
-          color: #6b4a12;
-        }
-
-        .regularFlavorBadgeCategory {
-          background: #ece3d6;
-          color: #6b5a45;
-        }
-
-        /* Collapsed: title/badges, then image + meta. Buy controls expand. */
+        /* Collapsed: title, then image + meta. Buy controls expand. */
         .regularOrderCollapsed {
           max-width: 100%;
           min-width: 0;
@@ -981,7 +967,8 @@ export function RegularOrdersPanel({
           }
         }
 
-        .regularOrderInfoButton.inline {
+        /* The "Info" button that opens a flavor's ingredients and allergens. */
+        .regularOrderInfoButtonInline {
           background: rgba(255, 250, 236, 0.92);
           border: 1px solid rgba(121, 92, 47, 0.28);
           border-radius: 999px;
@@ -998,8 +985,8 @@ export function RegularOrdersPanel({
             transform 150ms cubic-bezier(0.6, 0, 0.15, 1);
         }
 
-        .regularOrderInfoButton.inline:hover,
-        .regularOrderInfoButton.inline:focus-visible {
+        .regularOrderInfoButtonInline:hover,
+        .regularOrderInfoButtonInline:focus-visible {
           background: #fff4c8;
           border-color: rgba(121, 92, 47, 0.45);
           transform: translateY(-1px);
@@ -1141,12 +1128,6 @@ export function RegularOrdersPanel({
 
           .regularOrdersPanel .regularOrderTrigger > .regularOrderExpandCue {
             display: none;
-          }
-
-          .regularFlavorBadge {
-            font-size: 0.72rem;
-            min-height: 1.85rem;
-            padding: 0.28rem 0.7rem;
           }
 
           .regularOrderOrderHint {

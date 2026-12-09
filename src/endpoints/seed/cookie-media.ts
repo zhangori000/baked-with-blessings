@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { access, readFile } from 'node:fs/promises'
 import path from 'node:path'
 import type { File, Payload, PayloadRequest } from 'payload'
 
@@ -43,6 +43,15 @@ const readPublicFile = async (filename: string): Promise<File> => {
     mimetype: getMimeType(filename),
     name: filename,
     size: data.byteLength,
+  }
+}
+
+const publicFileExists = async (filename: string) => {
+  try {
+    await access(path.resolve(process.cwd(), 'public', filename))
+    return true
+  } catch {
+    return false
   }
 }
 
@@ -127,6 +136,16 @@ export const importCookieMedia = async ({
         payload.logger.info(`- Reused existing media ${spec.sourceFilename}`)
       }
 
+      continue
+    }
+
+    // A flavor can be added to the catalog before its photo is ready. Skip it
+    // (the caller leaves that product out) instead of failing every flavor.
+    if (!(await publicFileExists(spec.sourceFilename))) {
+      skipped += 1
+      payload.logger.warn(
+        `- Skipped ${spec.slug}: public/${spec.sourceFilename} does not exist yet. Add the image and run this again.`,
+      )
       continue
     }
 
