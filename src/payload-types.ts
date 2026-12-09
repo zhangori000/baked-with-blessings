@@ -86,6 +86,7 @@ export interface Config {
     'discussion-edges': DiscussionEdge;
     'awareness-marks': AwarenessMark;
     reviews: Review;
+    'review-photos': ReviewPhoto;
     'blessings-network-owners': BlessingsNetworkOwner;
     'blessings-network-questions': BlessingsNetworkQuestion;
     'blessings-network-answers': BlessingsNetworkAnswer;
@@ -141,6 +142,7 @@ export interface Config {
     'discussion-edges': DiscussionEdgesSelect<false> | DiscussionEdgesSelect<true>;
     'awareness-marks': AwarenessMarksSelect<false> | AwarenessMarksSelect<true>;
     reviews: ReviewsSelect<false> | ReviewsSelect<true>;
+    'review-photos': ReviewPhotosSelect<false> | ReviewPhotosSelect<true>;
     'blessings-network-owners': BlessingsNetworkOwnersSelect<false> | BlessingsNetworkOwnersSelect<true>;
     'blessings-network-questions': BlessingsNetworkQuestionsSelect<false> | BlessingsNetworkQuestionsSelect<true>;
     'blessings-network-answers': BlessingsNetworkAnswersSelect<false> | BlessingsNetworkAnswersSelect<true>;
@@ -1851,6 +1853,14 @@ export interface Review {
    */
   orderedItems?: string | null;
   photos?: (number | Media)[] | null;
+  /**
+   * Photos the customer sent with this review. They stay off the site until you tick the box below. To drop one, remove it here and save.
+   */
+  customerPhotos?: (number | ReviewPhoto)[] | null;
+  /**
+   * Tick once you've looked at the customer photos above.
+   */
+  customerPhotosApproved?: boolean | null;
   publicStatus: 'under_review' | 'published' | 'declined';
   /**
    * Private admin note for spam, abuse, unverifiable claims, or unfair framing.
@@ -1896,6 +1906,41 @@ export interface Review {
     | null;
   updatedAt: string;
   createdAt: string;
+}
+/**
+ * Photos customers sent with their reviews. Look at them and approve them on the review itself.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-photos".
+ */
+export interface ReviewPhoto {
+  id: number;
+  alt: string;
+  /**
+   * Follows the "Show customer photos on the site" box on the review. Change it there.
+   */
+  approved?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+  url?: string | null;
+  thumbnailURL?: string | null;
+  filename?: string | null;
+  mimeType?: string | null;
+  filesize?: number | null;
+  width?: number | null;
+  height?: number | null;
+  focalX?: number | null;
+  focalY?: number | null;
+  sizes?: {
+    thumbnail?: {
+      url?: string | null;
+      width?: number | null;
+      height?: number | null;
+      mimeType?: string | null;
+      filesize?: number | null;
+      filename?: string | null;
+    };
+  };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2403,6 +2448,10 @@ export interface PayloadLockedDocument {
         value: number | Review;
       } | null)
     | ({
+        relationTo: 'review-photos';
+        value: number | ReviewPhoto;
+      } | null)
+    | ({
         relationTo: 'blessings-network-owners';
         value: number | BlessingsNetworkOwner;
       } | null)
@@ -2790,6 +2839,8 @@ export interface ReviewsSelect<T extends boolean = true> {
   orderedOn?: T;
   orderedItems?: T;
   photos?: T;
+  customerPhotos?: T;
+  customerPhotosApproved?: T;
   publicStatus?: T;
   moderationNote?: T;
   fairnessNote?: T;
@@ -2806,6 +2857,39 @@ export interface ReviewsSelect<T extends boolean = true> {
       };
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "review-photos_select".
+ */
+export interface ReviewPhotosSelect<T extends boolean = true> {
+  alt?: T;
+  approved?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  url?: T;
+  thumbnailURL?: T;
+  filename?: T;
+  mimeType?: T;
+  filesize?: T;
+  width?: T;
+  height?: T;
+  focalX?: T;
+  focalY?: T;
+  sizes?:
+    | T
+    | {
+        thumbnail?:
+          | T
+          | {
+              url?: T;
+              width?: T;
+              height?: T;
+              mimeType?: T;
+              filesize?: T;
+              filename?: T;
+            };
+      };
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

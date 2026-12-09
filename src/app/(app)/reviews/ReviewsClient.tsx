@@ -56,6 +56,8 @@ const PAGE_SIZE = 20
 const STATUS_VISIBLE_MS = 6000
 const HIGHLIGHT_MS = 2000
 const SUCCESS_MESSAGE = 'Thank you! Your review is up.'
+const PHOTOS_WAITING_MESSAGE =
+  "Thank you! Your review is up. Your photos show once we've had a look."
 const OFFER_TEXT = 'Leave a review and get 20% off a future order.'
 const WRITE_PARAMS = ['write', 'orderId', 'orderToken'] as const
 const REVIEW_HASH_PREFIX = '#review-'
@@ -295,11 +297,11 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
   }, [])
 
   const handlePosted = useCallback(
-    ({ reviewId }: { reviewId: string }) => {
+    ({ photoCount, reviewId }: { photoCount: number; reviewId: string }) => {
       setFilter('all')
       setStarFilter(null)
       setRenderedCount(PAGE_SIZE)
-      setStatusMessage(SUCCESS_MESSAGE)
+      setStatusMessage(photoCount ? PHOTOS_WAITING_MESSAGE : SUCCESS_MESSAGE)
       postedIdRef.current = reviewId
       startRefresh(() => {
         router.refresh()

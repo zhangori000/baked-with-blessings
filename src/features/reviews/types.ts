@@ -2,6 +2,9 @@ import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical
 
 export const REVIEW_TENANT_ID = 'baked-with-blessings'
 
+/** How many photos a customer can attach to one review. */
+export const MAX_REVIEW_PHOTOS = 4
+
 export const reviewStatuses = ['under_review', 'published', 'declined'] as const
 export const reviewResponseStatuses = [
   'listening',

@@ -16,6 +16,7 @@ import type { FormEvent } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { ReviewOrderPicker } from './ReviewOrderPicker'
+import { type DraftPhoto, ReviewPhotoPicker, revokePhotos } from './ReviewPhotoPicker'
 import { ReviewStarsInput } from './ReviewStars'
 import './review-write.css'
 
@@ -26,7 +27,7 @@ export type ReviewWriteSheetProps = {
   /** Element inside main.reviewsPage to portal into. null on the first render: render nothing until set. */
   portalContainer: HTMLElement | null
   /** Called once after a 200 response, before onOpenChange(false). */
-  onPosted: (result: { reviewId: string }) => void
+  onPosted: (result: { photoCount: number; reviewId: string }) => void
 }
 
 type SocialField = {
@@ -68,6 +69,8 @@ const socialFields: SocialField[] = [
 type Draft = {
   /** Optional 1 to 5 stars; null = none picked. */
   rating: number | null
+  /** Shrunk copies ready to send; only sent with a review of an order. */
+  photos: DraftPhoto[]
   reviewTone: 'loved_it' | 'suggestion'
   title: string
   body: string
@@ -106,6 +109,7 @@ const emptyDraft = (): Draft => ({
   customerEmail: '',
   customerName: undefined,
   extrasOpen: false,
+  photos: [],
   rating: null,
   reviewTone: 'loved_it',
   selectedKey: undefined,
@@ -286,9 +290,11 @@ export function ReviewWriteSheet({
       }
 
       if (response.ok && json?.success) {
+        const photoCount = formData.getAll('photos').length
+        revokePhotos(draft.photos)
         setDraft(emptyDraft())
         setOpeningContext(null)
-        onPosted({ reviewId: json.review.id })
+        onPosted({ photoCount, reviewId: json.review.id })
         onOpenChange(false)
         return
       }
@@ -305,7 +311,14 @@ export function ReviewWriteSheet({
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     // Read the form itself: the order proof goes as the hidden input holds it.
-    void submit(new FormData(event.currentTarget))
+    const formData = new FormData(event.currentTarget)
+    // Photos go only with a review of an order; the server refuses them otherwise.
+    if (selectedChoice) {
+      draft.photos.forEach((photo, index) =>
+        formData.append('photos', photo.blob, `photo-${index + 1}.jpg`),
+      )
+    }
+    void submit(formData)
   }
 
   const postWithoutOrder = () => {
@@ -456,6 +469,25 @@ export function ReviewWriteSheet({
                 rows={4}
                 value={draft.body}
               />
+            </div>
+
+            <div className="reviewWriteField">
+              <span className="reviewWriteLabel" id={fieldId('photos-label')}>
+                Photos
+              </span>
+              {selectedChoice ? (
+                <ReviewPhotoPicker
+                  hintId={fieldId('photos-hint')}
+                  labelId={fieldId('photos-label')}
+                  onChange={(photos) => update('photos', photos)}
+                  photos={draft.photos}
+                />
+              ) : null}
+              <p className="reviewWriteHint" id={fieldId('photos-hint')}>
+                {selectedChoice
+                  ? "Up to 4. They show once we've had a look."
+                  : 'Pick your order above to add photos.'}
+              </p>
             </div>
 
             <div className="reviewWriteField">

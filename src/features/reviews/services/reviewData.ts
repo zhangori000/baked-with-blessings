@@ -77,6 +77,20 @@ const getActionLog = (value: unknown) => {
 const isPublicReviewPhoto = (value: PublicReviewPhoto | null): value is PublicReviewPhoto =>
   Boolean(value)
 
+// A customer's photos show only once the owner has ticked the review's box, and each photo's own
+// flag agrees (that flag is what lets the file load at all).
+const getApprovedCustomerPhotos = (review: Record<string, unknown>): PublicReviewPhoto[] => {
+  if (review.customerPhotosApproved !== true || !Array.isArray(review.customerPhotos)) return []
+
+  return review.customerPhotos
+    .filter(
+      (photo) =>
+        photo && typeof photo === 'object' && (photo as Record<string, unknown>).approved === true,
+    )
+    .map(getPhoto)
+    .filter(isPublicReviewPhoto)
+}
+
 const toReviewRecord = (doc: unknown): Record<string, unknown> =>
   doc && typeof doc === 'object' ? (doc as Record<string, unknown>) : {}
 
@@ -225,9 +239,12 @@ export const serializeReview = (doc: unknown): PublicReview => {
         ? review.fairnessNote.trim()
         : undefined,
     id: toStringId(review.id),
-    photos: Array.isArray(review.photos)
-      ? review.photos.map(getPhoto).filter(isPublicReviewPhoto)
-      : [],
+    photos: [
+      ...(Array.isArray(review.photos)
+        ? review.photos.map(getPhoto).filter(isPublicReviewPhoto)
+        : []),
+      ...getApprovedCustomerPhotos(review),
+    ],
     publicSocials: getPublicSocials(review),
     rating: parseReviewRating(review.rating),
     reviewTone: review.reviewTone === 'suggestion' ? 'suggestion' : ('loved_it' as ReviewTone),

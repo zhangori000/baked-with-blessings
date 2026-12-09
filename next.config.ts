@@ -27,6 +27,11 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      // Customer review photos. Payload answers only for approved ones, so the image
+      // optimizer, fetching without a login, can never resize a photo still waiting.
+      {
+        pathname: '/api/review-photos/file/**',
+      },
     ],
     qualities: [90, 95, 100],
     remotePatterns: [
