@@ -40,7 +40,7 @@ test.describe('Frontend', () => {
     await expect(page).toHaveTitle(/^Baked with Blessings$/)
     await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute(
       'content',
-      /baked-with-blessings-social\.png/,
+      /baked-with-blessings-social[\w-]*\.(jpg|png)/,
     )
 
     const heading = page.locator('h1').first()

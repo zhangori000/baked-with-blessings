@@ -18,6 +18,8 @@ export const seasonalSceneTones = [
 export const menuSceneTones: SceneTone[] = [...seasonalSceneTones]
 ```
 
+**The picture on shared links follows the season by hand.** When a link to the site is sent in a text or posted somewhere, the app shows `defaultSocialImage` (`src/utilities/siteMetadata.ts`). Since December 2026 that is a picture of the Cozy Christmas room, `public/baked-with-blessings-social-cozy-christmas.jpg`. When the lineup changes, take a new one with `node scripts/capture-share-image.mjs <scenery>` (it photographs the live home page with the controls hidden and saves several to choose from), save the chosen one under a new file name, and point `defaultSocialImage` at it. The logo-only picture, `public/baked-with-blessings-social.png`, stays where it is: the bakery's emails and the About page use it.
+
 Cozy Christmas is in `seasonalSceneTones` and not in `winterSceneTones`, on purpose: `winterSceneTones` is the list that gets falling snow and a Snow cloud tile, and Cozy Christmas is a room (see "Cozy Christmas" below).
 
 The seven original sceneries (`originalSceneTones`: Dawn, Moonlit, Classic, Blossom, Fairy castle, Dino valley, Water world) are switched off, not removed. Their art, species files, styles and table entries are all still in the repo and still typecheck with everything else.
