@@ -14,6 +14,7 @@ export type SceneTone =
   | 'antarctic'
   | 'arctic'
   | 'snowy-park'
+  | 'cozy-christmas'
 
 export type SceneCloudConfig = {
   className: string
@@ -75,10 +76,22 @@ export const winterSceneTones = [
   'arctic',
 ] as const satisfies readonly SceneTone[]
 
+const [winterDefaultTone, snowDayTone, ...laterWinterTones] = winterSceneTones
+
+// What is in season: the winter set, with Cozy Christmas slotted in after Snow Day. Cozy
+// Christmas is a room, so it is deliberately not in `winterSceneTones`: it gets no falling
+// snow and no Snow cloud tile. Its only snow is painted outside its window.
+export const seasonalSceneTones = [
+  winterDefaultTone,
+  snowDayTone,
+  'cozy-christmas',
+  ...laterWinterTones,
+] as const satisfies readonly SceneTone[]
+
 // The sceneries visitors can pick right now, in picker order. The first one is the default.
 // To bring the originals back, add `...originalSceneTones` to this list (before or after the
-// winter set). A visitor whose saved scenery is not in this list gets the default instead.
-export const menuSceneTones: SceneTone[] = [...winterSceneTones]
+// seasonal set). A visitor whose saved scenery is not in this list gets the default instead.
+export const menuSceneTones: SceneTone[] = [...seasonalSceneTones]
 
 export const defaultMenuScene: SceneTone = menuSceneTones[0] ?? 'dawn'
 
@@ -107,6 +120,7 @@ export const menuHeroSkyByScene: Record<SceneTone, string> = {
   antarctic: '/sceneries/antarctic.svg',
   arctic: '/sceneries/arctic.svg',
   'snowy-park': '/sceneries/snowy-park.svg',
+  'cozy-christmas': '/sceneries/cozy-christmas.svg',
 }
 
 export const menuHeroMobileSkyByScene: Partial<Record<SceneTone, string>> = {
@@ -123,6 +137,7 @@ export const menuHeroMobileSkyByScene: Partial<Record<SceneTone, string>> = {
   antarctic: '/sceneries/antarctic-mobile.svg',
   arctic: '/sceneries/arctic-mobile.svg',
   'snowy-park': '/sceneries/snowy-park-mobile.svg',
+  'cozy-christmas': '/sceneries/cozy-christmas-mobile.svg',
 }
 
 export const menuHeroMobileMeadowByScene: Partial<Record<SceneTone, string>> = {
@@ -146,6 +161,7 @@ export const menuHeroMeadowByScene: Record<SceneTone, string> = {
   antarctic: '/sceneries/transparent-meadow.svg',
   arctic: '/sceneries/transparent-meadow.svg',
   'snowy-park': '/sceneries/transparent-meadow.svg',
+  'cozy-christmas': '/sceneries/transparent-meadow.svg',
 }
 
 export const menuSceneButtonAuraByScene: Record<SceneTone, string> = {
@@ -162,6 +178,7 @@ export const menuSceneButtonAuraByScene: Record<SceneTone, string> = {
   antarctic: 'rgba(126, 214, 235, 0.9)',
   arctic: 'rgba(252, 206, 150, 0.9)',
   'snowy-park': 'rgba(255, 214, 130, 0.9)',
+  'cozy-christmas': 'rgba(255, 190, 116, 0.9)',
 }
 
 export const menuScenePriceColorByScene: Record<SceneTone, string> = {
@@ -178,6 +195,7 @@ export const menuScenePriceColorByScene: Record<SceneTone, string> = {
   antarctic: 'rgba(236, 250, 255, 0.96)',
   arctic: 'rgba(236, 250, 255, 0.96)',
   'snowy-park': 'rgba(244, 244, 255, 0.96)',
+  'cozy-christmas': 'rgba(255, 244, 226, 0.96)',
 }
 
 export const menuScenePriceShadowByScene: Record<SceneTone, string> = {
@@ -194,6 +212,7 @@ export const menuScenePriceShadowByScene: Record<SceneTone, string> = {
   antarctic: '0 2px 12px rgba(6, 48, 78, 0.6)',
   arctic: '0 2px 12px rgba(20, 52, 60, 0.62)',
   'snowy-park': '0 2px 10px rgba(16, 18, 56, 0.58)',
+  'cozy-christmas': '0 2px 10px rgba(38, 14, 22, 0.62)',
 }
 
 export const menuHeroCloudsByScene: Record<SceneTone, readonly SceneCloudConfig[]> = {
@@ -371,6 +390,7 @@ export const menuHeroCloudsByScene: Record<SceneTone, readonly SceneCloudConfig[
       style: { animationDelay: '-14s' },
     },
   ],
+  'cozy-christmas': [],
 }
 
 export const menuHeroFlowersByScene: Record<SceneTone, readonly SceneFlowerConfig[]> = {
@@ -420,6 +440,7 @@ export const menuHeroFlowersByScene: Record<SceneTone, readonly SceneFlowerConfi
   antarctic: [],
   arctic: [],
   'snowy-park': [],
+  'cozy-christmas': [],
 }
 
 const noScenePieces: readonly ScenePieceConfig[] = []
@@ -462,6 +483,7 @@ export const menuHeroPiecesByScene: Record<SceneTone, readonly ScenePieceConfig[
   antarctic: noScenePieces,
   arctic: noScenePieces,
   'snowy-park': noScenePieces,
+  'cozy-christmas': noScenePieces,
 }
 
 export const menuHeroCrittersByScene: Record<SceneTone, readonly SceneCritterConfig[]> = {
@@ -496,6 +518,7 @@ export const menuHeroCrittersByScene: Record<SceneTone, readonly SceneCritterCon
   antarctic: noSceneCritters,
   arctic: noSceneCritters,
   'snowy-park': noSceneCritters,
+  'cozy-christmas': noSceneCritters,
 }
 
 export const menuHeroFlowerSeamByScene: Record<SceneTone, string> = {
@@ -512,6 +535,7 @@ export const menuHeroFlowerSeamByScene: Record<SceneTone, string> = {
   antarctic: '0.5rem',
   arctic: '0.5rem',
   'snowy-park': '0.5rem',
+  'cozy-christmas': '0.5rem',
 }
 
 export const menuSceneSeededAccentCountByScene: Record<SceneTone, number> = {
@@ -529,6 +553,7 @@ export const menuSceneSeededAccentCountByScene: Record<SceneTone, number> = {
   antarctic: 0,
   arctic: 0,
   'snowy-park': 0,
+  'cozy-christmas': 0,
 }
 
 export const menuSpawnedAccentSourcesByScene: Record<SceneTone, readonly string[]> = {
@@ -556,6 +581,7 @@ export const menuSpawnedAccentSourcesByScene: Record<SceneTone, readonly string[
   antarctic: ['/spawnables/polar-ice-floe.svg'],
   arctic: ['/spawnables/arctic-seal-lair.svg'],
   'snowy-park': ['/spawnables/park-snowman.svg'],
+  'cozy-christmas': ['/spawnables/cozy-present.svg'],
 }
 
 export const menuCloudSpawnDesignsByScene: Record<SceneTone, readonly SceneCloudSpawnConfig[]> = {
@@ -590,6 +616,8 @@ export const menuCloudSpawnDesignsByScene: Record<SceneTone, readonly SceneCloud
   antarctic: [{ maxWidth: 18.2, minWidth: 12.8, src: '/clouds/winter-snow-cloud.svg' }],
   arctic: [{ maxWidth: 18.2, minWidth: 12.8, src: '/clouds/winter-snow-cloud.svg' }],
   'snowy-park': [{ maxWidth: 17.6, minWidth: 12.4, src: '/clouds/winter-night-cloud.svg' }],
+  // Indoors: nothing drifts across the ceiling, and the tray has no cloud tile.
+  'cozy-christmas': [],
 }
 
 const randomBetween = (min: number, max: number) => Math.random() * (max - min) + min

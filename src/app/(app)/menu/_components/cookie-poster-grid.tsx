@@ -98,6 +98,7 @@ const posterSkyByScenery: Record<PosterSceneTone, string> = {
   antarctic: '/sceneries/antarctic.svg',
   arctic: '/sceneries/arctic.svg',
   'snowy-park': '/sceneries/snowy-park.svg',
+  'cozy-christmas': '/sceneries/cozy-christmas.svg',
 }
 const posterMeadowByScenery: Record<PosterSceneTone, string> = {
   dawn: '/sceneries/brown-anime-rolling-meadow.svg',
@@ -113,6 +114,7 @@ const posterMeadowByScenery: Record<PosterSceneTone, string> = {
   antarctic: '/sceneries/transparent-meadow.svg',
   arctic: '/sceneries/transparent-meadow.svg',
   'snowy-park': '/sceneries/transparent-meadow.svg',
+  'cozy-christmas': '/sceneries/transparent-meadow.svg',
 }
 const posterButtonAuraByScenery: Record<PosterSceneTone, string> = {
   dawn: 'rgba(255, 214, 101, 0.86)',
@@ -128,6 +130,7 @@ const posterButtonAuraByScenery: Record<PosterSceneTone, string> = {
   antarctic: 'rgba(126, 214, 235, 0.9)',
   arctic: 'rgba(252, 206, 150, 0.9)',
   'snowy-park': 'rgba(255, 214, 130, 0.9)',
+  'cozy-christmas': 'rgba(255, 190, 116, 0.9)',
 }
 const posterCloudAssetsByScenery: Record<PosterSceneTone, readonly string[]> = {
   dawn: ['/clouds/brown-anime-cloud-fluffy.svg', '/clouds/brown-anime-cloud-layered.svg'],
@@ -147,6 +150,8 @@ const posterCloudAssetsByScenery: Record<PosterSceneTone, readonly string[]> = {
   antarctic: ['/clouds/winter-snow-cloud.svg'],
   arctic: ['/clouds/winter-snow-cloud.svg'],
   'snowy-park': ['/clouds/winter-night-cloud.svg'],
+  // Indoors: no clouds to draw or to spawn.
+  'cozy-christmas': [],
 }
 
 let spawnedPosterCloudID = 0
@@ -179,9 +184,14 @@ const buildSeededPosterFlowers = (cardIndex: number): SpawnedPosterFlower[] => {
   ]
 }
 
-const createSpawnedPosterCloud = (sceneryTone: PosterSceneTone): SpawnedPosterCloud => {
+const createSpawnedPosterCloud = (sceneryTone: PosterSceneTone): SpawnedPosterCloud | null => {
   const assets = posterCloudAssetsByScenery[sceneryTone] ?? posterCloudAssetsByScenery.classic
   const src = assets[Math.floor(Math.random() * assets.length)] ?? assets[0]
+
+  if (!src) {
+    return null
+  }
+
   const { left, top } = buildCloudSpawnPosition()
 
   return {
@@ -292,9 +302,13 @@ function CookiePosterRailCard({
             </BakeryAction>
             <BakeryAction
               className="cookiePosterSceneButton"
-              onClick={() =>
-                setSpawnedClouds((current) => [...current, createSpawnedPosterCloud(sceneryTone)])
-              }
+              onClick={() => {
+                const cloud = createSpawnedPosterCloud(sceneryTone)
+
+                if (cloud) {
+                  setSpawnedClouds((current) => [...current, cloud])
+                }
+              }}
               size="sm"
               type="button"
               variant="secondary"
@@ -332,7 +346,7 @@ function CookiePosterRailCard({
             unoptimized
           />
 
-          {posterClouds.map((cloud, index) => (
+          {(staticCloudAssets.length > 0 ? posterClouds : []).map((cloud, index) => (
             <Image
               alt=""
               aria-hidden="true"

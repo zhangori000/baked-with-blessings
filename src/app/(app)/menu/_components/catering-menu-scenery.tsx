@@ -176,6 +176,7 @@ const menuSceneryLabelByTone: Record<MenuSceneryTone, string> = {
   antarctic: 'Antarctica',
   arctic: 'North Pole',
   'snowy-park': 'Snow day',
+  'cozy-christmas': 'Cozy Christmas',
 }
 
 const brownAnimeCloudSpawnDesigns: readonly CloudSpawnDesign[] = [
@@ -238,6 +239,8 @@ const cloudSpawnDesignsByScenery: Record<MenuSceneryTone, readonly CloudSpawnDes
   antarctic: winterSnowCloudSpawnDesigns,
   arctic: winterSnowCloudSpawnDesigns,
   'snowy-park': winterNightCloudSpawnDesigns,
+  // Indoors: no clouds.
+  'cozy-christmas': [],
 }
 
 export const skyByScenery: Record<MenuSceneryTone, string> = {
@@ -254,6 +257,7 @@ export const skyByScenery: Record<MenuSceneryTone, string> = {
   antarctic: '/sceneries/antarctic.svg',
   arctic: '/sceneries/arctic.svg',
   'snowy-park': '/sceneries/snowy-park.svg',
+  'cozy-christmas': '/sceneries/cozy-christmas.svg',
 }
 
 export const mobileSkyByScenery: Partial<Record<MenuSceneryTone, string>> = {
@@ -267,6 +271,7 @@ export const mobileSkyByScenery: Partial<Record<MenuSceneryTone, string>> = {
   antarctic: '/sceneries/antarctic-mobile.svg',
   arctic: '/sceneries/arctic-mobile.svg',
   'snowy-park': '/sceneries/snowy-park-mobile.svg',
+  'cozy-christmas': '/sceneries/cozy-christmas-mobile.svg',
 }
 
 export const meadowByScenery: Record<MenuSceneryTone, string> = {
@@ -283,6 +288,7 @@ export const meadowByScenery: Record<MenuSceneryTone, string> = {
   antarctic: '/sceneries/transparent-meadow.svg',
   arctic: '/sceneries/transparent-meadow.svg',
   'snowy-park': '/sceneries/transparent-meadow.svg',
+  'cozy-christmas': '/sceneries/transparent-meadow.svg',
 }
 
 const mobileMeadowByScenery: Partial<Record<MenuSceneryTone, string>> = {
@@ -309,6 +315,8 @@ const panelBackgroundByScenery: Record<MenuSceneryTone, string> = {
     'linear-gradient(180deg, rgba(222, 240, 248, 0.96) 0%, rgba(176, 214, 232, 0.95) 100%)',
   arctic: 'linear-gradient(180deg, rgba(248, 236, 232, 0.96) 0%, rgba(226, 222, 240, 0.95) 100%)',
   'snowy-park': 'linear-gradient(180deg, rgba(28, 36, 82, 0.96) 0%, rgba(52, 60, 118, 0.94) 100%)',
+  'cozy-christmas':
+    'linear-gradient(180deg, rgba(58, 34, 51, 0.96) 0%, rgba(96, 52, 62, 0.94) 100%)',
 }
 
 const sceneButtonAuraByScenery: Record<MenuSceneryTone, string> = {
@@ -325,6 +333,7 @@ const sceneButtonAuraByScenery: Record<MenuSceneryTone, string> = {
   antarctic: 'rgba(126, 214, 235, 0.9)',
   arctic: 'rgba(252, 206, 150, 0.9)',
   'snowy-park': 'rgba(255, 214, 130, 0.9)',
+  'cozy-christmas': 'rgba(255, 190, 116, 0.9)',
 }
 
 const noScenePieces: readonly StaticScenePiece[] = []
@@ -389,6 +398,7 @@ const heroPiecesByScenery: Record<MenuSceneryTone, readonly StaticScenePiece[]> 
   antarctic: noScenePieces,
   arctic: noScenePieces,
   'snowy-park': noScenePieces,
+  'cozy-christmas': noScenePieces,
 }
 
 const panelPiecesByScenery: Record<MenuSceneryTone, readonly StaticScenePiece[]> = {
@@ -405,6 +415,7 @@ const panelPiecesByScenery: Record<MenuSceneryTone, readonly StaticScenePiece[]>
   antarctic: noScenePieces,
   arctic: noScenePieces,
   'snowy-park': noScenePieces,
+  'cozy-christmas': noScenePieces,
 }
 
 const heroCrittersByScenery: Record<MenuSceneryTone, readonly StaticSceneCritter[]> = {
@@ -439,6 +450,7 @@ const heroCrittersByScenery: Record<MenuSceneryTone, readonly StaticSceneCritter
   antarctic: noSceneCritters,
   arctic: noSceneCritters,
   'snowy-park': noSceneCritters,
+  'cozy-christmas': noSceneCritters,
 }
 
 const panelCrittersByScenery: Record<MenuSceneryTone, readonly StaticSceneCritter[]> = {
@@ -473,6 +485,7 @@ const panelCrittersByScenery: Record<MenuSceneryTone, readonly StaticSceneCritte
   antarctic: noSceneCritters,
   arctic: noSceneCritters,
   'snowy-park': noSceneCritters,
+  'cozy-christmas': noSceneCritters,
 }
 
 const heroCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]> = {
@@ -639,6 +652,7 @@ const heroCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]> 
       style: { animationDelay: '-13s' },
     },
   ],
+  'cozy-christmas': [],
 }
 
 const panelCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]> = {
@@ -786,6 +800,7 @@ const panelCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]>
       style: { animationDelay: '-13s' },
     },
   ],
+  'cozy-christmas': [],
 }
 
 export const flavorCardCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]> = {
@@ -922,6 +937,7 @@ export const flavorCardCloudsByScenery: Record<MenuSceneryTone, readonly StaticS
       style: { animationDelay: '-13s' },
     },
   ],
+  'cozy-christmas': [],
 }
 
 const spawnedFlowerAssetsByScenery: Record<MenuSceneryTone, readonly string[]> = {
@@ -949,6 +965,7 @@ const spawnedFlowerAssetsByScenery: Record<MenuSceneryTone, readonly string[]> =
   antarctic: ['/spawnables/polar-ice-floe.svg'],
   arctic: ['/spawnables/arctic-seal-lair.svg'],
   'snowy-park': ['/spawnables/park-snowman.svg'],
+  'cozy-christmas': ['/spawnables/cozy-present.svg'],
 }
 
 const seededAccentCountByScenery: Record<MenuSceneryTone, number> = {
@@ -965,6 +982,7 @@ const seededAccentCountByScenery: Record<MenuSceneryTone, number> = {
   antarctic: 0,
   arctic: 0,
   'snowy-park': 0,
+  'cozy-christmas': 0,
 }
 
 const noLandscapeFlowers: readonly LandscapeFlower[] = []
@@ -1016,6 +1034,7 @@ const heroLineFlowersByScenery: Record<MenuSceneryTone, readonly LandscapeFlower
   antarctic: noLandscapeFlowers,
   arctic: noLandscapeFlowers,
   'snowy-park': noLandscapeFlowers,
+  'cozy-christmas': noLandscapeFlowers,
 }
 
 const persuasionWildflowersByScenery: Record<MenuSceneryTone, readonly LandscapeFlower[]> = {
@@ -1047,6 +1066,7 @@ const persuasionWildflowersByScenery: Record<MenuSceneryTone, readonly Landscape
   antarctic: noLandscapeFlowers,
   arctic: noLandscapeFlowers,
   'snowy-park': noLandscapeFlowers,
+  'cozy-christmas': noLandscapeFlowers,
 }
 
 const persuasionGardenFlowersByScenery: Record<MenuSceneryTone, readonly LandscapeFlower[]> = {
@@ -1094,6 +1114,7 @@ const persuasionGardenFlowersByScenery: Record<MenuSceneryTone, readonly Landsca
   antarctic: noLandscapeFlowers,
   arctic: noLandscapeFlowers,
   'snowy-park': noLandscapeFlowers,
+  'cozy-christmas': noLandscapeFlowers,
 }
 
 const persuasionSheep = [{ left: '89%', src: '/catering/decor/sheep-grin.svg' }] as const
@@ -1280,6 +1301,7 @@ const heroFlowerSeamByScenery: Record<MenuSceneryTone, string> = {
   antarctic: '0.5rem',
   arctic: '0.5rem',
   'snowy-park': '0.5rem',
+  'cozy-christmas': '0.5rem',
 }
 
 const createSpawnedCloud = (

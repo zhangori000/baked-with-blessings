@@ -38,6 +38,7 @@ import './species/timber-forest.css'
 import './species/antarctic.css'
 import './species/arctic.css'
 import './species/snowy-park.css'
+import './species/cozy-christmas.css'
 
 const EcoThing = memo(function EcoThing({
   store,

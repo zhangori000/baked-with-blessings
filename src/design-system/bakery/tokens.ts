@@ -258,6 +258,7 @@ const sceneLabelByTone: Record<SceneTone, string> = {
   antarctic: 'Antarctica',
   arctic: 'North Pole',
   'snowy-park': 'Snow Day',
+  'cozy-christmas': 'Cozy Christmas',
 }
 
 const sceneColorByTone: Record<
@@ -524,6 +525,28 @@ const sceneColorByTone: Record<
     panelFill: 'rgba(28, 36, 82, 0.84)',
     text: 'rgba(250, 244, 220, 0.95)',
   },
+  // A firelit room at dusk: plum walls, cream copy, the fire's amber for the accents.
+  'cozy-christmas': {
+    flowerCenter: '#f2c14e',
+    flowerGlow: 'rgba(255, 190, 116, 0.44)',
+    flowerPetal: '#d94a3d',
+    footerBg: '#3a2233',
+    footerBorder: 'rgba(255, 236, 208, 0.2)',
+    footerFg: 'rgba(255, 244, 226, 0.95)',
+    footerLinkBg: 'rgba(255, 236, 208, 0.16)',
+    footerMuted: 'rgba(255, 244, 226, 0.74)',
+    // Darker than the other night scenes: the footer sits over bookshelves and lit windows.
+    footerPanelBg: 'rgba(38, 18, 30, 0.62)',
+    heroMuted: 'rgba(255, 240, 222, 0.86)',
+    heroText: '#fff4e2',
+    heroTitle: '#fffaf0',
+    meadow: '#8a5a40',
+    meadowShadow: '#4f2e25',
+    mutedText: 'rgba(255, 240, 222, 0.78)',
+    panelBorder: 'rgba(255, 236, 208, 0.2)',
+    panelFill: 'rgba(58, 32, 46, 0.86)',
+    text: 'rgba(255, 244, 226, 0.95)',
+  },
 }
 
 const getLoadingTokens = (sceneTone: SceneTone) =>
@@ -580,6 +603,7 @@ export const bakerySceneThemes: Record<SceneTone, BakerySceneTheme> = {
   antarctic: createSceneTheme('antarctic'),
   arctic: createSceneTheme('arctic'),
   'snowy-park': createSceneTheme('snowy-park'),
+  'cozy-christmas': createSceneTheme('cozy-christmas'),
 }
 
 export const bakeryComponentTokens: BakeryComponentTokens = {

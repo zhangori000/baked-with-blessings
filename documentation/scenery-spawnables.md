@@ -4,17 +4,27 @@ Every scenery has a "Spawn stuff" tray on the homepage and on MenuHero pages. On
 
 ## Which sceneries are switched on (seasonal lineup)
 
-The picker shows whatever is in `menuSceneTones` in `src/components/scenery/menuHeroScenery.ts`. The first entry is the default for a visitor with no saved choice. Since December 2026 the list is the winter set:
+The picker shows whatever is in `menuSceneTones` in `src/components/scenery/menuHeroScenery.ts`. The first entry is the default for a visitor with no saved choice. Since December 2026 the list is the seasonal set: the five winter sceneries, with Cozy Christmas slotted in after Snow Day.
 
 ```ts
-export const menuSceneTones: SceneTone[] = [...winterSceneTones]
+// Santa's Village, Snow Day, Cozy Christmas, Timber Forest, Antarctica, North Pole
+export const seasonalSceneTones = [
+  winterDefaultTone,
+  snowDayTone,
+  'cozy-christmas',
+  ...laterWinterTones,
+]
+
+export const menuSceneTones: SceneTone[] = [...seasonalSceneTones]
 ```
+
+Cozy Christmas is in `seasonalSceneTones` and not in `winterSceneTones`, on purpose: `winterSceneTones` is the list that gets falling snow and a Snow cloud tile, and Cozy Christmas is a room (see "Cozy Christmas" below).
 
 The seven original sceneries (`originalSceneTones`: Dawn, Moonlit, Classic, Blossom, Fairy castle, Dino valley, Water world) are switched off, not removed. Their art, species files, styles and table entries are all still in the repo and still typecheck with everything else.
 
-- **Bring them all back next to the winter set:** `[...winterSceneTones, ...originalSceneTones]`.
+- **Bring them all back next to the seasonal set:** `[...seasonalSceneTones, ...originalSceneTones]`.
 - **Go back to exactly how it was:** `[...originalSceneTones]`.
-- **Bring back one:** add its id to the list, for example `[...winterSceneTones, 'undersea']`.
+- **Bring back one:** add its id to the list, for example `[...seasonalSceneTones, 'undersea']`.
 
 That one line is the whole switch. The home page picker, the menu page chooser, the poster grid and the saved-choice check all read it. A visitor whose saved scenery is switched off is moved to the default, and that default replaces their saved choice (`usePersistentMenuSceneTone` and `InitMenuScene` write it back), so they do not snap back to the old scenery when it returns.
 
@@ -80,6 +90,7 @@ Five sceneries share one winter kit: Santa's Village (`santa-village`), Snow Day
 | Santa's Village, Timber Forest, Snow Day | walk line y = 500          | walk line y = 745          |
 | Antarctica                               | surface y = 250, floor 545 | surface y = 330, floor 770 |
 | North Pole                               | surface y = 250, floor 515 | surface y = 330, floor 700 |
+| Cozy Christmas                           | walk line y = 500          | walk line y = 745          |
 | Water world (undersea)                   | surface y = 95, floor 520  | surface y = 150, floor 760 |
 
 For Antarctica and North Pole `world.waterY` is the water surface and `world.groundY` is the sea floor. North Pole's floor is painted higher so the walruses rooting on it stay clear of the product pill and arrows. If a backdrop is repainted with the ground somewhere else, change the numbers in that table and nothing else.
@@ -94,15 +105,45 @@ For Antarctica and North Pole `world.waterY` is the water surface and `world.gro
 
 **Seeds.** A species file can export a list of `EcoSeed` (`{ species, x }`, with `x` as a share of the width). `ecosystemSeeds(tone)` in `species/index.ts` returns it and the store spawns the list once per visit to a scenery, so the picture is alive before the visitor touches the tray. "Clear all" removes the seeds too, and they do not come back until the scenery is chosen again.
 
-**Night scenes.** Santa's Village and Snow Day are dark, so they share Moonlit's light header and hero text. Those rules are written `:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)` in `globals.css` and `Header/index.css`; a new night scenery joins that list.
+**Night scenes.** Santa's Village, Snow Day and Cozy Christmas are dark, so they share Moonlit's light header and hero text. Those rules are written `:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park, .homeCookieScene-cozy-christmas)` in `globals.css` and `Header/index.css`; a new night scenery joins that list.
 
 **Scoped styles.** The older species stylesheets are not scoped to their scenery, so a winter species must not reuse an id they style (`bear`, `fox`, `owl`, `whale`…). That is why the forest bear is `grizzly` and the Antarctic whale is `humpback`. Every winter rule starts with `.ecoLayer[data-scene='<tone>']`.
+
+## Cozy Christmas (the indoor scenery)
+
+Cozy Christmas (`cozy-christmas`) is a firelit living room at dusk, and its cast is cats and kittens. It is third in the picker, after Snow Day. Code: `species/cozy-christmas.ts`, `species/cozy-christmas.css`, `species/cozy-christmas.tray.ts`. Art: `public/sceneries/cozy-christmas.svg`, `cozy-christmas-mobile.svg` and `public/spawnables/cozy-*.svg`. The art is generated: `node scripts/generate-cozy-christmas-backdrop.mjs` paints the two rooms and `node scripts/generate-cozy-christmas-art.mjs` draws every cat, kitten and prop (one rig, seven coats), so a pose or a coat is changed in one place. `tests/int/cozy-christmas-scenery.int.spec.ts` checks that every picture the room asks for exists, and plays the room without a browser to make sure each antic and the milestone still happen.
+
+**It does not snow indoors.** `isWinterScene('cozy-christmas')` is false, so the pages do not render `SnowfallLayer` for it. Its species map has no `cloud`, its tray is built with `trayTiles()` instead of `winterTiles()` (no Snow cloud tile), and its cloud lists in `menuHeroScenery.ts`, `catering-menu-scenery.tsx` and `cookie-poster-grid.tsx` are empty, so nothing drifts across the ceiling. The only snow is outside the window: some flakes are painted into the backdrop, and `cozy-christmas.css` slides two sheets of flakes (`cozy-window-snow.svg`) down over the glass. The same stylesheet makes the fire's glow flicker. Both are pseudo-elements of the back layer, sized in painted pixels with container units, so they stay on the glass and on the fire at any screen size. If the window or the fireplace is repainted somewhere else, change the numbers in that stylesheet.
+
+**Tray.** Cat, Kitten, Christmas tree, Present, Box, Yarn ball, Toy mouse, Cocoa mug, Cat bed. Cats and kittens come in seven coats (orange tabby, black, white, grey tabby, calico, tuxedo, siamese), picked at random for each one. Nobody has a health bar and nothing gets hurt.
+
+**What the cats do.**
+
+- **The tree.** A cat walks to a tree, climbs it (the tree shivers), bats one ornament until it swings, and knocks it off. The ornament falls, bounces once and rolls away, and it is a toy from then on. Sometimes the cat goes for a second ornament before it jumps down.
+- **The fire.** A tired cat walks to one of three places in front of the fire and curls up asleep. If those are taken it uses a cat bed, or sleeps where it is.
+- **Boxes and presents.** A cat jumps into a box and looks out over the rim, and now and then ducks down until only its ears show. It sits on top of a present like a loaf. A box takes one cat or two kittens, a present takes one of either, and a new box is the most interesting thing in the room for about twelve seconds.
+- **Toys.** A cat creeps up on a yarn ball, a toy mouse or a fallen ornament, crouches, wiggles, pounces, swats it away and chases it for a few rounds. The toy mouse is clockwork and sets off by itself now and then.
+- **Mugs.** A mug stands on the coffee table if there is a free place (three), otherwise on the floor. A cat jumps onto the table, nudges the mug towards the nearer edge three times, and pushes it off. It spills, the cats nearby jump, and the cat on the table looks at what it did.
+- **Zoomies.** For no reason, a cat tears from one side of the room to the other two to four times, skidding at each end. Other cats may join in. A spilt mug or a falling tree sets it off too: the cat puffs up, jumps, and runs.
+- **The window.** A cat jumps onto the couch and then onto the windowsill (on a phone there is no couch, so it goes straight up) and sits with its back to the room, watching the snow.
+
+**Kittens** are smaller and clumsier. They follow the nearest cat, trip over when they run, get a little way up the tree and slide back down, miss the jump onto a present half the time, get tangled in the yarn, bat at a sitting cat's tail (and get a paw on the head for it), lap up spilt cocoa, share a box two at a time, and sleep curled against a sleeping cat.
+
+**Milestone.** Every ornament knocked off counts (`world.tally('cozy-ornament-off')`). At 8 the tree that lost the last one wobbles, tips over into the room and lands with a "Timber!", every remaining ornament comes off, and every cat scatters. After a few seconds the tree is stood back up and its ornaments go back on one at a time. Any other tree is re-trimmed too.
+
+**Seeds.** The room opens with the trimmed tree in its corner, a present under it, a mug on the table, a box, a cat asleep by the fire, a second cat and a kitten.
+
+**Where the furniture is.** The window, the couch, the coffee table and the fireplace are painted, so `roomOf(world)` in the species file turns their painted positions into screen positions with `backdropFrame`. The two paintings are different rooms (the phone one has no couch), so each has its own numbers (`roomDesktop`, `roomMobile`). If a backdrop is repainted, change those numbers. Cats walk on a narrow band of floor either side of the walk line. A trip to the sill, the hearth or the tree's corner goes further back; nothing can pass behind a painted table, so `route()` sends a cat round the end of it. On a screen that crops the fireplace or the tree's corner away, cats sleep where they are and the tree stands at the edge of the picture.
+
+**Header and copy.** The room is dark, so Cozy Christmas is in the night-scene lists (see "Night scenes" above) and gets the light header. On the menu page its copy has a darker, warmer shadow because the lit window is behind it, and its cast passes behind the copy and its buttons at every width, because the tree stands in that corner.
+
+**Less motion.** Visitors who ask for less motion get a still room: the cats sit or sleep where they were seeded, and the fire's flicker and the window snow stop.
 
 ## The tray
 
 The tray can be dragged by its header (or moved with the arrow keys on the grip; Home puts it back). Visitors can pick a layout: a grid, one scrollable row (the default on phones), or a side panel that docks to either edge. The tray is see-through by default so the scene shows behind it; the checkerboard toggle switches it to solid. The swords toggle switches the tray to Matchups mode: tapping a tile inspects that creature instead of spawning it, a card shows what it beats and what it is weak to, and the other tiles are marked ▲ (it beats them) or ▼ (they beat it). The layout, the side and see-through are saved in the browser (`baked-with-blessings-spawn-tray`); the dragged position lasts until the page reloads.
 
-A scenery can tease a milestone in the tray (`spawnMilestoneByScene` in `spawnables.ts`). Species bump a running count with `world.tally(key)` and clear it with `world.resetTally(key)`; the tray shows the progress bar and switches to "Something big is coming…" for the last five. Moonlit and Dino valley use it for the 25th-star asteroid, and Santa's Village uses it for the sleigh run at 12 loaded presents.
+A scenery can tease a milestone in the tray (`spawnMilestoneByScene` in `spawnables.ts`). Species bump a running count with `world.tally(key)` and clear it with `world.resetTally(key)`; the tray shows the progress bar and switches to "Something big is coming…" for the last five. Moonlit and Dino valley use it for the 25th-star asteroid, Santa's Village uses it for the sleigh run at 12 loaded presents, and Cozy Christmas uses it for the tree that tips over at 8 ornaments down.
 
 ## Signature animations
 

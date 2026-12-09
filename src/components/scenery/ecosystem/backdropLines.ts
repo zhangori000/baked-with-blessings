@@ -38,6 +38,13 @@ const backdropByScene: Partial<Record<SceneTone, Backdrop>> = {
     focus: 0.55,
     mobile: { floorY: 700, height: 860, surfaceY: 330, width: 430 },
   },
+  // Cozy Christmas is a room: the walk line runs along the floorboards in front of the
+  // furniture, and a short screen loses ceiling, never the floor.
+  'cozy-christmas': {
+    desktop: { floorY: 500, height: 600, surfaceY: 500, width: 1200 },
+    focus: 1,
+    mobile: { floorY: 745, height: 860, surfaceY: 745, width: 430 },
+  },
   'santa-village': winterLandBackdrop,
   'snowy-park': winterLandBackdrop,
   'timber-forest': winterLandBackdrop,

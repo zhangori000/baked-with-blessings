@@ -96,6 +96,15 @@ export const menuSceneLoadingTokens = {
     sky: "url('/sceneries/snowy-park.svg')",
     skyMobile: "url('/sceneries/snowy-park-mobile.svg')",
   },
+  'cozy-christmas': {
+    background: '#3a2233',
+    bannerBackground: 'rgba(255, 244, 226, 0.92)',
+    bannerColor: '#3a2233',
+    meadow: "url('/sceneries/transparent-meadow.svg')",
+    overlay: 'linear-gradient(180deg, rgba(44, 22, 38, 0.12) 0%, rgba(96, 48, 52, 0.2) 100%)',
+    sky: "url('/sceneries/cozy-christmas.svg')",
+    skyMobile: "url('/sceneries/cozy-christmas-mobile.svg')",
+  },
   'timber-forest': {
     background: '#e6eef4',
     bannerBackground: 'rgba(250, 252, 255, 0.92)',

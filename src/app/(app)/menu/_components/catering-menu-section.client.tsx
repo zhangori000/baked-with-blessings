@@ -1541,8 +1541,8 @@ export function CateringMenuSection({
           bottom: 0.96rem;
         }
 
-        :is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park) .cateringPersuasionHeading,
-        :is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park) .cateringPersuasionBody :is(p, li) {
+        :is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park, .cateringScene-cozy-christmas) .cateringPersuasionHeading,
+        :is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park, .cateringScene-cozy-christmas) .cateringPersuasionBody :is(p, li) {
           color: #eef6ff;
         }
 
@@ -2236,7 +2236,8 @@ export function CateringMenuSection({
           .cateringScene-timber-forest .cateringPersuasionSky img,
           .cateringScene-antarctic .cateringPersuasionSky img,
           .cateringScene-arctic .cateringPersuasionSky img,
-          .cateringScene-snowy-park .cateringPersuasionSky img {
+          .cateringScene-snowy-park .cateringPersuasionSky img,
+          .cateringScene-cozy-christmas .cateringPersuasionSky img {
             object-position: center top;
           }
 
