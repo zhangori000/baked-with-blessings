@@ -88,29 +88,52 @@ const boxes: Record<string, readonly [number, number]> = {
   'park-snowman-r': [84, 112],
 }
 
-for (const name of [
-  'dog',
-  'dog-bark',
-  'dog-carrot',
-  'dog-carry',
-  'dog-dig',
-  'dog-flop',
-  'dog-hat-b',
-  'dog-hat-r',
-  'dog-jump',
-  'dog-mitten-b',
-  'dog-mitten-r',
-  'dog-run',
-  'dog-shake',
-  'dog-sit',
-  'dog-stick',
-]) {
-  boxes[`park-${name}`] = [104, 72]
+// The dog and its puppy come in these breeds. The golden retriever is the hand-drawn art and
+// has no breed in its file names. `scripts/generate-park-dog-breeds.mjs` redraws every pose
+// for the others, so a breed added here has to be added there too.
+export const dogBreeds = [
+  'golden',
+  'husky',
+  'corgi',
+  'dalmatian',
+  'lab',
+  'shiba',
+  'collie',
+  'pug',
+] as const
+const breedNames = dogBreeds.map((breed) => (breed === 'golden' ? '' : `-${breed}`))
+
+for (const breed of breedNames) {
+  for (const pose of [
+    '',
+    '-bark',
+    '-carrot',
+    '-dig',
+    '-flop',
+    '-hat-b',
+    '-hat-r',
+    '-jump',
+    '-mitten-b',
+    '-mitten-r',
+    '-run',
+    '-shake',
+    '-sit',
+    '-stick',
+  ]) {
+    boxes[`park-dog${breed}${pose}`] = [104, 72]
+  }
+
+  // Carrying has one picture for every dog and puppy pair.
+  for (const pup of breedNames) {
+    boxes[`park-dog${breed}-carry${pup}`] = [104, 72]
+  }
+
+  for (const pose of ['', '-flop', '-push', '-run', '-sit', '-sleep', '-stuck']) {
+    boxes[`park-puppy${breed}${pose}`] = [64, 52]
+  }
 }
 
-for (const name of ['', '-flop', '-push', '-run', '-sit', '-sleep', '-stuck']) {
-  boxes[`park-puppy${name}`] = [64, 52]
-}
+export const snowyParkViewBoxes: Readonly<Record<string, readonly [number, number]>> = boxes
 
 for (const name of ['', '-held', '-sit', '-star', '-throw', '-walk']) {
   boxes[`park-toddler${name}`] = [64, 64]
@@ -192,7 +215,6 @@ const art = {
   dog: ecoAsset('park-dog'),
   dogBark: ecoAsset('park-dog-bark'),
   dogCarrot: ecoAsset('park-dog-carrot'),
-  dogCarry: ecoAsset('park-dog-carry'),
   dogDig: ecoAsset('park-dog-dig'),
   dogFlop: ecoAsset('park-dog-flop'),
   dogHat: [ecoAsset('park-dog-hat-r'), ecoAsset('park-dog-hat-b')],
@@ -3261,7 +3283,45 @@ const toddler: EcoSpecies = {
   },
 }
 
+// ------------------------------------------------------------------ breeds
+
+const breedOf = (entity: EcoEntity) => breedNames[entity.data.breed ?? 0] ?? ''
+
+// The same pose, drawn in this dog's or puppy's own breed.
+const inBreed = (entity: EcoEntity, asset: string) => {
+  const breed = breedOf(entity)
+
+  return breed ? asset.replace(/park-(dog|puppy)/, `park-$1${breed}`) : asset
+}
+
+// Whichever breed the park has fewest of, so that a handful of dogs is a mix of them.
+function rarestBreed(world: EcoWorld, species: string) {
+  const counts = dogBreeds.map((_, breed) =>
+    world.count((other) => other.species === species && (other.data.breed ?? 0) === breed),
+  )
+  const fewest = Math.min(...counts)
+  const choices = counts.flatMap((count, breed) => (count === fewest ? [breed] : []))
+
+  return choices[Math.floor(Math.random() * choices.length)] ?? 0
+}
+
+// A new puppy takes after a dog that has no puppy of its own breed yet.
+function puppyBreed(world: EcoWorld) {
+  const waiting = dogBreeds.flatMap((_, breed) =>
+    world.count((other) => other.species === 'dog' && (other.data.breed ?? 0) === breed) > 0 &&
+    world.count((other) => other.species === 'puppy' && (other.data.breed ?? 0) === breed) === 0
+      ? [breed]
+      : [],
+  )
+
+  return waiting[Math.floor(Math.random() * waiting.length)] ?? rarestBreed(world, 'puppy')
+}
+
 // ------------------------------------------------------------------ puppy
+
+function pupPose(pup: EcoEntity, world: EcoWorld, asset: string) {
+  world.setAsset(pup, inBreed(pup, asset))
+}
 
 // Follows the grown dog everywhere, copies it badly, sinks in the deep snow, and takes on
 // snowballs much bigger than itself.
@@ -3270,7 +3330,7 @@ function freePuppy(pup: EcoEntity, world: EcoWorld) {
   pup.data.sinkIn = between(7, 13)
   pup.lift = world.unit * 0.9
   world.setState(pup, 'bound')
-  world.setAsset(pup, art.puppyRun)
+  pupPose(pup, world, art.puppyRun)
   puff(world, pup.x, pup.y - world.unit * 0.4, 2)
 }
 
@@ -3282,7 +3342,7 @@ function hugPuppy(pup: EcoEntity, toddlerThere: EcoEntity, world: EcoWorld) {
   faceTo(pup, toddlerThere)
   pup.data.flopFor = between(1.6, 2.4)
   world.setState(pup, 'flop')
-  world.setAsset(pup, art.puppyFlop)
+  pupPose(pup, world, art.puppyFlop)
   flash(toddlerThere, 'cheer', 0.6)
 }
 
@@ -3290,7 +3350,9 @@ const puppy: EcoSpecies = {
   anchor: 'bottom',
   asset: art.puppy,
   idle: 'none',
-  init(entity) {
+  init(entity, world) {
+    entity.data.breed ??= puppyBreed(world)
+    pupPose(entity, world, art.puppy)
     entity.data.sinkIn = between(5, 9)
     entity.data.think = between(0.3, 0.8)
     entity.data.energy = between(50, 80)
@@ -3298,7 +3360,7 @@ const puppy: EcoSpecies = {
   layer: 'front',
   rest(entity, world) {
     world.setState(entity, 'sleep')
-    world.setAsset(entity, art.puppySleep)
+    pupPose(entity, world, art.puppySleep)
   },
   size: [2.2, 2.4],
   state: 'sit',
@@ -3318,7 +3380,7 @@ const puppy: EcoSpecies = {
       if (!carrier || carrier.state !== 'carryPup') {
         data.carrier = 0
         world.setState(entity, 'sit')
-        world.setAsset(entity, art.puppySit)
+        pupPose(entity, world, art.puppySit)
       } else {
         entity.x = carrier.x + carrier.facing * unit * 1.6
       }
@@ -3335,12 +3397,12 @@ const puppy: EcoSpecies = {
 
     switch (entity.state) {
       case 'bound': {
-        world.setAsset(entity, art.puppyRun)
+        pupPose(entity, world, art.puppyRun)
 
         if (stride(entity, world, dt, data.hurry ? 6.4 : 4.2)) {
           data.think = between(0.3, 1)
           world.setState(entity, 'sit')
-          world.setAsset(entity, art.puppySit)
+          pupPose(entity, world, art.puppySit)
           break
         }
 
@@ -3348,7 +3410,7 @@ const puppy: EcoSpecies = {
         if (expired(entity, 'sinkIn', dt)) {
           data.sinkIn = between(9, 16)
           world.setState(entity, 'stuck')
-          world.setAsset(entity, art.puppyStuck)
+          pupPose(entity, world, art.puppyStuck)
           puff(world, entity.x, entity.y - unit * 0.5, 2.2)
         }
         break
@@ -3357,7 +3419,7 @@ const puppy: EcoSpecies = {
         if (entity.t > (data.flopFor ?? 2)) {
           data.think = 0.5
           world.setState(entity, 'sit')
-          world.setAsset(entity, art.puppySit)
+          pupPose(entity, world, art.puppySit)
         }
         break
       case 'nap': {
@@ -3370,7 +3432,7 @@ const puppy: EcoSpecies = {
           entity.y = groundLine(entity, world)
           entity.lift = 0
           world.setState(entity, 'sit')
-          world.setAsset(entity, art.puppySit)
+          pupPose(entity, world, art.puppySit)
         }
         break
       }
@@ -3381,7 +3443,7 @@ const puppy: EcoSpecies = {
         if (!ball || entity.t > 3.2) {
           data.flopFor = between(1.2, 2)
           world.setState(entity, 'flop')
-          world.setAsset(entity, art.puppyFlop)
+          pupPose(entity, world, art.puppyFlop)
           puff(world, entity.x + entity.facing * unit, entity.y - unit * 0.6, 1.4)
           break
         }
@@ -3399,7 +3461,7 @@ const puppy: EcoSpecies = {
         if (entity.t > 10) {
           data.energy = between(50, 80)
           world.setState(entity, 'sit')
-          world.setAsset(entity, art.puppySit)
+          pupPose(entity, world, art.puppySit)
         }
         break
       case 'stuck':
@@ -3432,13 +3494,13 @@ const puppy: EcoSpecies = {
               entity.lift = benchSeat(bench, world)
               entity.data.zBoost = unit * 0.5
               world.setState(entity, 'nap')
-              world.setAsset(entity, art.puppySleep)
+              pupPose(entity, world, art.puppySleep)
               break
             }
           }
 
           world.setState(entity, 'sleep')
-          world.setAsset(entity, art.puppySleep)
+          pupPose(entity, world, art.puppySleep)
           break
         }
 
@@ -3456,7 +3518,7 @@ const puppy: EcoSpecies = {
           entity.x = ball.x - entity.facing * (world.widthOf(ball) * 0.5 + unit * 0.7)
           entity.targetId = ball.id
           world.setState(entity, 'push')
-          world.setAsset(entity, art.puppyPush)
+          pupPose(entity, world, art.puppyPush)
           break
         }
 
@@ -3474,9 +3536,9 @@ const puppy: EcoSpecies = {
 
         if (Math.abs((data.goalX ?? entity.x) - entity.x) > unit * 0.8) {
           world.setState(entity, 'bound')
-          world.setAsset(entity, art.puppyRun)
+          pupPose(entity, world, art.puppyRun)
         } else {
-          world.setAsset(entity, art.puppySit)
+          pupPose(entity, world, art.puppySit)
         }
       }
     }
@@ -3491,7 +3553,7 @@ const Loot = { carrot: 2, hat: 4, mitten: 1, stick: 3 } as const
 
 function dogRun(entity: EcoEntity, world: EcoWorld, state: string, asset = art.dogRun) {
   world.setState(entity, state)
-  world.setAsset(entity, asset)
+  world.setAsset(entity, inBreed(entity, asset))
 }
 
 function dogTrot(entity: EcoEntity, world: EcoWorld) {
@@ -3720,6 +3782,8 @@ const dog: EcoSpecies = {
   asset: art.dog,
   idle: 'none',
   init(entity, world) {
+    entity.data.breed ??= rarestBreed(world, 'dog')
+    world.setAsset(entity, inBreed(entity, art.dog))
     entity.data.think = between(0.3, 0.8)
     entity.data.mischief = between(6, 12)
     entity.data.cartWait = between(4, 10)
@@ -3847,7 +3911,7 @@ const dog: EcoSpecies = {
           pup.data.helper = 0
           world.setState(pup, 'carried')
           setGoal(entity, world, entity.x + entity.facing * unit * between(4, 7))
-          dogRun(entity, world, 'carryPup', art.dogCarry)
+          dogRun(entity, world, 'carryPup', ecoAsset(`park-dog-carry${breedOf(pup)}`))
         }
         break
       case 'fetch': {
@@ -5701,14 +5765,14 @@ export const snowyParkSpecies: EcoSpeciesMap = {
   toddler,
 }
 
-// On load: a red kid and a blue kid already at it, a half-built snowman, the dog and its
-// puppy, a bench, and the cardinal.
+// On load: a red kid and a blue kid already at it, a half-built snowman, the golden retriever
+// and its puppy, a bench, and the cardinal.
 export const snowyParkSeeds: readonly EcoSeed[] = [
   { options: { data: { stage: 2, team: 1 } }, species: 'snowman', x: 0.2 },
   { options: { data: { team: 1 } }, species: 'kid', x: 0.32 },
   { options: { data: { team: 2 } }, species: 'kid', x: 0.66 },
-  { species: 'dog', x: 0.46 },
-  { species: 'puppy', x: 0.52 },
+  { options: { data: { breed: 0 } }, species: 'dog', x: 0.46 },
+  { options: { data: { breed: 0 } }, species: 'puppy', x: 0.52 },
   { species: 'bench', x: 0.6 },
   { species: 'cardinal', x: 0.74 },
 ]
