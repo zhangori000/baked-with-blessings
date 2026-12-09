@@ -23,7 +23,6 @@ import { CookieInfoNote } from './CookieInfoNote'
 import {
   DecorativeSceneImage,
   meadowByScenery,
-  mobileSkyByScenery,
   skyByScenery,
 } from './catering-menu-scenery'
 import { CookieSheepRig } from './cookie-sheep-rig'
@@ -100,7 +99,6 @@ function RegularOrderRow({
   const { addItem, isLoading } = useStorefrontCart()
   const sizes = useMemo(() => resolveSizes(item), [item])
   const skySrc = skyByScenery[sceneryTone] ?? skyByScenery.classic
-  const mobileSkySrc = mobileSkyByScenery[sceneryTone]
   const meadowSrc =
     sceneryTone === 'blossom'
       ? '/sceneries/blossom-grass-mound.svg'
@@ -228,10 +226,11 @@ function RegularOrderRow({
               space with description + price beside the sheep-cookie scene. */}
           <div className="regularOrderPreview">
             <div aria-hidden="true" className="regularOrderVisual regularOrderVisualCollapsed">
+              {/* Always the wide art: the phone art is drawn for a tall hero, and this band is wide
+                  and short, so it would show only a slice of sky. */}
               <DecorativeSceneImage
-                className="absolute inset-0"
+                className="regularOrderSky absolute inset-0"
                 fit="cover"
-                mobileSrc={mobileSkySrc}
                 sizes="(max-width: 767px) 100vw, 24rem"
                 src={skySrc}
               />
@@ -901,6 +900,12 @@ export function RegularOrdersPanel({
 
         .regularOrderVisualCollapsed {
           max-width: none;
+        }
+
+        /* When the band is wider than the art, keep the ground, houses and trees rather than
+           the top of the sky. */
+        .regularOrderSky img {
+          object-position: 50% 65%;
         }
 
         .regularOrderCookieStage {
