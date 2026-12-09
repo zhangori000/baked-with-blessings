@@ -5,6 +5,7 @@ import {
   resolveReviewOrder,
   type ResolvedReviewOrder,
 } from '@/features/reviews/services/reviewOrders'
+import { parseReviewRating } from '@/features/reviews/ratings'
 import { REVIEW_TENANT_ID, type ReviewSubmitErrorCode } from '@/features/reviews/types'
 import { businessTimeZone } from '@/utilities/businessInfo'
 import { getOwnerReviewNotificationRecipients } from '@/utilities/email/contactChannels'
@@ -169,6 +170,8 @@ const sendOwnerReviewNotification = async ({
   const body = typeof review.body === 'string' ? review.body : ''
   const visitContext = typeof review.visitContext === 'string' ? review.visitContext : ''
   const reviewTone = review.reviewTone === 'suggestion' ? 'Suggestion' : 'Loved it'
+  const stars = parseReviewRating(review.rating)
+  const starsLine = stars ? `${stars} of 5` : 'none picked'
   const subject = `New published ${companyName} review - ${title}`
   // Private email to the owner: the order number is fine here, never on the public page.
   const orderDate = order ? formatOwnerOrderDate(order.createdAt) : ''
@@ -195,6 +198,7 @@ const sendOwnerReviewNotification = async ({
     '',
     `Title: ${title}`,
     `Tone: ${reviewTone}`,
+    `Stars: ${starsLine}`,
     `Customer: ${customerName}`,
     orderLine,
     orderAdminLine,
@@ -214,6 +218,7 @@ const sendOwnerReviewNotification = async ({
     <h1>New published review</h1>
     <p><strong>Title:</strong> ${escapeHTML(title)}</p>
     <p><strong>Tone:</strong> ${escapeHTML(reviewTone)}</p>
+    <p><strong>Stars:</strong> ${escapeHTML(starsLine)}</p>
     <p><strong>Customer:</strong> ${escapeHTML(customerName)}</p>
     ${orderLine ? `<p>${escapeHTML(orderLine)}</p>` : ''}
     ${orderAdminLine ? `<p>Order in Payload admin: <a href="${escapeHTML(orderAdminURL)}">${escapeHTML(orderAdminURL)}</a></p>` : ''}
@@ -284,6 +289,12 @@ export const createReviewSubmission = async ({
   const visitContext = cleanText(formData.get('visitContext'))
   const reviewTone =
     cleanText(formData.get('reviewTone')) === 'suggestion' ? 'suggestion' : 'loved_it'
+  // Optional. Anything sent that is not a whole number from 1 to 5 is refused, not guessed at.
+  const ratingInput = cleanText(formData.get('rating'), '', 4)
+  const rating = ratingInput ? parseReviewRating(ratingInput) : null
+  if (ratingInput && rating === null) {
+    throw invalid('Stars must be a whole number from 1 to 5.')
+  }
 
   if (!title) {
     throw invalid('Please add a review title.')
@@ -381,6 +392,7 @@ export const createReviewSubmission = async ({
         otherContactPublic,
         photos: photoIds,
         publicStatus: 'published',
+        rating,
         reviewTone,
         responseStatus: 'listening',
         tenantId: REVIEW_TENANT_ID,

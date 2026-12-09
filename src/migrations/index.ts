@@ -40,6 +40,7 @@ import * as migration_20260925_044709_add_flavor_poll_opens_at from './20260925_
 import * as migration_20260925_060000_add_bakery_update_templates from './20260925_060000_add_bakery_update_templates';
 import * as migration_20260926_055420_flavor_nudges from './20260926_055420_flavor_nudges';
 import * as migration_20261209_120000_add_review_order_link from './20261209_120000_add_review_order_link';
+import * as migration_20261209_130000_add_review_rating from './20261209_130000_add_review_rating';
 
 export const migrations = [
   {
@@ -251,5 +252,10 @@ export const migrations = [
     up: migration_20261209_120000_add_review_order_link.up,
     down: migration_20261209_120000_add_review_order_link.down,
     name: '20261209_120000_add_review_order_link',
+  },
+  {
+    up: migration_20261209_130000_add_review_rating.up,
+    down: migration_20261209_130000_add_review_rating.down,
+    name: '20261209_130000_add_review_rating',
   },
 ];

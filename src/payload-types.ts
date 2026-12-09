@@ -1828,6 +1828,10 @@ export interface Review {
    */
   otherContactPublic?: boolean | null;
   reviewTone: 'loved_it' | 'suggestion';
+  /**
+   * The customer's own star rating, 1 to 5. Empty when they did not pick one. Only the customer sets this.
+   */
+  rating?: number | null;
   title: string;
   body: string;
   /**
@@ -2778,6 +2782,7 @@ export interface ReviewsSelect<T extends boolean = true> {
   otherContact?: T;
   otherContactPublic?: T;
   reviewTone?: T;
+  rating?: T;
   title?: T;
   body?: T;
   visitContext?: T;

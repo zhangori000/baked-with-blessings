@@ -578,3 +578,74 @@
     transform: scale(0.98);
   }
 }
+
+/* Star picker, under "How was it?". Each star is a 44px target; the row is pulled left so the
+   first star's outline lines up with the legend. */
+.reviewStarsInput {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--bakery-space-1) var(--bakery-space-2);
+  margin: 0 0 var(--bakery-space-2) -0.5rem;
+}
+
+.reviewStarsInputRow {
+  display: flex;
+}
+
+.reviewStarsInputStar {
+  align-items: center;
+  border-radius: var(--bakery-radius-sm);
+  cursor: pointer;
+  display: flex;
+  height: 2.75rem;
+  justify-content: center;
+  width: 2.75rem;
+}
+
+.reviewStarsInputStar svg {
+  color: var(--reviews-control-border);
+  fill: none;
+  height: 1.75rem;
+  stroke-width: 1.5;
+  width: 1.75rem;
+}
+
+.reviewStarsInputStar[data-on] svg {
+  color: var(--reviews-star-edge);
+  fill: var(--reviews-star);
+}
+
+.reviewStarsInputStar:has(input:focus-visible) {
+  outline: 2px solid var(--reviews-green);
+  outline-offset: -2px;
+}
+
+.reviewStarsInputWord {
+  color: var(--reviews-muted);
+  font-family: var(--font-rounded-display);
+  font-size: 0.875rem;
+  font-weight: 800;
+}
+
+.reviewStarsInputWord[data-picked] {
+  color: var(--reviews-green);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reviewStarsInputStar svg {
+    transition:
+      color 120ms ease,
+      fill 120ms ease;
+  }
+
+  .reviewStarsInputStar:has(input:checked) svg {
+    animation: reviewStarPick 280ms ease-out;
+  }
+}
+
+@keyframes reviewStarPick {
+  40% {
+    transform: scale(1.22) rotate(-8deg);
+  }
+}
