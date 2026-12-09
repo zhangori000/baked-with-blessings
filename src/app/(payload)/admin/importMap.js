@@ -41,7 +41,12 @@ import { AdminDashboard as AdminDashboard_d2e5e8cdcf265e3c61c4d683161d9698 } fro
 import { CollectionCards as CollectionCards_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@payloadcms/next/rsc'
 
 /** @type import('payload').ImportMap */
+import { OrderPaymentCell as OrderPaymentCell_859c63028864f8885dd494cb821fa436 } from '@/components/admin/orders/OrderPaymentCell'
+import { OrderOverviewField as OrderOverviewField_47f3b24140acdf2b2694373241de22aa } from '@/components/admin/orders/OrderOverviewField'
+
 export const importMap = {
+  "@/components/admin/orders/OrderPaymentCell#OrderPaymentCell": OrderPaymentCell_859c63028864f8885dd494cb821fa436,
+  "@/components/admin/orders/OrderOverviewField#OrderOverviewField": OrderOverviewField_47f3b24140acdf2b2694373241de22aa,
   "@/components/admin/reviews/ReviewModerationActions#ReviewModerationActions": ReviewModerationActions_5e5e734c272a448ba2a3230408303d1c,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalCell": RscEntryLexicalCell_44fe37237e0ebf4470c9990d8cb7b07e,
   "@payloadcms/richtext-lexical/rsc#RscEntryLexicalField": RscEntryLexicalField_44fe37237e0ebf4470c9990d8cb7b07e,

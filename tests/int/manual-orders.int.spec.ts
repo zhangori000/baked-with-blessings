@@ -1,3 +1,4 @@
+import { ValidationError } from 'payload'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Cart } from '@/payload-types'
@@ -125,7 +126,13 @@ describe('createManualOrderFromCart (pay-at-pickup and Venmo order engine)', () 
       .mockResolvedValueOnce({ docs: [] })
       .mockResolvedValueOnce({ docs: [existingOrder] })
     const findByID = vi.fn().mockResolvedValue(makeActiveCart())
-    const create = vi.fn().mockRejectedValue({ code: '23505' })
+    // What Payload raises for the unique reference: a ValidationError, not the database's code.
+    const create = vi.fn().mockRejectedValue(
+      new ValidationError({
+        collection: 'orders',
+        errors: [{ message: 'Value must be unique', path: 'manualPaymentReference' }],
+      }),
+    )
     const update = vi.fn()
     const payload = { create, find, findByID, logger: makeLogger(), update }
 

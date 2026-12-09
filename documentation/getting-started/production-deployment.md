@@ -87,11 +87,56 @@ REVIEW_NOTIFICATION_TO
 FEATURE_REQUEST_NOTIFICATION_TO
 ```
 
-Contact, review, and feature-request alerts always include
+Every owner alert (new order, pickup order paid online, contact message,
+review, feature request, flavor request) always includes
 `bakedwithblessings@gmail.com`, `zhangorienspam@gmail.com`,
-`adultkaylaluo@gmail.com`, and `luoangie338@gmail.com`, even when the env lists
-are blank. Order alerts include those whenever `ORDER_NOTIFICATION_TO` is
-configured. Use the env lists only for additional recipients.
+`adultkaylaluo@gmail.com`, and `luoangie338@gmail.com`. Those four are in the
+code (`src/utilities/email/contactChannels.ts`), not in an env var, so a blank
+or mistyped list cannot remove them. Use the env lists only for additional
+recipients. Outside production, order alerts are skipped when
+`ORDER_NOTIFICATION_TO` is unset, so test orders do not email the owners.
+
+Each customer's order confirmation is also BCC'd to
+`bakedwithblessings@gmail.com`, which makes it a second record of every order.
+
+### Making sure the emails arrive
+
+`RESEND_API_KEY` and `RESEND_FROM_EMAIL` are required: the production build
+fails without them. Without both, Payload quietly writes emails to the log
+instead of sending them.
+
+Sends go through `sendBakeryEmail` (`src/utilities/email/sendBakeryEmail.ts`),
+which tries once more when Resend was busy or unreachable and gives up on a
+send that hangs for 8 seconds. Checkout stamps `ownerNotificationSentAt` and
+`customerNotificationSentAt` on an order only when Resend accepted the email.
+On the live site the admin dashboard shows a notice, and the order screen a
+warning, for any open order missing a stamp.
+
+Things outside the code that can still stop an email:
+
+```txt
+Resend quota. On the free plan it is 100 emails a day and 3,000 a month, and
+  every To and BCC address counts as one. One order uses about 6 to 8 (the alert
+  to each owner inbox, plus the customer and the BCC). Once the day's quota is
+  used, Resend rejects every send until midnight UTC (6 or 7 PM in Minnesota),
+  and a bakery update sent to the mailing list spends the same quota.
+  Check Resend -> Settings -> Usage. A paid plan has no daily limit.
+Resend suppression list. An address that hard-bounced once, or whose owner
+  marked a bakery email as spam, is skipped from then on. The email shows as
+  "suppressed" on Resend's Emails page and the site cannot see that. If one
+  owner stops getting emails while the others get them, look there and remove
+  the address from the suppression list.
+Gmail filing them as spam. Each owner inbox should mark one as "Not spam", or
+  add a filter for mail from the bakery's sending address.
+```
+
+The Resend dashboard's Emails page is the record of what was actually
+delivered. Do not rely on Vercel's runtime logs for this: they are short-lived
+(a query for the past week returned only the last few minutes), so they cannot
+answer "did yesterday's order email go out?".
+
+DNS for sending is in place on `bakedwithblessings.com`: the Resend DKIM key
+(`resend._domainkey`), SPF and the bounce MX on `send.`, and a DMARC record.
 
 Twilio:
 

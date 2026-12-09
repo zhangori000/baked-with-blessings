@@ -25,6 +25,9 @@ The admin panel is for a non-technical bakery owner. Its home screen should answ
 - Important bulk updates require a review step that states their scope and resulting prices.
 - Requested, confirmed, and ready orders remain distinguishable without relying on color alone.
 - Owner-facing order dates use the bakery's Central time zone, not the deployment server's locale.
+- "Has this been paid?" has one answer everywhere. The orders list, the dashboard queue and the order screen all read `describeOrderPayment` (`src/utilities/orderPayment.ts`), so a pickup order paid online can never read as unpaid in one place and paid in another.
+- An order opens with what the owner acts on: payment state and what to do about it, the customer's name with text, call and email links, what they ordered, and the next step. It shows the saved order and refreshes on save.
+- Fields the owner never edits (tokens, payment references, notification timestamps) sit in a collapsed "Technical details" group instead of the sidebar.
 
 ## Deliberate non-goals
 

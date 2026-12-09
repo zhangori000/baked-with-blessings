@@ -174,6 +174,23 @@
   font-size: 0.82rem;
 }
 
+.alertNotice {
+  margin: 0 0 0.6rem;
+  border-radius: 0.6rem;
+  padding: 0.7rem 0.85rem;
+  background: color-mix(in srgb, var(--theme-error-200) 70%, transparent);
+  color: var(--theme-error-700);
+  line-height: 1.45;
+}
+
+.orderPills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
 .statusPill,
 .rotationStatus {
   border-radius: 999px;

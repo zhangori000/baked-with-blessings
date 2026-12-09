@@ -36,6 +36,7 @@ describe('contactChannels', () => {
     delete process.env.FEATURE_REQUEST_NOTIFICATION_TO
     delete process.env.ORDER_NOTIFICATION_TO
     delete process.env.REVIEW_NOTIFICATION_TO
+    delete process.env.VERCEL_ENV
   })
 
   it('defaults the customer contact to the bakery inbox', () => {
@@ -55,6 +56,21 @@ describe('contactChannels', () => {
   it('stays empty when ORDER_NOTIFICATION_TO is unset, preserving the local-dev skip', () => {
     delete process.env.ORDER_NOTIFICATION_TO
     expect(getOwnerNotificationRecipients()).toEqual([])
+  })
+
+  it('still alerts the owner inboxes about orders in production when ORDER_NOTIFICATION_TO is blank', () => {
+    process.env.VERCEL_ENV = 'production'
+    process.env.ORDER_NOTIFICATION_TO = '   '
+
+    expect(getOwnerNotificationRecipients()).toEqual(alwaysOwner)
+  })
+
+  it('drops a mistyped address instead of letting it block the alert for everyone else', () => {
+    // "kayla@gmail,com" splits into two entries, neither of them an address.
+    // The mail provider rejects the whole message if either is passed along.
+    process.env.ORDER_NOTIFICATION_TO = 'kayla@gmail,com; Angie <angie@example.com>'
+
+    expect(getOwnerNotificationRecipients()).toEqual(['Angie <angie@example.com>', ...alwaysOwner])
   })
 
   it('always includes the three owner inboxes in contact alerts', () => {
