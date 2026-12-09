@@ -73,6 +73,37 @@ function watch(room: Ecosystem, seconds: number, done?: (seen: Set<string>) => b
 const hungOrnaments = (room: Ecosystem) =>
   room.count((entity) => entity.species === 'bauble' && entity.state === 'hang')
 
+// What a candle stands on (`data.stand`), as in cozy-christmas.ts.
+const Stand = { floor: 0, mantel: 1, sill: 2, table: 3 } as const
+
+/**
+ * Where the stylesheet puts a picture that is laid over the painting, against the patch of
+ * the painting that picture was drawn for (its viewBox). Returns what should be equal.
+ */
+function overlayPlacing(name: string, file: string, painting: readonly [number, number]) {
+  const css = readFileSync(
+    path.resolve(process.cwd(), 'src/components/scenery/ecosystem/species/cozy-christmas.css'),
+    'utf8',
+  )
+  const svg = readFileSync(path.resolve(process.cwd(), 'public/sceneries', file), 'utf8')
+  const [x = 0, y = 0, width = 0, height = 0] = (svg.match(/viewBox="([^"]+)"/)?.[1] ?? '')
+    .split(' ')
+    .map(Number)
+  // The phone painting's numbers are the second set in the stylesheet.
+  const set = file.includes('-mobile') ? 1 : 0
+  const number = (side: string) =>
+    Number(
+      [...css.matchAll(new RegExp(`--cozy-${name}-${side}: (-?[\\d.]+);`, 'g'))][set]?.[1] ??
+        Number.NaN,
+    )
+
+  return {
+    css: [number('left'), number('bottom'), number('width'), number('height')],
+    linked: css.includes(`url('/sceneries/${file}')`),
+    picture: [x - painting[0] / 2, painting[1] - y - height, width, height],
+  }
+}
+
 /** Everybody sitting on the windowsill, left to right. */
 const onTheSill = (room: Ecosystem) =>
   room.entities.filter((entity) => entity.state === 'watch').sort((a, b) => a.x - b.x)
@@ -102,6 +133,19 @@ describe('Cozy Christmas scenery', () => {
     for (const tile of sceneSpawnablesByScene[scene]) {
       expect(species, `${tile.label} tile`).toHaveProperty(tile.species ?? '')
     }
+
+    expect(sceneSpawnablesByScene[scene].map((tile) => tile.label)).toEqual([
+      'Cat',
+      'Kitten',
+      'Christmas tree',
+      'Present',
+      'Box',
+      'Yarn ball',
+      'Toy mouse',
+      'Cocoa mug',
+      'Cat bed',
+      'Candle',
+    ])
   })
 
   // The pictures are written by scripts/generate-cozy-christmas-art.mjs, which keeps its own
@@ -118,6 +162,9 @@ describe('Cozy Christmas scenery', () => {
       ...cozyChristmasTray.tiles.map((tile) => `cozy-${tile.icon ?? tile.id}`),
       // Tiled over the window by cozy-christmas.css.
       'cozy-window-snow',
+      // Laid over every candle by the same stylesheet: its flame, and its smoke when it is out.
+      'cozy-candle-flame',
+      'cozy-candle-smoke',
     ])
 
     expect(drawn).toEqual([...asked].sort())
@@ -362,6 +409,154 @@ describe('Cozy Christmas scenery', () => {
     })
 
     expect(between).toBe(true)
+  })
+
+  it('stands candles on the table, the mantel and the ends of the sill before the floor', () => {
+    for (const [width, height, unit, stands] of [
+      [
+        1440,
+        900,
+        16,
+        [Stand.table, Stand.mantel, Stand.mantel, Stand.sill, Stand.sill, Stand.floor],
+      ],
+      // The phone's sill is short, so the cats keep all but one end of it.
+      [
+        390,
+        844,
+        12.48,
+        [Stand.table, Stand.mantel, Stand.mantel, Stand.sill, Stand.floor, Stand.floor],
+      ],
+    ] as const) {
+      const room = openRoom(width, height, unit)
+      const candles = stands.map(() => room.spawn('candle', { user: true }))
+
+      room.step(frame)
+
+      expect(
+        candles.map((candle) => candle?.data.stand),
+        `${width}x${height}`,
+      ).toEqual(stands)
+
+      // Higher up the wall in that order: floor, table, sill, mantel (the phone's mantel is
+      // below its sill).
+      const lift = (stand: number) =>
+        candles.find((candle) => candle?.data.stand === stand)?.lift ?? Number.NaN
+
+      expect(lift(Stand.floor)).toBe(0)
+      expect(lift(Stand.table)).toBeGreaterThan(unit)
+      expect(lift(Stand.sill)).toBeGreaterThan(lift(Stand.table))
+      expect(lift(Stand.mantel)).toBeGreaterThan(lift(Stand.table))
+
+      // No two in one place, and every one on the screen.
+      const spots = candles.map((candle) => `${Math.round(candle?.x ?? 0)},${candle?.data.stand}`)
+
+      expect(new Set(spots).size).toBe(spots.length)
+
+      for (const candle of candles) {
+        expect(candle?.x).toBeGreaterThan(0)
+        expect(candle?.x).toBeLessThan(width)
+      }
+
+      // The mug that was already on the table still has its place, and a new one finds
+      // another.
+      const mug = room.spawn('cocoa-mug', { user: true })
+      const table = candles[0]
+
+      expect(mug?.data.slot).toBeGreaterThan(0)
+      expect(mug?.data.slot).not.toBe(table?.data.slot)
+    }
+  })
+
+  it('lets a cat bat a candle out, and the candle lights itself again', () => {
+    const room = openRoom(1280, 860, 16)
+
+    for (let count = 0; count < 4; count += 1) {
+      room.spawn('house-cat', { user: true })
+    }
+
+    room.spawn('kitten', { user: true })
+
+    const candles = Array.from({ length: 6 }, () => room.spawn('candle', { user: true }))
+    const reactions = [
+      // Sits and stares at the flame; sniffs it and flinches back; bats it out.
+      'house-cat:stare',
+      'house-cat:sniff',
+      'house-cat:flinch',
+      'house-cat:snuff',
+      'candle:out',
+      // A kitten gets its nose too close as well.
+      'kitten:stare',
+      'kitten:flinch',
+    ]
+    const seen = new Set<string>()
+    const wentOut = new Map<number, number>()
+    const darkFor: number[] = []
+    let onTheTable = false
+
+    for (let step = 0; step < 900 / frame; step += 1) {
+      room.step(frame)
+
+      for (const entity of room.entities) {
+        seen.add(`${entity.species}:${entity.state}`)
+      }
+
+      // How long each candle stays out.
+      for (const candle of candles) {
+        if (!candle) {
+          continue
+        }
+
+        const since = wentOut.get(candle.id)
+
+        if (candle.state === 'out' && since === undefined) {
+          wentOut.set(candle.id, room.time)
+        } else if (candle.state === 'lit' && since !== undefined) {
+          darkFor.push(room.time - since)
+          wentOut.delete(candle.id)
+        }
+
+        // It rocks when it is batted. It never goes over.
+        expect(Math.abs(candle.tilt)).toBeLessThan(20)
+      }
+
+      onTheTable ||= room.entities.some(
+        (entity) => entity.species === 'house-cat' && entity.state === 'stare' && entity.lift > 16,
+      )
+
+      if (onTheTable && darkFor.length >= 3 && reactions.every((state) => seen.has(state))) {
+        break
+      }
+    }
+
+    expect(reactions.filter((state) => !seen.has(state))).toEqual([])
+    expect(darkFor.length).toBeGreaterThan(0)
+    // Alight again a few seconds later, every time.
+    expect(Math.min(...darkFor)).toBeGreaterThan(3.9)
+    expect(Math.max(...darkFor)).toBeLessThan(7.2)
+    // A cat got up on the coffee table to look at the one there.
+    expect(onTheTable).toBe(true)
+    // Nothing was knocked over or carried off: all six are where they were stood.
+    expect(room.count((entity) => entity.species === 'candle')).toBe(6)
+    expect(candles.map((candle) => candle?.data.stand)).toEqual([
+      Stand.table,
+      Stand.mantel,
+      Stand.mantel,
+      Stand.sill,
+      Stand.sill,
+      Stand.floor,
+    ])
+  })
+
+  it('lays a moving flame over each candle painted on the mantel, on both paintings', () => {
+    for (const [file, painting] of [
+      ['cozy-christmas-candles.svg', [1200, 600]],
+      ['cozy-christmas-candles-mobile.svg', [430, 860]],
+    ] as const) {
+      const placing = overlayPlacing('candles', file, painting)
+
+      expect(placing.linked, file).toBe(true)
+      expect(placing.css, file).toEqual(placing.picture)
+    }
   })
 
   it('still reaches the windowsill and the fire in the phone room, which has no couch', () => {

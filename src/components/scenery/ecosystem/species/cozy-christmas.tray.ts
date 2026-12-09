@@ -17,5 +17,6 @@ export const cozyChristmasTray: WinterTray = {
     { id: 'toy-mouse', label: 'Toy mouse' },
     { icon: 'mug', id: 'cocoa-mug', label: 'Cocoa mug' },
     { id: 'cat-bed', label: 'Cat bed' },
+    { id: 'candle', label: 'Candle' },
   ],
 }

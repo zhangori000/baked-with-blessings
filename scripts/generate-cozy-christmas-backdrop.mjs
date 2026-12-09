@@ -5,10 +5,17 @@
 //
 //   node scripts/generate-cozy-christmas-backdrop.mjs
 //
+// It also writes the pictures that are laid over the paintings to make parts of them move:
+// cozy-christmas-candles.svg and cozy-christmas-candles-mobile.svg, a flickering flame and a
+// breathing halo for each candle painted on the mantel. Each is drawn in the painting's own
+// coordinates and its viewBox is the patch of the painting it covers.
+//
 // The cast needs to know where the furniture ended up. If the window, the couch, the coffee
 // table, the fireplace or the floor moves, update:
 //   - `roomDesktop` and `roomMobile` in src/components/scenery/ecosystem/species/cozy-christmas.ts
 //   - the fire glow and window snow boxes in .../species/cozy-christmas.css
+//   - the `--cozy-candles-*` numbers in that stylesheet, which this script prints (a test
+//     checks them against the pictures)
 //   - the walk line in src/components/scenery/ecosystem/backdropLines.ts
 
 import fs from 'node:fs'
@@ -992,6 +999,57 @@ const mobile = {
   winPoolRY: 60,
 }
 
+// ---------------------------------------------------------------- the moving parts
+
+const overlay = (box, css, inner) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${n(box.w)}" height="${n(box.h)}" viewBox="${n(box.x)} ${n(box.y)} ${n(box.w)} ${n(box.h)}"><style>${css}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>${inner}</svg>`
+
+/** What the stylesheet needs to put an overlay where its patch of the painting is. */
+const placing = (name, L, box) =>
+  `--cozy-${name}-left: ${n(box.x - L.W / 2)}; --cozy-${name}-bottom: ${n(L.H - box.y - box.h)}; --cozy-${name}-width: ${n(box.w)}; --cozy-${name}-height: ${n(box.h)};`
+
+// The mantel candles. The painting keeps its still flames (the scenery picker and the cart
+// banner show the painting alone), so each moving flame is a touch bigger than the painted one
+// and hides it; the halo is laid over the painted halo and only ever adds light. The three
+// burn out of step.
+function candleFlames(L) {
+  const f = L.fire
+  const reach = 17
+  const xs = f.candles.map(([x]) => x)
+  const tall = Math.max(...f.candles.map(([, h]) => h))
+  const short = Math.min(...f.candles.map(([, h]) => h))
+  const box = {
+    h: Math.ceil(tall - short + reach * 2),
+    w: Math.ceil(Math.max(...xs) - Math.min(...xs) + reach * 2),
+    x: Math.floor(Math.min(...xs) - reach),
+    y: Math.floor(f.mantel - tall - 8 - reach),
+  }
+  const beats = [
+    [0.83, 0],
+    [1.07, -0.4],
+    [0.94, -0.7],
+  ]
+  let css =
+    '.f,.h{transform-box:fill-box}.f{transform-origin:50% 100%}.h{transform-origin:50% 50%}' +
+    '@keyframes f{0%,100%{transform:scale(1,1) rotate(0)}19%{transform:scale(.93,1.12) rotate(-4deg)}37%{transform:scale(1.05,.95) rotate(3deg)}58%{transform:scale(.95,1.16) rotate(5deg)}79%{transform:scale(1.04,.98) rotate(-3deg)}}' +
+    '@keyframes h{0%,100%{opacity:.18;transform:scale(.94)}30%{opacity:.6;transform:scale(1.08)}64%{opacity:.3;transform:scale(1)}}'
+  let inner =
+    '<defs><radialGradient id="h"><stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/><stop offset=".3" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>'
+
+  f.candles.forEach(([x, h], index) => {
+    const [beat, delay] = beats[index % beats.length]
+    const base = f.mantel - h - 2.6
+
+    css += `.f${index}{animation:f ${beat}s ease-in-out ${delay}s infinite}.h${index}{animation:h ${n(beat * 2.2)}s ease-in-out ${delay}s infinite}`
+    inner += circ(x, f.mantel - h - 8, 15, 'url(#h)', { class: `h h${index}`, opacity: '.3' })
+    inner += g(flame(x, base, 5.6, 11.6, C.flameB) + flame(x, base, 3.1, 7.2, C.flameD), {
+      class: `f f${index}`,
+    })
+  })
+
+  return { box, svg: overlay(box, css, inner) }
+}
+
 const out = nodePath.join(
   nodePath.dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -1007,4 +1065,10 @@ for (const [file, layout] of [
 
   fs.writeFileSync(nodePath.join(out, file), picture)
   console.log(`wrote public/sceneries/${file} (${Math.round(picture.length / 1024)} KB)`)
+
+  const candles = candleFlames(layout)
+  const candlesFile = file.replace('cozy-christmas', 'cozy-christmas-candles')
+
+  fs.writeFileSync(nodePath.join(out, candlesFile), candles.svg)
+  console.log(`wrote public/sceneries/${candlesFile}\n  ${placing('candles', layout, candles.box)}`)
 }

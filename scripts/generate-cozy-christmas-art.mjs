@@ -1087,6 +1087,113 @@ for (const [id, col, dark, light] of [
   save('cozy-puff', 64, 48, s)
 }
 
+// Candles. Each look is drawn unlit, with its wick: the flame, its glow and the wisp of smoke
+// are laid over it by cozy-christmas.css, so they stand still for visitors who ask for less
+// motion. `wick` is how far up the picture the flame sits; the species file keeps the same
+// numbers (`candleWick`).
+const candleBox = [36, 60]
+const candleLooks = [
+  // A fat cream pillar on a brass dish.
+  { id: 'cream', wax: '#fbf0dc', shade: '#e2cdb0', top: 30, half: 6.5, dish: true },
+  // A tall red taper in a brass stick.
+  { id: 'red', wax: '#d9433c', shade: '#a8302f', top: 16, half: 3.6, stick: true },
+  // A short green one in a glass.
+  { id: 'green', wax: '#2f7a55', shade: '#22513a', top: 40, half: 7.5, glass: true },
+]
+
+function candleBody(look) {
+  const cx = candleBox[0] / 2
+  const floor = 57
+  let s = shadow(cx, floor + 0.6, look.half + 6, 2, 0.24)
+
+  if (look.stick) {
+    // Foot, stem and cup.
+    s += ell(cx, floor - 1.6, 9, 2.6, P.goldDark) + ell(cx, floor - 2.4, 9, 2.4, P.gold)
+    s += rect(cx - 1.7, floor - 15, 3.4, 13, P.goldDark, { rx: 1.2 })
+    s += ell(cx, floor - 15, 5.6, 2.2, P.gold)
+  } else if (look.dish) {
+    s +=
+      ell(cx, floor - 1.4, look.half + 5, 2.6, P.goldDark) +
+      ell(cx, floor - 2.2, look.half + 5, 2.4, P.gold)
+  }
+
+  const base = look.stick ? floor - 15 : look.dish ? floor - 2.6 : floor - 1
+  s += rect(cx - look.half, look.top, look.half * 2, base - look.top, look.wax, {
+    rx: look.half * 0.36,
+  })
+  s += rect(cx + look.half * 0.3, look.top, look.half * 0.7, base - look.top, look.shade, {
+    rx: look.half * 0.3,
+    opacity: '.55',
+  })
+  // A drip of wax down one side, and the pool round the wick.
+  s += rect(cx - look.half + 1, look.top + 1, 2.4, (base - look.top) * 0.36, '#ffffff', {
+    rx: 1.2,
+    opacity: '.35',
+  })
+  s += ell(cx, look.top + 0.6, look.half * 0.82, 1.5, '#ffffff', { opacity: '.3' })
+  s += line(`M${n(cx)} ${n(look.top + 0.6)}v-3.6`, INK, 1.1)
+
+  if (look.glass) {
+    // The glass it sits in: a pale rim, a shine, a thick foot.
+    s += rect(
+      cx - look.half - 2,
+      look.top - 5,
+      look.half * 2 + 4,
+      floor - look.top + 5,
+      '#ffffff',
+      { rx: 3, opacity: '.2' },
+    )
+    s += rect(cx - look.half - 2, look.top - 5, look.half * 2 + 4, 2, '#ffffff', {
+      rx: 1,
+      opacity: '.5',
+    })
+    s += rect(cx - look.half - 0.4, look.top - 2, 1.8, floor - look.top - 4, '#ffffff', {
+      rx: 0.9,
+      opacity: '.45',
+    })
+    s += rect(cx - look.half - 2, floor - 3, look.half * 2 + 4, 3, '#ffffff', {
+      rx: 1.5,
+      opacity: '.3',
+    })
+  }
+
+  return s
+}
+
+// A candle flame, standing on the bottom edge of its picture.
+const flameShape = (w, h, fill) =>
+  path(
+    `M${n(8 - w / 2)} 20C${n(8 - w * 0.62)} ${n(20 - h * 0.42)} ${n(8 - w * 0.1)} ${n(20 - h * 0.62)} 8 ${n(20 - h)}C${n(8 + w * 0.16)} ${n(20 - h * 0.62)} ${n(8 + w * 0.62)} ${n(20 - h * 0.4)} ${n(8 + w / 2)} 20Z`,
+    fill,
+  )
+
+for (const look of candleLooks) {
+  save(`cozy-candle-${look.id}`, candleBox[0], candleBox[1], candleBody(look))
+}
+
+save('cozy-candle-flame', 16, 20, flameShape(9, 18, '#ff9a3c') + flameShape(5, 11, '#fff3c4'))
+save(
+  'cozy-candle-smoke',
+  16,
+  28,
+  line('M8 27Q4 22 8 17Q12 12 8 7Q6 4 8 1', '#f6ece6', 2, { opacity: '.75' }) +
+    line('M8 27Q11 23 8 19', '#ffffff', 1.1, { opacity: '.5' }),
+)
+
+{
+  // The tray tile: the cream pillar, lit. (A still picture: the tray does not flicker.)
+  const look = candleLooks[0]
+  const cx = candleBox[0] / 2
+  let s =
+    circ(cx, look.top - 10, 14, '#fff0c0', { opacity: '.22' }) +
+    circ(cx, look.top - 10, 9, '#ffd98a', { opacity: '.3' })
+  s += candleBody(look)
+  s += g(flameShape(9, 18, '#ff9a3c') + flameShape(5, 11, '#fff3c4'), {
+    transform: `translate(${n(cx - 8)} ${n(look.top - 22.4)})`,
+  })
+  save('cozy-candle', candleBox[0], candleBox[1], s)
+}
+
 {
   // One sheet of flakes for the window. The cozy stylesheet tiles two of these at different
   // sizes over the glass and slides them, so it has to repeat cleanly: nothing near an edge.
