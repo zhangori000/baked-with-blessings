@@ -327,7 +327,7 @@ export const sendOwnerOrderNotification = async ({
 
   if (!to.length) {
     payload.logger.warn(
-      'ORDER_NOTIFICATION_TO is not configured; skipping owner order notification.',
+      'ORDER_NOTIFICATION_TO is not set outside production; skipping owner order notification.',
     )
     return false
   }
@@ -399,7 +399,7 @@ export const sendOwnerOrderPaidOnlineNotification = async ({
 
   if (!to.length) {
     payload.logger.warn(
-      'ORDER_NOTIFICATION_TO is not configured; skipping owner paid-online notification.',
+      'ORDER_NOTIFICATION_TO is not set outside production; skipping owner paid-online notification.',
     )
     return false
   }

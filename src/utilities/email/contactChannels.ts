@@ -49,15 +49,21 @@ export const getCustomerContactEmails = (): string[] => {
   return fromEnv.length ? fromEnv : [BAKERY_INBOX]
 }
 
+const isProductionDeployment = () => process.env.VERCEL_ENV?.trim().toLowerCase() === 'production'
+
 /**
  * Recipients of the owner new-order alert: whatever ORDER_NOTIFICATION_TO lists,
  * always plus the bakery + owner-monitor inboxes so the main accounts never
- * miss an order. Stays empty when ORDER_NOTIFICATION_TO is unset, preserving
- * the local-dev behaviour of skipping the owner email entirely.
+ * miss an order.
+ *
+ * Outside production an unset ORDER_NOTIFICATION_TO means "do not email the
+ * owners about test orders", so the list stays empty. In production there is no
+ * order the owners should not hear about: a blank or mistyped variable still
+ * reaches the always-included inboxes instead of silently turning alerts off.
  */
 export const getOwnerNotificationRecipients = (): string[] => {
   const configured = parseEmailRecipients(process.env.ORDER_NOTIFICATION_TO)
-  if (!configured.length) {
+  if (!configured.length && !isProductionDeployment()) {
     return []
   }
 
