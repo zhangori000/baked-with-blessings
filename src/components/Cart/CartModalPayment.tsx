@@ -6,6 +6,7 @@ import { Message } from '@/components/Message'
 import { BakeryAction, BakeryCard } from '@/design-system/bakery'
 import { useAuth } from '@/providers/Auth'
 import { cssVariables } from '@/cssVariables'
+import { readPaymentErrorMessage } from '@/utilities/paymentErrorMessage'
 import { Elements } from '@stripe/react-stripe-js'
 import { loadStripe } from '@stripe/stripe-js'
 import { useCart, useEcommerce, usePayments } from '@payloadcms/plugin-ecommerce/client/react'
@@ -322,8 +323,12 @@ export function CartModalPayment({ onOrderComplete }: Props) {
 
       setClientSecret(nextClientSecret)
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Could not initiate payment.'
-      setError(message)
+      setError(
+        readPaymentErrorMessage(
+          error,
+          'We could not start the payment. Please try again in a moment.',
+        ),
+      )
     } finally {
       setIsInitiating(false)
     }
