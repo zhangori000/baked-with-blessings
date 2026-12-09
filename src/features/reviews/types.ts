@@ -46,6 +46,8 @@ export type PublicReview = {
   id: string
   photos: PublicReviewPhoto[]
   publicSocials: PublicReviewSocial[]
+  /** The customer's own 1 to 5 stars; null when they did not pick any. */
+  rating: number | null
   reviewTone: ReviewTone
   responseStatus: ReviewResponseStatus
   title: string

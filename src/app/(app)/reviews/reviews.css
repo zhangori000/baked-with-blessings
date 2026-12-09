@@ -19,6 +19,9 @@
   --reviews-control-border: rgba(36, 79, 45, 0.34);
   --reviews-field-border: rgba(36, 25, 15, 0.28);
   --reviews-overlay: rgba(15, 24, 12, 0.28);
+  /* Stars: the feature requests page's star gold, outlined in cocoa so they hold up on cream. */
+  --reviews-star: #e6c439;
+  --reviews-star-edge: var(--reviews-cocoa);
 
   background: var(--reviews-page);
   color: var(--reviews-text);
@@ -336,15 +339,32 @@
 }
 
 .reviewRowMetaText {
+  align-items: baseline;
   color: var(--reviews-muted);
+  display: flex;
   flex: 1 1 auto;
   font-size: 0.8125rem;
   font-weight: 700;
   line-height: 1.125rem;
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.reviewRowMetaText > * + *::before {
+  content: '·';
+  margin-inline: 0.3em;
+}
+
+.reviewRowTone,
+.reviewRowMetaDate {
+  flex: none;
+}
+
+.reviewRowMetaName {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .reviewRowTone {
@@ -729,4 +749,197 @@
     animation: none;
     background-color: var(--reviews-wash);
   }
+}
+
+/* Read-only stars (a review's rating, the average). A filled row sits on an empty row and is cut
+   to the value's width, so an average like 4.6 fills part of the last star. */
+.reviewStars {
+  display: inline-block;
+  flex: none;
+  line-height: 0;
+  position: relative;
+  vertical-align: -0.125em;
+}
+
+.reviewStarsEmpty,
+.reviewStarsFilled {
+  display: flex;
+  gap: 0.0625rem;
+  width: max-content;
+}
+
+.reviewStars svg {
+  flex: none;
+  height: 0.8125rem;
+  stroke-width: 1.75;
+  width: 0.8125rem;
+}
+
+.reviewStars[data-size='lg'] .reviewStarsEmpty,
+.reviewStars[data-size='lg'] .reviewStarsFilled {
+  gap: 0.125rem;
+}
+
+.reviewStars[data-size='lg'] svg {
+  height: 1.125rem;
+  width: 1.125rem;
+}
+
+.reviewStarsEmpty svg {
+  color: var(--reviews-control-border);
+  fill: none;
+}
+
+.reviewStarsFill {
+  inset: 0 auto 0 0;
+  overflow: hidden;
+  position: absolute;
+}
+
+.reviewStarsFilled svg {
+  color: var(--reviews-star-edge);
+  fill: var(--reviews-star);
+}
+
+.reviewRowTone .reviewStars {
+  margin-right: 0.375em;
+}
+
+/* Rating summary: the average on the left, a bar per star count on the right. A bar is a button
+   that narrows the list to that many stars; pressing it again clears the filter. */
+.reviewsSummary {
+  align-items: center;
+  border-bottom: 1px solid var(--reviews-rule);
+  display: grid;
+  gap: var(--bakery-space-4);
+  grid-template-columns: auto minmax(0, 1fr);
+  padding-bottom: var(--bakery-space-3);
+}
+
+.reviewsSummaryScore {
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+}
+
+.reviewsSummaryAverage {
+  color: var(--reviews-ink);
+  font-family: var(--font-rounded-display);
+  font-size: 2.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 900;
+  line-height: 1;
+  margin: 0;
+}
+
+.reviewsSummaryCount {
+  color: var(--reviews-muted);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin: 0;
+}
+
+.reviewsSummaryBars {
+  display: grid;
+  max-width: 22rem;
+}
+
+.reviewsSummaryBar {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--bakery-radius-sm);
+  color: var(--reviews-text);
+  cursor: pointer;
+  display: grid;
+  font-family: inherit;
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  gap: var(--bakery-space-2);
+  grid-template-columns: 2rem minmax(0, 1fr) 1.5rem;
+  min-height: 1.75rem;
+  padding: 0 0.25rem;
+  text-align: left;
+}
+
+.reviewsSummaryBar:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.reviewsSummaryBar:not(:disabled):hover {
+  background: var(--reviews-paper);
+}
+
+/* The page behind the summary is already pale green, so the picked bar gets an outline too. */
+.reviewsSummaryBar[aria-pressed='true'] {
+  background: var(--reviews-paper);
+  box-shadow: inset 0 0 0 1.5px var(--reviews-green);
+}
+
+.reviewsSummaryBar[aria-pressed='true'] .reviewsSummaryBarStars {
+  color: var(--reviews-green);
+}
+
+.reviewsSummaryBar:focus-visible {
+  outline: 2px solid var(--reviews-green);
+  outline-offset: 1px;
+}
+
+.reviewsSummaryBarStars {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.2rem;
+}
+
+.reviewsSummaryBarStars svg {
+  color: var(--reviews-star-edge);
+  fill: var(--reviews-star);
+  height: 0.75rem;
+  stroke-width: 1.75;
+  width: 0.75rem;
+}
+
+.reviewsSummaryBarTrack {
+  background: var(--reviews-rule);
+  border-radius: var(--bakery-radius-pill);
+  display: block;
+  height: 0.5rem;
+  overflow: hidden;
+}
+
+.reviewsSummaryBarTrack > span {
+  background: var(--reviews-green);
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  min-width: 0;
+}
+
+.reviewsSummaryBar[aria-pressed='true'] .reviewsSummaryBarCount {
+  color: var(--reviews-green);
+}
+
+.reviewsSummaryBarCount {
+  color: var(--reviews-muted);
+  text-align: right;
+}
+
+.reviewsNoMatch {
+  color: var(--reviews-text);
+  font-size: 0.9375rem;
+  margin: var(--bakery-space-4) 0;
+}
+
+.reviewsTextButton {
+  background: transparent;
+  border: 0;
+  color: var(--reviews-green);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
 }

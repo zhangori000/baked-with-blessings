@@ -3,13 +3,19 @@
 import { usePersistentMenuSceneTone } from '@/components/scenery/usePersistentMenuSceneTone'
 import { BakeryAction, BakeryPageShell, useBakeryAnnouncer } from '@/design-system/bakery'
 import { reviewAnchorId } from '@/features/reviews/links'
+import {
+  MIN_RATINGS_FOR_SUMMARY,
+  REVIEW_RATING_MAX,
+  formatAverageRating,
+  summarizeRatings,
+} from '@/features/reviews/ratings'
 import type {
   PublicReview,
   ReviewTone,
   ReviewWriteContext,
   ReviewsPageData,
 } from '@/features/reviews/types'
-import { PenLine } from 'lucide-react'
+import { PenLine, Star } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import {
   startTransition,
@@ -28,6 +34,7 @@ import {
 } from '../menu/_components/catering-menu-scenery'
 import type { MenuSceneryTone } from '../menu/_components/catering-menu-types'
 import { ReviewRow } from './ReviewRow'
+import { ReviewStars } from './ReviewStars'
 import { ReviewWriteSheet } from './ReviewWriteSheet'
 
 type Props = {
@@ -37,6 +44,13 @@ type Props = {
 }
 
 type ReviewFilter = 'all' | ReviewTone
+/** null = any stars (rated or not); 1..5 = only reviews with exactly that many. */
+type StarFilter = number | null
+
+const STAR_STEPS_DOWN = Array.from(
+  { length: REVIEW_RATING_MAX },
+  (_, index) => REVIEW_RATING_MAX - index,
+)
 
 const PAGE_SIZE = 20
 const STATUS_VISIBLE_MS = 6000
@@ -61,8 +75,10 @@ const filterAnnouncement = (filter: ReviewFilter, count: number) => {
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
-const matchesFilter = (review: PublicReview, filter: ReviewFilter) =>
-  filter === 'all' || review.reviewTone === filter
+const starWord = (stars: number) => (stars === 1 ? '1-star' : `${stars}-star`)
+
+const matchesFilter = (review: PublicReview, filter: ReviewFilter, stars: StarFilter = null) =>
+  (filter === 'all' || review.reviewTone === filter) && (stars === null || review.rating === stars)
 
 export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeContext }: Props) {
   const router = useRouter()
@@ -72,6 +88,7 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
   const [isSceneryPickerOpen, setIsSceneryPickerOpen] = useState(false)
   const [isWriteOpen, setIsWriteOpen] = useState(writeContext.openOnLoad)
   const [filter, setFilter] = useState<ReviewFilter>('all')
+  const [starFilter, setStarFilter] = useState<StarFilter>(null)
   const [renderedCount, setRenderedCount] = useState(PAGE_SIZE)
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set())
   const [highlightedId, setHighlightedId] = useState<string | null>(null)
@@ -97,9 +114,16 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
     return { all: reviews.length, lovedIt, suggestion }
   }, [reviews])
 
+  const ratingSummary = useMemo(
+    () => summarizeRatings(reviews.map((review) => review.rating)),
+    [reviews],
+  )
+  const showRatingSummary =
+    ratingSummary.average !== null && ratingSummary.count >= MIN_RATINGS_FOR_SUMMARY
+
   const filteredReviews = useMemo(
-    () => reviews.filter((review) => matchesFilter(review, filter)),
-    [reviews, filter],
+    () => reviews.filter((review) => matchesFilter(review, filter, starFilter)),
+    [reviews, filter, starFilter],
   )
   const visibleReviews = filteredReviews.slice(0, renderedCount)
   const hasMore = filteredReviews.length > visibleReviews.length
@@ -139,14 +163,17 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
       const review = reviews[index]
 
       let nextFilter = filter
-      if (!matchesFilter(review, filter)) {
+      let nextStars = starFilter
+      if (!matchesFilter(review, filter, starFilter)) {
         nextFilter = 'all'
+        nextStars = null
         setFilter('all')
+        setStarFilter(null)
       }
       const position = reviews
-        .filter((candidate) => matchesFilter(candidate, nextFilter))
+        .filter((candidate) => matchesFilter(candidate, nextFilter, nextStars))
         .findIndex((candidate) => candidate.id === reviewId)
-      if (position >= renderedCount || nextFilter !== filter) {
+      if (position >= renderedCount || nextFilter !== filter || nextStars !== starFilter) {
         setRenderedCount(Math.max(PAGE_SIZE, Math.ceil((position + 1) / PAGE_SIZE) * PAGE_SIZE))
       }
       if (expand) {
@@ -162,7 +189,7 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
       setScrollRequest((current) => current + 1)
       return true
     },
-    [filter, renderedCount, reviews],
+    [filter, renderedCount, reviews, starFilter],
   )
 
   const revealReviewRef = useRef(revealReview)
@@ -239,6 +266,25 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
     announce(filterAnnouncement(nextFilter, nextCount))
   }
 
+  const handleSelectStars = (stars: number) => {
+    const nextStars = starFilter === stars ? null : stars
+    setStarFilter(nextStars)
+    setRenderedCount(PAGE_SIZE)
+    const nextCount = reviews.filter((review) => matchesFilter(review, filter, nextStars)).length
+    announce(
+      nextStars === null
+        ? filterAnnouncement(filter, nextCount)
+        : `Showing ${nextCount} ${starWord(nextStars)} ${nextCount === 1 ? 'review' : 'reviews'}`,
+    )
+  }
+
+  const clearFilters = () => {
+    setFilter('all')
+    setStarFilter(null)
+    setRenderedCount(PAGE_SIZE)
+    announce(filterAnnouncement('all', counts.all))
+  }
+
   const handleToggleRow = useCallback((reviewId: string) => {
     setOpenIds((current) => {
       const next = new Set(current)
@@ -251,6 +297,7 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
   const handlePosted = useCallback(
     ({ reviewId }: { reviewId: string }) => {
       setFilter('all')
+      setStarFilter(null)
       setRenderedCount(PAGE_SIZE)
       setStatusMessage(SUCCESS_MESSAGE)
       postedIdRef.current = reviewId
@@ -292,6 +339,55 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
         <div className="reviewsBody" data-empty={isEmpty || undefined}>
           {isEmpty ? null : (
             <div className="reviewsTools">
+              {showRatingSummary && ratingSummary.average !== null ? (
+                <section aria-label="Ratings" className="reviewsSummary">
+                  <div className="reviewsSummaryScore">
+                    <p className="reviewsSummaryAverage">
+                      {formatAverageRating(ratingSummary.average)}
+                    </p>
+                    <ReviewStars
+                      label={`Average ${formatAverageRating(ratingSummary.average)} out of ${REVIEW_RATING_MAX} stars`}
+                      size="lg"
+                      value={ratingSummary.average}
+                    />
+                    <p className="reviewsSummaryCount">
+                      {ratingSummary.count === 1 ? '1 rating' : `${ratingSummary.count} ratings`}
+                    </p>
+                  </div>
+                  <div
+                    aria-label="Show reviews by stars"
+                    className="reviewsSummaryBars"
+                    role="group"
+                  >
+                    {STAR_STEPS_DOWN.map((stars) => {
+                      const count = ratingSummary.byStars[stars] ?? 0
+                      const share = count / ratingSummary.count
+                      return (
+                        <button
+                          aria-label={`${stars} ${stars === 1 ? 'star' : 'stars'}: ${count === 1 ? '1 review' : `${count} reviews`}`}
+                          aria-pressed={starFilter === stars}
+                          className="reviewsSummaryBar"
+                          disabled={count === 0 && starFilter !== stars}
+                          key={stars}
+                          onClick={() => handleSelectStars(stars)}
+                          type="button"
+                        >
+                          <span aria-hidden="true" className="reviewsSummaryBarStars">
+                            {stars}
+                            <Star />
+                          </span>
+                          <span aria-hidden="true" className="reviewsSummaryBarTrack">
+                            <span style={{ width: `${Math.round(share * 100)}%` }} />
+                          </span>
+                          <span aria-hidden="true" className="reviewsSummaryBarCount">
+                            {count}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                </section>
+              ) : null}
               <div className="reviewsToolsRow">
                 {showChips ? (
                   <div aria-label="Show reviews" className="reviewsChips" role="group">
@@ -348,6 +444,14 @@ export function ReviewsClient({ initialData, initialSceneryTone = 'dawn', writeC
             ) : (
               <>
                 <h2 className="sr-only">All reviews</h2>
+                {visibleReviews.length === 0 ? (
+                  <p className="reviewsNoMatch">
+                    No reviews match.{' '}
+                    <button className="reviewsTextButton" onClick={clearFilters} type="button">
+                      Show all reviews
+                    </button>
+                  </p>
+                ) : null}
                 <ul className="reviewsList">
                   {visibleReviews.map((review) => (
                     <ReviewRow

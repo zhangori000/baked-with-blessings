@@ -9,6 +9,8 @@ import Image from 'next/image'
 import type { MouseEvent } from 'react'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 
+import { ReviewStars } from './ReviewStars'
+
 type ReviewRowProps = {
   review: PublicReview
   expanded: boolean
@@ -140,17 +142,21 @@ function ReviewRowComponent({ review, expanded, onToggle, highlighted }: ReviewR
         <div className="reviewRowMeta">
           <p className="reviewRowMetaText">
             <span className="reviewRowTone" data-tone={isSuggestion ? 'suggestion' : 'loved_it'}>
-              {isSuggestion ? (
+              {/* A rated review leads with its stars; the tone word follows either way. */}
+              {review.rating ? (
+                <ReviewStars value={review.rating} />
+              ) : isSuggestion ? (
                 <Lightbulb aria-hidden="true" className="reviewRowToneIcon" />
               ) : (
                 <Heart aria-hidden="true" className="reviewRowToneIcon" fill="currentColor" />
               )}
               {isSuggestion ? 'Suggestion' : 'Loved it'}
             </span>
-            {' · '}
-            {review.customerName}
-            {' · '}
-            <time dateTime={review.createdAt}>{formatReviewDate(review.createdAt)}</time>
+            {/* When the line runs out of room, the name shortens; the tone and date stay whole. */}
+            <span className="reviewRowMetaName">{review.customerName}</span>
+            <time className="reviewRowMetaDate" dateTime={review.createdAt}>
+              {formatReviewDate(review.createdAt)}
+            </time>
           </p>
           <button
             aria-controls={moreId}

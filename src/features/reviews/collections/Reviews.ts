@@ -32,7 +32,7 @@ export const Reviews: CollectionConfig = {
     update: adminOnly,
   },
   admin: {
-    defaultColumns: ['title', 'order', 'publicStatus', 'responseStatus', 'createdAt'],
+    defaultColumns: ['title', 'rating', 'order', 'publicStatus', 'responseStatus', 'createdAt'],
     group: 'Review System',
     useAsTitle: 'title',
   },
@@ -200,6 +200,23 @@ export const Reviews: CollectionConfig = {
         { label: 'I have a suggestion', value: 'suggestion' },
       ],
       required: true,
+    },
+    {
+      name: 'rating',
+      type: 'number',
+      label: 'Stars',
+      admin: {
+        description:
+          "The customer's own star rating, 1 to 5. Empty when they did not pick one. Only the customer sets this.",
+        readOnly: true,
+        step: 1,
+      },
+      max: 5,
+      min: 1,
+      validate: (value: number | null | undefined) =>
+        value == null || (Number.isInteger(value) && value >= 1 && value <= 5)
+          ? true
+          : 'Stars must be a whole number from 1 to 5.',
     },
     {
       name: 'title',

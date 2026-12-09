@@ -16,6 +16,7 @@ import type { FormEvent } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 
 import { ReviewOrderPicker } from './ReviewOrderPicker'
+import { ReviewStarsInput } from './ReviewStars'
 import './review-write.css'
 
 export type ReviewWriteSheetProps = {
@@ -65,6 +66,8 @@ const socialFields: SocialField[] = [
 ]
 
 type Draft = {
+  /** Optional 1 to 5 stars; null = none picked. */
+  rating: number | null
   reviewTone: 'loved_it' | 'suggestion'
   title: string
   body: string
@@ -103,6 +106,7 @@ const emptyDraft = (): Draft => ({
   customerEmail: '',
   customerName: undefined,
   extrasOpen: false,
+  rating: null,
   reviewTone: 'loved_it',
   selectedKey: undefined,
   socials: emptySocials(),
@@ -387,6 +391,11 @@ export function ReviewWriteSheet({
 
             <fieldset className="reviewWriteGroup">
               <legend className="reviewWriteLegend">How was it?</legend>
+              <ReviewStarsInput
+                name="rating"
+                onChange={(value) => update('rating', value)}
+                value={draft.rating}
+              />
               <div className="reviewWriteTone">
                 <label>
                   <input

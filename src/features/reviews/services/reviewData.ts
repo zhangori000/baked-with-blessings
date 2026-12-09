@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { parseReviewRating } from '@/features/reviews/ratings'
 import {
   REVIEW_TENANT_ID,
   type PublicReview,
@@ -228,6 +229,7 @@ export const serializeReview = (doc: unknown): PublicReview => {
       ? review.photos.map(getPhoto).filter(isPublicReviewPhoto)
       : [],
     publicSocials: getPublicSocials(review),
+    rating: parseReviewRating(review.rating),
     reviewTone: review.reviewTone === 'suggestion' ? 'suggestion' : ('loved_it' as ReviewTone),
     responseStatus:
       typeof review.responseStatus === 'string'
