@@ -80,6 +80,27 @@ const phoneGroundBand = 190
 const keyboardStep = 24
 const prefsKey = 'baked-with-blessings-spawn-tray'
 
+/** Spawned sprites and creatures, and the controls for steering one. Pressing these keeps the tray up. */
+const SCENE_PLAY_AREAS = '.ecoLayer, .ecoControlHud, .sceneSpawnLayer'
+
+/** Anything else a visitor can press. Pressing one of these closes the tray. */
+const OTHER_CONTROLS = [
+  'a[href]',
+  'button',
+  'input',
+  'label',
+  'select',
+  'summary',
+  'textarea',
+  '[role="button"]',
+  '[role="checkbox"]',
+  '[role="link"]',
+  '[role="menuitem"]',
+  '[role="option"]',
+  '[role="switch"]',
+  '[role="tab"]',
+].join(', ')
+
 type TrayLayout = 'bar' | 'float' | 'side'
 
 type TrayPrefs = {
@@ -592,6 +613,49 @@ export function SpawnTray({
     window.addEventListener('keydown', handleKeyDown)
 
     return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [close, open])
+
+  // The tray is not modal, but only one panel should be up at a time: pressing any other button
+  // or link on the page (the header icons, Write a review, Change scenery) closes it. Playing with
+  // what was spawned, such as tapping a creature or its steering buttons, keeps it open.
+  useEffect(() => {
+    if (!open) {
+      return
+    }
+
+    const closeForOtherControl = (event: Event) => {
+      const target = event.target
+
+      if (!(target instanceof Element)) {
+        return
+      }
+
+      if (panelRef.current?.contains(target) || triggerRef.current?.contains(target)) {
+        return
+      }
+
+      if (target.closest(SCENE_PLAY_AREAS) || !target.closest(OTHER_CONTROLS)) {
+        return
+      }
+
+      close(false)
+    }
+
+    // Pointer presses close it before the other control opens its own panel. A keyboard press
+    // arrives only as a click with no pointer detail.
+    const closeForKeyboardClick = (event: globalThis.MouseEvent) => {
+      if (event.detail === 0) {
+        closeForOtherControl(event)
+      }
+    }
+
+    document.addEventListener('pointerdown', closeForOtherControl, true)
+    document.addEventListener('click', closeForKeyboardClick, true)
+
+    return () => {
+      document.removeEventListener('pointerdown', closeForOtherControl, true)
+      document.removeEventListener('click', closeForKeyboardClick, true)
+    }
   }, [close, open])
 
   const measureEdges = useCallback(() => {
