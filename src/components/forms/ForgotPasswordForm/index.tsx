@@ -6,6 +6,7 @@ import { Message } from '@/components/Message'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { BakeryPageLead, BakeryPageTitle } from '@/design-system/bakery'
 import { useAuth } from '@/providers/Auth'
 import React, { Fragment, useCallback, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -59,14 +60,11 @@ export const ForgotPasswordForm: React.FC = () => {
     <Fragment>
       {!success && (
         <React.Fragment>
-          <h1 className="text-xl mb-4">Forgot Password</h1>
-          <div className="prose dark:prose-invert mb-8">
-            <p>
-              Enter the email address or phone number connected to your account. Email-based
-              accounts will receive a reset email. Phone-based accounts will receive a 6-digit
-              verification code.
-            </p>
-          </div>
+          <BakeryPageTitle>Forgot your password?</BakeryPageTitle>
+          <BakeryPageLead className="mb-8">
+            Enter the email or phone number on your account. Email accounts get a reset link; phone
+            accounts get a 6-digit code.
+          </BakeryPageLead>
           <form className="max-w-lg" onSubmit={handleSubmit(onSubmit)}>
             <Message className="mb-8" error={error} />
 
@@ -146,14 +144,12 @@ export const ForgotPasswordForm: React.FC = () => {
       )}
       {success && (
         <React.Fragment>
-          <h1 className="text-xl mb-4">Request submitted</h1>
-          <div className="prose dark:prose-invert">
-            <p>
-              {resetSuccessful
-                ? 'Your password has been reset. You can now log in with your new password.'
-                : 'If your account uses email recovery, check your inbox for a password reset link.'}
-            </p>
-          </div>
+          <BakeryPageTitle>{resetSuccessful ? 'Password reset' : 'Check your email'}</BakeryPageTitle>
+          <BakeryPageLead>
+            {resetSuccessful
+              ? 'Your password has been reset. You can now log in with your new password.'
+              : 'If your account uses email recovery, check your inbox for a password reset link.'}
+          </BakeryPageLead>
         </React.Fragment>
       )}
     </Fragment>
