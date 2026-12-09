@@ -6,6 +6,7 @@ import {
   CATERING_FLAVOR_CATEGORY_SLUG,
   CATERING_PACKAGES_CATEGORY_SLUG,
 } from '@/features/products/cateringPackages'
+import { getHolidayNotice } from '@/features/holiday/holidaySpecial'
 import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
 import { measureServerStep } from '@/utilities/devTiming'
 import { Cormorant_Garamond } from 'next/font/google'
@@ -24,12 +25,19 @@ const cateringSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata = buildStaticMetadata({
-  description:
-    'Order this week’s cookie flavors individually, build your own boxes, or order catering in any flavor we’ve ever baked.',
-  path: '/menu',
-  title: 'Menu',
-})
+// A function, not a constant, so the holiday wording drops back to the regular
+// description on its own after the run's end date.
+export function generateMetadata() {
+  const holiday = getHolidayNotice()
+
+  return buildStaticMetadata({
+    description: holiday
+      ? `Order the holiday cookie flavors one at a time or in a box of four, or order catering in any flavor we’ve ever baked. ${holiday.deadline}.`
+      : 'Order this week’s cookie flavors individually, build your own boxes, or order catering in any flavor we’ve ever baked.',
+    path: '/menu',
+    title: 'Menu',
+  })
+}
 
 const cateringProductSelect = {
   categories: true,

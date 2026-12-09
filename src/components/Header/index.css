@@ -2163,6 +2163,29 @@ body:has(.accountSceneryRoute) .siteHeaderViewport::after {
   padding: 1.05rem 1.1rem 1.2rem;
 }
 
+/* The list pane keeps its title and tabs in place; only the notes scroll. */
+.announcementsInboxListPane {
+  display: flex;
+  flex-direction: column;
+  overflow-y: hidden;
+  padding-bottom: 0;
+}
+
+.announcementsInboxListPane > .announcementsInboxHeader,
+.announcementsInboxListPane > .announcementsInboxTabs,
+.announcementsInboxListPane > .announcementsInboxGroupLabel {
+  flex: none;
+}
+
+.announcementsInboxListPane > .announcementsInboxRows {
+  flex: 1 1 auto;
+  align-content: start;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: 1.2rem;
+}
+
 .announcementsInboxHeader {
   display: flex;
   align-items: flex-start;
@@ -2198,12 +2221,42 @@ body:has(.accountSceneryRoute) .siteHeaderViewport::after {
   letter-spacing: -0.04em;
 }
 
-.announcementsInboxGroup {
-  margin-top: 0.35rem;
+.announcementsInboxTabs {
+  display: flex;
+  gap: 1.1rem;
+  margin: 0 0 0.35rem;
+  border-bottom: 1px solid rgb(28 24 16 / 10%);
 }
 
-.announcementsInboxGroup + .announcementsInboxGroup {
-  margin-top: 0.85rem;
+.announcementsInboxTab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  margin: 0 0 -1px;
+  padding: 0.35rem 0 0.5rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: rgb(28 24 16 / 52%);
+  font-size: 0.86rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.announcementsInboxTab.is-active {
+  border-bottom-color: currentColor;
+  color: rgb(28 24 16 / 92%);
+}
+
+.announcementsInboxTab:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.announcementsInboxTabCount {
+  color: rgb(28 24 16 / 45%);
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
 .announcementsInboxGroupLabel {

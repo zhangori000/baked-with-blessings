@@ -1,4 +1,9 @@
 export type CookieSeedSpec = {
+  /**
+   * The baker's own ingredient list, in her order. Printed on the cookie's
+   * info card under the description. Omit when she has not given one.
+   */
+  ingredients?: string[]
   mediaAlt: string
   metaDescription: string
   /** Cents. Omit to use the flat mini default. */
@@ -204,5 +209,76 @@ export const cookieCatalog: CookieSeedSpec[] = [
     summary:
       'Freshly baked Dirty Chai with a brown butter chai-infused base, espresso white chocolate, caramelized white chocolate, and flaky sea salt. The sophisticated way to handle your morning caffeine fix.',
     title: 'Dirty Chai',
+  },
+  // Holiday specials, December 2026 (see src/features/holiday/holidaySpecial.ts).
+  // Descriptions and ingredient lists are the baker's own words. Hot Chocolate
+  // is a new flavor: it is not the older S'mores cookie (slug `smores`), which
+  // stays as it is.
+  {
+    ingredients: [
+      'flour',
+      'sugar',
+      'butter',
+      'eggs',
+      'hot cocoa mix',
+      'cocoa powder',
+      'marshmallows',
+      'milk chocolate',
+    ],
+    mediaAlt: 'Hot Chocolate cookie',
+    metaDescription: 'Chocolate cookie, melted chocolate, toasted marshmallow.',
+    priceInUSD: defaultCookiePriceInUSD,
+    slug: 'hot-chocolate',
+    sourceFilename: 'cookie-singular-hot-chocolate.png',
+    summary: 'Chocolate cookie, melted chocolate, toasted marshmallow.',
+    title: 'Hot Chocolate',
+  },
+  {
+    ingredients: ['flour', 'sugar', 'butter', 'eggs', 'chocolate', 'saltines'],
+    mediaAlt: 'Christmas Crack cookie',
+    metaDescription: 'Loaded with saltine toffee, chocolate & holiday sprinkles.',
+    priceInUSD: defaultCookiePriceInUSD,
+    slug: 'christmas-crack',
+    sourceFilename: 'cookie-singular-christmas-crack.png',
+    summary: 'Loaded with saltine toffee, chocolate & holiday sprinkles.',
+    title: 'Christmas Crack',
+  },
+  {
+    ingredients: [
+      'flour',
+      'sugar',
+      'butter',
+      'graham crackers',
+      'eggs',
+      'cranberry',
+      'orange',
+      'cinnamon',
+      'lemon',
+    ],
+    mediaAlt: 'Cranberry Tart cookie cup',
+    metaDescription: 'Buttery cookie cup filled with cranberry.',
+    priceInUSD: defaultCookiePriceInUSD,
+    slug: 'cranberry-tart',
+    sourceFilename: 'cookie-singular-cranberry-tart.png',
+    summary: 'Buttery cookie cup filled with cranberry.',
+    title: 'Cranberry Tart',
+  },
+  {
+    ingredients: [
+      'flour',
+      'sugar',
+      'butter',
+      'eggs',
+      'matcha',
+      'glutinous rice flour',
+      'white chocolate',
+    ],
+    mediaAlt: 'Matcha Mochi cookie',
+    metaDescription: 'Matcha cookie with white chocolate & mochi.',
+    priceInUSD: defaultCookiePriceInUSD,
+    slug: 'matcha-mochi',
+    sourceFilename: 'cookie-singular-matcha-mochi.png',
+    summary: 'Matcha cookie with white chocolate & mochi.',
+    title: 'Matcha Mochi',
   },
 ]

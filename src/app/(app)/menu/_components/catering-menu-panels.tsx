@@ -4,6 +4,7 @@ import { Price } from '@/components/Price'
 import { ProgressGarden } from '@/components/ProgressGarden'
 import { FlowerSprite } from '@/components/flowers/FlowerSprite'
 import { BakeryCard, BakeryPressable, SceneButton } from '@/design-system/bakery'
+import { holidaySpecial, isHolidaySpecialActive } from '@/features/holiday/holidaySpecial'
 import type { Product } from '@/payload-types'
 import { cn } from '@/utilities/cn'
 import { Minus, Plus } from 'lucide-react'
@@ -650,6 +651,55 @@ export function MiniBoxBuilderPanel({
   const remaining = Math.max(0, capacity - boxTotal)
   const canAddStep = remaining >= step
 
+  // Holiday boxes hold one of each holiday flavor, so they open already filled
+  // that way. The customer can still change the mix with the steppers. This
+  // only applies while the holiday run is on and the box offers exactly the
+  // holiday flavors, one slot each; every other box (and every box after the
+  // run) starts empty as before. See src/features/holiday/holidaySpecial.ts.
+  const startsWithOneOfEach = React.useMemo(() => {
+    if (step !== 1 || capacity !== selectableFlavors.length || !isHolidaySpecialActive()) {
+      return false
+    }
+
+    const offeredTitles = new Set(selectableFlavors.map((flavor) => flavor.title))
+
+    return holidaySpecial.flavors.every((flavor) => offeredTitles.has(flavor.title))
+  }, [capacity, selectableFlavors, step])
+  const hasStartedBoxRef = React.useRef(false)
+  const previousBoxTotalRef = React.useRef(boxTotal)
+  const clearedByCustomerRef = React.useRef(false)
+
+  React.useEffect(() => {
+    const previousBoxTotal = previousBoxTotalRef.current
+    previousBoxTotalRef.current = boxTotal
+
+    if (!startsWithOneOfEach || boxTotal > 0) {
+      return
+    }
+
+    // Fill on first open, and again after a full box went to the cart (so the
+    // next box starts the same way). Not after the customer pressed Clear or
+    // took cookies out one by one: an empty box they made stays empty.
+    const isFirstOpen = !hasStartedBoxRef.current
+    const wasAddedToCart = previousBoxTotal >= capacity && !clearedByCustomerRef.current
+    clearedByCustomerRef.current = false
+
+    if (!isFirstOpen && !wasAddedToCart) {
+      return
+    }
+
+    hasStartedBoxRef.current = true
+    selectableFlavors.forEach((flavor) => onIncrement(flavor.id))
+    // onIncrement is a new function on every parent render; boxTotal is the
+    // only change this effect needs to react to.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boxTotal, capacity, selectableFlavors, startsWithOneOfEach])
+
+  const handleClearBox = () => {
+    clearedByCustomerRef.current = true
+    onClearBox()
+  }
+
   return (
     <>
       {renderPersuasionPanel(
@@ -729,7 +779,7 @@ export function MiniBoxBuilderPanel({
             {boxTotal > 0 ? (
               <BakeryPressable
                 className="cateringPanelClearButton inline-flex min-h-[3rem] items-center justify-center rounded-full px-4 text-[0.84rem] font-semibold tracking-[-0.01em] transition duration-200"
-                onClick={onClearBox}
+                onClick={handleClearBox}
                 type="button"
               >
                 Clear
