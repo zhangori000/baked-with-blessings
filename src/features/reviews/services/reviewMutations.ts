@@ -2,6 +2,7 @@ import type { File, Payload } from 'payload'
 
 import { REVIEW_TENANT_ID } from '@/features/reviews/types'
 import { getOwnerReviewNotificationRecipients } from '@/utilities/email/contactChannels'
+import { formatBakeryDateTime } from '@/utilities/businessInfo'
 import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 
@@ -72,10 +73,9 @@ const sendOwnerReviewNotification = async ({
   const serverURL = getServerSideURL()
   const reviewID = review.id
   const adminURL = `${serverURL}/admin/collections/reviews/${reviewID}`
-  const submittedAt =
-    typeof review.createdAt === 'string'
-      ? new Date(review.createdAt).toLocaleString('en-US')
-      : new Date().toLocaleString('en-US')
+  const submittedAt = formatBakeryDateTime(
+    typeof review.createdAt === 'string' ? review.createdAt : new Date(),
+  )
   const customerName =
     typeof review.customerName === 'string' ? review.customerName : 'Bakery guest'
   const customerEmail = typeof review.customerEmail === 'string' ? review.customerEmail : ''

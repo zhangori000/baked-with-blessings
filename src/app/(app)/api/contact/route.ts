@@ -1,5 +1,6 @@
 import config from '@/payload.config'
 import { getOwnerContactNotificationRecipients } from '@/utilities/email/contactChannels'
+import { formatBakeryDateTime } from '@/utilities/businessInfo'
 import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 import { getPayload } from 'payload'
@@ -84,7 +85,7 @@ export const POST = async (request: Request) => {
     const companyName =
       process.env.COMPANY_NAME?.trim() || process.env.SITE_NAME?.trim() || 'Baked with Blessings'
     const safeSubject = subject || 'Website contact message'
-    const submittedAt = new Date().toLocaleString('en-US')
+    const submittedAt = formatBakeryDateTime(new Date())
     const sourceURL = getServerSideURL()
     const emailSubject = `New ${companyName} contact message - ${safeSubject}`
 

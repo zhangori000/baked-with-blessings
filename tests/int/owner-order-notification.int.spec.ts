@@ -83,6 +83,19 @@ describe('buildOwnerOrderEmail', () => {
   })
 })
 
+describe('times in owner emails', () => {
+  it("shows when an order was placed on the bakery's clock, not the server's", () => {
+    // 6:17 PM UTC is 12:17 PM in Minnesota. The server formats in UTC.
+    const { text } = buildOwnerOrderEmail({
+      adminURL: 'https://example.test/admin/collections/orders/2',
+      companyName: 'Baked with Blessings',
+      order: makeOrder({ createdAt: '2026-12-09T18:17:05.000Z', manualPaymentMethod: 'in_person' }),
+    })
+
+    expect(text).toContain('Placed: Dec 9, 2026, 12:17 PM CST')
+  })
+})
+
 describe('buildOwnerOrderPaidOnlineEmail', () => {
   it('tells the baker a pay-at-pickup order is settled so she does not collect again', () => {
     const { subject, text } = buildOwnerOrderPaidOnlineEmail({

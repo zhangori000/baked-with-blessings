@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import type { Customer, FeatureRequest } from '@/payload-types'
 import { getOwnerFeatureRequestNotificationRecipients } from '@/utilities/email/contactChannels'
+import { formatBakeryDateTime } from '@/utilities/businessInfo'
 import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
 
@@ -52,9 +53,7 @@ export const sendOwnerFeatureRequestNotification = async ({
   const visibilityLabel = isPrivate ? 'PRIVATE DM' : 'public'
   const subject = `${companyName} feature request (${visibilityLabel}): ${request.title || 'Untitled'}`
   const submitterLines = getSubmitterLines(request)
-  const createdAt = request.createdAt
-    ? new Date(request.createdAt).toLocaleString('en-US')
-    : 'Unknown'
+  const createdAt = request.createdAt ? formatBakeryDateTime(request.createdAt) : 'Unknown'
 
   const text = [
     `New ${visibilityLabel} feature request`,

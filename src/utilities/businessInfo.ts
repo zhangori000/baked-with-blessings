@@ -23,6 +23,24 @@ export const businessState = 'MN'
 export const businessStateFull = 'Minnesota'
 export const businessTimeZone = 'America/Chicago'
 
+const bakeryDateTimeFormat = new Intl.DateTimeFormat('en-US', {
+  day: 'numeric',
+  hour: 'numeric',
+  minute: '2-digit',
+  month: 'short',
+  timeZone: businessTimeZone,
+  timeZoneName: 'short',
+  year: 'numeric',
+})
+
+/**
+ * A moment as the bakery's clock shows it, for example "Dec 9, 2026, 12:17 PM
+ * CST". The server runs on UTC, so formatting without the time zone prints a
+ * time six hours off with nothing to say so.
+ */
+export const formatBakeryDateTime = (value: Date | number | string) =>
+  bakeryDateTimeFormat.format(new Date(value))
+
 /** Plain-language service area shown to customers. */
 export const serviceAreaShort = 'Plymouth and much of the Twin Cities metro'
 

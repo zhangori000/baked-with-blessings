@@ -4,6 +4,7 @@ import type { Order, Product, Variant } from '@/payload-types'
 import { getOwnerNotificationRecipients } from '@/utilities/email/contactChannels'
 import { getVariantDisplayLabel } from '@/utilities/email/orderItemLabels'
 import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
+import { formatBakeryDateTime } from '@/utilities/businessInfo'
 import { getServerSideURL } from '@/utilities/getURL'
 import { classifyOrderPayment } from '@/utilities/orderPayment'
 
@@ -182,7 +183,7 @@ export const getOwnerPaymentSummary = (order: Order): OwnerPaymentSummary => {
 
   if (kind === 'venmo') {
     const reportedAt = order.manualPaymentReportedAt
-      ? new Date(order.manualPaymentReportedAt).toLocaleString('en-US')
+      ? formatBakeryDateTime(order.manualPaymentReportedAt)
       : 'not recorded'
 
     return {
@@ -255,7 +256,7 @@ export const buildOwnerOrderEmail = ({
   order,
 }: BuildOwnerOrderEmailArgs) => {
   const total = formatMoney(order.amount, order.currency || 'USD')
-  const createdAt = order.createdAt ? new Date(order.createdAt).toLocaleString('en-US') : 'Unknown'
+  const createdAt = order.createdAt ? formatBakeryDateTime(order.createdAt) : 'Unknown'
   const contactLines = getCustomerContactLines(order)
   const addressLines = getAddressLines(order)
   const itemLines = getItemLines(order)
