@@ -52,6 +52,8 @@ import {
 } from './constants'
 import { AccountGlyph, BagGlyph } from './HeaderGlyphs'
 import { appMenuFlowerTones, HeaderMenuCard } from './HeaderMenuCard'
+// The small "till Dec 20" note next to the holiday nav label (.holidayNavNote).
+import '@/components/holiday/holiday.css'
 import { MobileMenu } from './MobileMenu'
 import { useHeaderVisibility } from './useHeaderVisibility'
 
@@ -665,6 +667,13 @@ export function HeaderClient({ announcements, brand, header, sitePages, textsOff
                           onClick={closeActiveHeaderPanel}
                         >
                           {item.label}
+                          {/* Holiday run only. The space keeps it read as two words. */}
+                          {item.note ? (
+                            <>
+                              {' '}
+                              <span className="holidayNavNote">{item.note}</span>
+                            </>
+                          ) : null}
                         </Link>
                       )}
 

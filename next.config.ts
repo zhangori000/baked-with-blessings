@@ -27,6 +27,10 @@ const nextConfig: NextConfig = {
       {
         pathname: '/api/media/file/**',
       },
+      // Cookie photos kept in /public (the holiday note in the inbox shows them small).
+      {
+        pathname: '/cookie-singular-*.png',
+      },
     ],
     qualities: [90, 95, 100],
     remotePatterns: [

@@ -1,3 +1,4 @@
+import { getHolidayNotice, type HolidayNotice } from '@/features/holiday/holidaySpecial'
 import type { Header } from '@/payload-types'
 import type { SitePagesFlags } from '@/utilities/getSitePages'
 import {
@@ -58,6 +59,8 @@ export type HeaderNavigationItem = {
   id: string
   href: string
   label: string
+  /** A few small words next to the label, for example "till Dec 20". */
+  note?: string
   kind?: 'link' | 'apps' | 'announcements'
   panel: {
     eyebrow: string
@@ -339,7 +342,69 @@ const filterNavigationItemForSitePages = (
 export const headerAnnouncement =
   'Fresh bakes daily. Custom cake orders and pickup help are one click away.'
 
-export const buildHeaderNavigation = (menu: Header['navItems'], sitePages?: SitePagesFlags) => {
+/**
+ * Holiday run: "Specials of the Week" becomes "Holiday Specials" with the last
+ * order day as a small note, and the copy that said "this week" says "holiday".
+ * `notice` is null when the run is off or past its end date, which puts the
+ * regular wording back with no edit here (see features/holiday/holidaySpecial).
+ */
+const applyHolidayWording = (
+  item: HeaderNavigationItem,
+  notice: HolidayNotice | null,
+): HeaderNavigationItem => {
+  if (!notice) return item
+
+  if (item.id === 'cookies-of-the-month') {
+    const availability = `Available ${notice.navNote}`
+
+    return {
+      ...item,
+      label: notice.navLabel,
+      note: notice.navNote,
+      panel: {
+        ...item.panel,
+        eyebrow: availability,
+        description: `Four holiday flavors, baked for a short run. ${notice.deadline}.`,
+        cards: [
+          {
+            description: `See the four holiday flavors, with direct add-to-cart actions in one place. ${notice.deadline}.`,
+            eyebrow: availability,
+            href: item.href,
+            title: 'View the holiday specials',
+            tone: 'dark',
+          },
+        ],
+        links: [
+          {
+            description: 'Open the holiday specials.',
+            href: item.href,
+            label: 'View the holiday specials',
+          },
+        ],
+      },
+    }
+  }
+
+  if (item.id === 'menu') {
+    return {
+      ...item,
+      panel: {
+        ...item.panel,
+        description:
+          'The holiday flavors as single cookies or boxes of four, and catering in any flavor.',
+        cards: item.panel.cards.map((card) => ({
+          ...card,
+          description:
+            'Order the holiday flavors as single cookies, switch to Bundles for a box of four, or Catering for any flavor we’ve ever baked.',
+        })),
+      },
+    }
+  }
+
+  return item
+}
+
+const resolveHeaderNavigation = (menu: Header['navItems'], sitePages?: SitePagesFlags) => {
   if (!menu?.length) {
     return sitePages
       ? fallbackHeaderNavigation.map((item) => filterNavigationItemForSitePages(item, sitePages))
@@ -374,6 +439,18 @@ export const buildHeaderNavigation = (menu: Header['navItems'], sitePages?: Site
   return sitePages
     ? navigationItems.map((item) => filterNavigationItemForSitePages(item, sitePages))
     : navigationItems
+}
+
+export const buildHeaderNavigation = (
+  menu: Header['navItems'],
+  sitePages?: SitePagesFlags,
+  now: Date = new Date(),
+) => {
+  const holidayNotice = getHolidayNotice(now)
+
+  return resolveHeaderNavigation(menu, sitePages).map((item) =>
+    applyHolidayWording(item, holidayNotice),
+  )
 }
 
 const isRouteActive = (pathname: string, href: string) => {

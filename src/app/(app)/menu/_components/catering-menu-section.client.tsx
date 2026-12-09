@@ -13,6 +13,7 @@ import {
   bakerySceneThemes,
   useBakeryAnnouncer,
 } from '@/design-system/bakery'
+import { getHolidayNoticeForLineup } from '@/features/holiday/holidaySpecial'
 import { buildCookiePosterAsset, hasReceiptBody } from '@/features/products/cookieDisplayData'
 import type { Product } from '@/payload-types'
 import { extractRichTextPlainText } from '@/utilities/extractRichTextPlainText'
@@ -667,6 +668,9 @@ export function CateringMenuSection({
   const orderedProducts = useMemo(() => sortProductsForDisplay(products), [products])
   const cateringGroups = useMemo(() => groupCateringPackages(cateringPackages), [cateringPackages])
   const hasRegularItems = regularItems.length > 0
+  // Null unless the holiday run is on and the flavors on the menu are the holiday four, so the
+  // regular sentence comes back with no edit here once the run ends.
+  const holidayNotice = getHolidayNoticeForLineup(regularItems.map((item) => item.slug))
   const availableSections = useMemo(
     () =>
       menuSectionTabDefs.filter((tab) =>
@@ -856,7 +860,9 @@ export function CateringMenuSection({
         sceneryTone={heroSceneryTone}
         summary={
           hasRegularItems
-            ? 'Order this week’s flavors as single cookies or build-your-own boxes. Planning an event? Catering comes in any flavor we’ve ever baked.'
+            ? holidayNotice
+              ? 'Order the holiday flavors as single cookies or a box of four. Planning an event? Catering comes in any flavor we’ve ever baked.'
+              : 'Order this week’s flavors as single cookies or build-your-own boxes. Planning an event? Catering comes in any flavor we’ve ever baked.'
             : undefined
         }
         title="Menu"

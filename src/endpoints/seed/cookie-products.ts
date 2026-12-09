@@ -16,6 +16,8 @@ const allergyNoteBySlug: Record<string, string> = {
     'Allergy: contains walnuts and is baked in a shared kitchen with wheat, milk, eggs, soy, peanuts, and tree nuts.',
   'dubai-chocolate':
     'Allergy: contains pistachio cream and is baked in a shared kitchen with wheat, milk, eggs, soy, peanuts, and tree nuts.',
+  'hot-chocolate':
+    'Allergy: marshmallow may contain gelatin; baked in a shared kitchen with wheat, milk, eggs, soy, peanuts, and tree nuts.',
   'peanut-butter-cup':
     'Allergy: contains peanut butter and peanut butter cup pieces.',
   smores:
@@ -61,8 +63,17 @@ const buildStoredAllergenLine = (slug: string) => {
   return `${parts.join('. ')}.`
 }
 
+export const buildIngredientsLine = (ingredients: string[]) =>
+  `Ingredients: ${ingredients.join(', ')}.`
+
+// Summary, then the baker's ingredient list when she has given one, then the
+// allergen line. Flavors without a list keep the two-paragraph body they had.
 const createCookieInfoBody = (spec: CookieSeedSpec) =>
-  createSegmentedParagraphsRichText([[spec.summary], [buildStoredAllergenLine(spec.slug)]])
+  createSegmentedParagraphsRichText([
+    [spec.summary],
+    ...(spec.ingredients?.length ? [[buildIngredientsLine(spec.ingredients)]] : []),
+    [buildStoredAllergenLine(spec.slug)],
+  ])
 
 export const buildPosterData = (spec: CookieSeedSpec) => {
   return {
