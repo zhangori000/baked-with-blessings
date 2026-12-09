@@ -1,4 +1,4 @@
-import type { WinterTray } from './winterTray'
+import type { WinterMilestone, WinterTray } from './winterTray'
 
 // Santa's Village: the tiles in its spawn tray, in the order the visitor sees them. The shared
 // snow cloud is added in front by `spawnables.ts`. On a phone the tray is one scrolling row, so
@@ -19,4 +19,13 @@ export const santaVillageTray: WinterTray = {
     { id: 'yule-tree', label: 'Christmas tree' },
     { id: 'present', label: 'Present' },
   ],
+}
+
+// Gingerbread men the visitor spawns from the tray before the giant gingerbread turns up.
+export const giantGingerbreadMilestone: WinterMilestone = {
+  at: 8,
+  nearText: 'The giant gingerbread is coming…',
+  noun: 'gingerbreads',
+  tally: 'gingerbread-spawned',
+  text: 'Giant gingerbread at 8 gingerbreads',
 }

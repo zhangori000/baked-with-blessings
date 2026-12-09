@@ -10,9 +10,21 @@ export type WinterTile = {
   label: string
 }
 
+/**
+ * A goal shown under the tray with a progress bar, counted with `world.tally(<tally>)`. It reads
+ * "Something big happens at <at> <noun>" unless it says what happens in `text`; once it is close,
+ * `nearText` (or "Something big is coming…").
+ */
+export type WinterMilestone = {
+  at: number
+  nearText?: string
+  noun: string
+  tally: string
+  text?: string
+}
+
 export type WinterTray = {
-  /** "Something big happens at <at> <noun>": counted with `world.tally(<tally>)`. */
-  milestone?: { at: number; noun: string; tally: string }
+  milestone?: WinterMilestone
   /** Art lives at `/spawnables/<prefix>-<icon or id>.svg`. */
   prefix: string
   tiles: readonly WinterTile[]

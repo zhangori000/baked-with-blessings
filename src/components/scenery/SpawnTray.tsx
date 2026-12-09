@@ -32,7 +32,7 @@ import { cn } from '@/utilities/cn'
 
 import { ecosystemSpecies } from './ecosystem/species'
 import type { SceneTone } from './menuHeroScenery'
-import { sceneSpawnablesByScene, spawnMilestoneByScene, type SceneSpawnable } from './spawnables'
+import { sceneSpawnablesByScene, spawnMilestonesByScene, type SceneSpawnable } from './spawnables'
 
 import './scene-spawn.css'
 
@@ -422,11 +422,15 @@ export function SpawnTray({
   const selectedWeakKeys = new Set(selectedMatchups?.weak.map((chip) => chip.key) ?? [])
   const total = items.reduce((sum, item) => sum + (counts[item.id] ?? 0), 0)
   const layout: TrayLayout = prefs.layout ?? (narrow ? 'bar' : 'float')
-  const milestone = spawnMilestoneByScene[sceneTone]
-  const milestoneProgress = milestone ? Math.min(milestone.at, tallies?.[milestone.tally] ?? 0) : 0
-  const milestoneNear = milestone
-    ? milestoneProgress >= milestone.at - Math.min(5, Math.ceil(milestone.at * 0.4))
-    : false
+  const milestones = (spawnMilestonesByScene[sceneTone] ?? []).map((milestone) => {
+    const progress = Math.min(milestone.at, tallies?.[milestone.tally] ?? 0)
+
+    return {
+      ...milestone,
+      near: progress >= milestone.at - Math.min(5, Math.ceil(milestone.at * 0.4)),
+      progress,
+    }
+  })
 
   const updatePrefs = useCallback((next: Partial<TrayPrefs>) => writePrefs(next), [])
 
@@ -1038,24 +1042,29 @@ export function SpawnTray({
               <span aria-live="polite" className="sr-only">
                 {announcement}
               </span>
-              {milestone ? (
-                <div className="spawnTrayMilestone" data-near={milestoneNear || undefined}>
+              {milestones.map((milestone) => (
+                <div
+                  className="spawnTrayMilestone"
+                  data-near={milestone.near || undefined}
+                  key={milestone.tally}
+                >
                   <span className="spawnTrayMilestoneText">
-                    {milestoneNear
-                      ? 'Something big is coming…'
-                      : `Something big happens at ${milestone.at} ${milestone.noun}`}
+                    {milestone.near
+                      ? (milestone.nearText ?? 'Something big is coming…')
+                      : (milestone.text ??
+                        `Something big happens at ${milestone.at} ${milestone.noun}`)}
                   </span>
                   <span className="spawnTrayMilestoneCount">
-                    {milestoneProgress}/{milestone.at}
+                    {milestone.progress}/{milestone.at}
                   </span>
                   <span aria-hidden="true" className="spawnTrayMilestoneTrack">
                     <span
                       className="spawnTrayMilestoneFill"
-                      style={{ width: `${(milestoneProgress / milestone.at) * 100}%` }}
+                      style={{ width: `${(milestone.progress / milestone.at) * 100}%` }}
                     />
                   </span>
                 </div>
-              ) : null}
+              ))}
               {matchupsVisible ? (
                 selectedMatchupItem && selectedMatchups ? (
                   <section

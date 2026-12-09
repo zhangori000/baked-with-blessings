@@ -2,10 +2,10 @@ import type { CSSProperties } from 'react'
 
 import { antarcticTray } from './ecosystem/species/antarctic.tray'
 import { arcticTray } from './ecosystem/species/arctic.tray'
-import { santaVillageTray } from './ecosystem/species/santa-village.tray'
+import { giantGingerbreadMilestone, santaVillageTray } from './ecosystem/species/santa-village.tray'
 import { snowyParkTray } from './ecosystem/species/snowy-park.tray'
 import { timberForestTray } from './ecosystem/species/timber-forest.tray'
-import type { WinterTray } from './ecosystem/species/winterTray'
+import type { WinterMilestone, WinterTray } from './ecosystem/species/winterTray'
 import { menuSpawnedAccentSourcesByScene, type SceneTone } from './menuHeroScenery'
 
 export type SpawnMotion =
@@ -43,26 +43,26 @@ export type SceneSpawnable = {
   species?: string
 }
 
-export type SpawnMilestone = {
-  at: number
-  noun: string
-  tally: string
-}
+export type SpawnMilestone = WinterMilestone
 
 export const asteroidStarCount = 25
 
 // Presents the elves have to load onto a sleigh before Santa takes off on his run.
 export const sleighRunPresentCount = santaVillageTray.milestone?.at ?? 12
 
-// A winter scenery sets its own milestone in its `<scene>.tray.ts`.
-export const spawnMilestoneByScene: Partial<Record<SceneTone, SpawnMilestone>> = {
-  antarctic: antarcticTray.milestone,
-  arctic: arcticTray.milestone,
-  moonlit: { at: asteroidStarCount, noun: 'stars', tally: 'shooting-star' },
-  prehistoric: { at: asteroidStarCount, noun: 'stars', tally: 'shooting-star' },
-  'santa-village': santaVillageTray.milestone,
-  'snowy-park': snowyParkTray.milestone,
-  'timber-forest': timberForestTray.milestone,
+const milestones = (...items: (SpawnMilestone | undefined)[]) =>
+  items.filter((item): item is SpawnMilestone => Boolean(item))
+
+// A winter scenery sets its own milestone in its `<scene>.tray.ts`. The tray shows each one,
+// in this order.
+export const spawnMilestonesByScene: Partial<Record<SceneTone, readonly SpawnMilestone[]>> = {
+  antarctic: milestones(antarcticTray.milestone),
+  arctic: milestones(arcticTray.milestone),
+  moonlit: [{ at: asteroidStarCount, noun: 'stars', tally: 'shooting-star' }],
+  prehistoric: [{ at: asteroidStarCount, noun: 'stars', tally: 'shooting-star' }],
+  'santa-village': milestones(santaVillageTray.milestone, giantGingerbreadMilestone),
+  'snowy-park': milestones(snowyParkTray.milestone),
+  'timber-forest': milestones(timberForestTray.milestone),
 }
 
 export type SceneSprite = {
