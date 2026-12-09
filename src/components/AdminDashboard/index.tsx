@@ -58,6 +58,16 @@ export const AdminDashboard = async ({ initPageResult }: AdminViewServerProps) =
               <p className={styles.attentionDescription}>
                 Requested, confirmed, and ready-for-pickup orders stay here until completed.
               </p>
+              {dashboardData.unsentOrderAlerts > 0 ? (
+                <p className={styles.alertNotice} role="status">
+                  <strong>
+                    The new-order email did not go out for {dashboardData.unsentOrderAlerts} open{' '}
+                    {dashboardData.unsentOrderAlerts === 1 ? 'order' : 'orders'}.
+                  </strong>{' '}
+                  Emails about new orders may not be reaching you, so check this list for new orders
+                  until that is fixed.
+                </p>
+              ) : null}
               <AttentionOrders state={dashboardData.attentionOrders} />
             </article>
             <article className={styles.attentionCard}>

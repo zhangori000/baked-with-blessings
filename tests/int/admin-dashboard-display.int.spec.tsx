@@ -23,6 +23,7 @@ describe('admin dashboard order display', () => {
         state={{
           docs: [
             {
+              alertMissing: false,
               amount: 1800,
               createdAt,
               customerName: 'Test customer',
@@ -49,6 +50,7 @@ describe('admin dashboard order display', () => {
         state={{
           docs: [
             {
+              alertMissing: true,
               amount: 1800,
               createdAt: '2026-07-13T05:30:00.000Z',
               customerName: 'Test customer',
@@ -65,5 +67,7 @@ describe('admin dashboard order display', () => {
 
     expect(container.textContent).toContain('Paid online')
     expect(container.textContent).toContain('Ready for pickup')
+    // This order's new-order email never went out.
+    expect(container.textContent).toContain('No email sent')
   })
 })

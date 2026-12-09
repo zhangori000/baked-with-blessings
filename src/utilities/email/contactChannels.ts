@@ -1,3 +1,4 @@
+import { isProductionDeployment } from '@/utilities/deploymentEnvironment'
 import {
   getFirstConfiguredEmailRecipients,
   parseEmailRecipients,
@@ -48,8 +49,6 @@ export const getCustomerContactEmails = (): string[] => {
   const fromEnv = parseEmailRecipients(process.env.CUSTOMER_CONTACT_EMAILS)
   return fromEnv.length ? fromEnv : [BAKERY_INBOX]
 }
-
-const isProductionDeployment = () => process.env.VERCEL_ENV?.trim().toLowerCase() === 'production'
 
 /**
  * Recipients of the owner new-order alert: whatever ORDER_NOTIFICATION_TO lists,

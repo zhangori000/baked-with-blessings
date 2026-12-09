@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { isProductionDeployment } from '@/utilities/deploymentEnvironment'
 import { decorateEmailEnvelope } from '@/utilities/email/decorateEmailEnvelope'
 
 type Envelope = Parameters<Payload['sendEmail']>[0] & { subject: string }
@@ -13,8 +14,6 @@ export class EmailNotConfiguredError extends Error {}
 
 /** The provider did not answer in time. The email may or may not have gone out. */
 export class EmailTimeoutError extends Error {}
-
-const isProductionDeployment = () => process.env.VERCEL_ENV?.trim().toLowerCase() === 'production'
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 

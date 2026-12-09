@@ -106,3 +106,13 @@
   border-top: 1px solid var(--theme-elevation-150);
   padding-top: calc(var(--base) * 0.75);
 }
+
+.emailProblem {
+  border-radius: var(--style-radius-m);
+  padding: calc(var(--base) * 0.6) calc(var(--base) * 0.75);
+  background: color-mix(in srgb, var(--theme-error-200) 55%, transparent);
+}
+
+.emailProblem .sectionTitle {
+  color: var(--theme-error-700);
+}

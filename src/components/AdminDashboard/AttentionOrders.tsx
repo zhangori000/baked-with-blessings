@@ -1,6 +1,6 @@
 import { Link } from '@payloadcms/ui'
 
-import { OrderPaymentPill } from '@/components/admin/orders/OrderPaymentPill'
+import { OrderPaymentPill, OrderPill } from '@/components/admin/orders/OrderPaymentPill'
 import { businessTimeZone } from '@/utilities/businessInfo'
 
 import type { AttentionOrder, AttentionOrdersState } from './data'
@@ -70,6 +70,7 @@ export const AttentionOrders = ({ state }: { state: AttentionOrdersState }) => {
               </span>
             </span>
             <span className={styles.orderPills}>
+              {order.alertMissing ? <OrderPill label="No email sent" tone="attention" /> : null}
               <OrderPaymentPill payment={order.payment} />
               <span className={`${styles.statusPill} ${orderStatusClassNames[order.status]}`}>
                 {orderStatusLabels[order.status]}

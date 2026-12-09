@@ -1,10 +1,17 @@
 import type { Payload, PayloadRequest } from 'payload'
 
+import {
+  areOrderEmailsLive,
+  isOwnerOrderAlertMissing,
+  unsentOwnerOrderAlertsWhere,
+} from '@/utilities/orderEmailStatus'
 import { describeOrderPayment, type OrderPaymentDescription } from '@/utilities/orderPayment'
 
 import { attentionOrderStatuses } from './orderQueue'
 
 export type AttentionOrder = {
+  /** The new-order email for this order was never accepted by the mail provider. */
+  alertMissing: boolean
   amount: number | null
   createdAt: string
   customerName: string | null
@@ -30,6 +37,8 @@ export type ActiveRotationState =
 export type AdminDashboardData = {
   activeRotation: ActiveRotationState
   attentionOrders: AttentionOrdersState
+  /** Open orders whose new-order email did not go out. Always 0 outside production. */
+  unsentOrderAlerts: number
 }
 
 type DashboardDataSource = Pick<Payload, 'find'>
@@ -41,7 +50,8 @@ export const loadAdminDashboardData = async ({
   payload: DashboardDataSource
   req: PayloadRequest
 }): Promise<AdminDashboardData> => {
-  const [ordersResult, rotationResult] = await Promise.allSettled([
+  const emailsAreLive = areOrderEmailsLive()
+  const [ordersResult, rotationResult, unsentAlertsResult] = await Promise.allSettled([
     payload.find({
       collection: 'orders',
       depth: 0,
@@ -54,6 +64,7 @@ export const loadAdminDashboardData = async ({
         customerName: true,
         manualPaymentMethod: true,
         manualPaymentStatus: true,
+        ownerNotificationSentAt: true,
         status: true,
         stripePaymentIntentID: true,
       },
@@ -79,6 +90,17 @@ export const loadAdminDashboardData = async ({
         },
       },
     }),
+    emailsAreLive
+      ? payload.find({
+          collection: 'orders',
+          depth: 0,
+          limit: 1,
+          overrideAccess: false,
+          req,
+          select: {},
+          where: unsentOwnerOrderAlertsWhere,
+        })
+      : null,
   ])
 
   const attentionOrders: AttentionOrdersState =
@@ -98,6 +120,7 @@ export const loadAdminDashboardData = async ({
 
             return [
               {
+                alertMissing: emailsAreLive && isOwnerOrderAlertMissing(order),
                 amount: order.amount ?? null,
                 createdAt: order.createdAt,
                 customerName: order.customerName ?? null,
@@ -136,5 +159,7 @@ export const loadAdminDashboardData = async ({
   return {
     activeRotation,
     attentionOrders,
+    unsentOrderAlerts:
+      unsentAlertsResult.status === 'fulfilled' ? (unsentAlertsResult.value?.totalDocs ?? 0) : 0,
   }
 }

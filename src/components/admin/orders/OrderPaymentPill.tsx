@@ -1,13 +1,14 @@
-import type { OrderPaymentDescription } from '@/utilities/orderPayment'
+import type { OrderPaymentDescription, OrderPaymentTone } from '@/utilities/orderPayment'
 
 import styles from './orders.module.css'
 
-/**
- * The payment state as a pill. The words carry the meaning; the color only
- * backs them up.
- */
+/** A short status as a pill. The words carry the meaning; the color only backs them up. */
+export const OrderPill = ({ label, tone }: { label: string; tone: OrderPaymentTone }) => (
+  <span className={`${styles.pill} ${styles[tone]}`}>{label}</span>
+)
+
 export const OrderPaymentPill = ({
   payment,
 }: {
   payment: Pick<OrderPaymentDescription, 'label' | 'tone'>
-}) => <span className={`${styles.pill} ${styles[payment.tone]}`}>{payment.label}</span>
+}) => <OrderPill label={payment.label} tone={payment.tone} />
