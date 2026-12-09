@@ -447,15 +447,14 @@
   overflow: visible;
 }
 
-/* The bakery's reply hangs under the review with its flower beside "From the bakery". The flower's
-   box starts at the label line; on a one- or two-line reply its stem stands on the row's bottom
-   rule. Opening the review does not move it (it stays at the top of the reply). */
+/* The bakery's reply sits one step in from the review, like a reply in a thread. The flower is
+   its marker: its head lines up with "From the bakery" and its stem ends with the second line. */
 .reviewRowReply {
   align-items: start;
   column-gap: var(--bakery-space-2);
   display: grid;
-  grid-template-columns: 2.25rem minmax(0, 1fr);
-  margin-top: var(--bakery-space-1);
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+  margin-top: var(--bakery-space-2);
 }
 
 .reviewRowReply[hidden],
@@ -463,15 +462,14 @@
   display: none;
 }
 
-/* 3.125rem = two reply lines (2.375rem) + the row's bottom padding (0.75rem). */
+/* 2.375rem = two reply lines (2 × 1.1875rem). */
 .reviewRowFlower {
   display: block;
-  height: 3.125rem;
-  margin-bottom: calc(-1 * var(--bakery-space-3));
+  height: 2.375rem;
   object-fit: contain;
-  object-position: bottom center;
+  object-position: top center;
   pointer-events: none;
-  width: 2.25rem;
+  width: 1.75rem;
 }
 
 .reviewRowReplyText {
