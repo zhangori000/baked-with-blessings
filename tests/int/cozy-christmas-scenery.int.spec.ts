@@ -73,6 +73,10 @@ function watch(room: Ecosystem, seconds: number, done?: (seen: Set<string>) => b
 const hungOrnaments = (room: Ecosystem) =>
   room.count((entity) => entity.species === 'bauble' && entity.state === 'hang')
 
+/** Everybody sitting on the windowsill, left to right. */
+const onTheSill = (room: Ecosystem) =>
+  room.entities.filter((entity) => entity.state === 'watch').sort((a, b) => a.x - b.x)
+
 describe('Cozy Christmas scenery', () => {
   beforeEach(() => {
     vi.spyOn(Math, 'random').mockImplementation(fixedRandom(20261209))
@@ -218,6 +222,146 @@ describe('Cozy Christmas scenery', () => {
     expect(
       Math.abs(room.entities.find((entity) => entity.species === 'fir-tree')?.tilt ?? 90),
     ).toBeLessThan(2)
+  })
+
+  it('has a cat on the windowsill within half a minute of opening', () => {
+    for (const [width, height, unit] of [
+      [1440, 900, 16],
+      [1280, 860, 16],
+      [390, 844, 12.48],
+    ] as const) {
+      const room = openRoom(width, height, unit)
+
+      watch(room, 30, () => onTheSill(room).length > 0)
+
+      expect(room.time, `${width}x${height}`).toBeLessThan(30)
+
+      // And it stays a good while: still there twenty seconds later.
+      watch(room, 20)
+      expect(onTheSill(room).length, `${width}x${height}`).toBeGreaterThan(0)
+    }
+  })
+
+  it('fills the windowsill side by side when the room is full of cats', () => {
+    for (const [width, height, unit, fewest] of [
+      // The desktop sill holds 12 and the phone sill 7; a place or two is always changing hands.
+      [1440, 900, 16, 8],
+      [1280, 860, 16, 8],
+      [390, 844, 12.48, 4],
+    ] as const) {
+      const room = openRoom(width, height, unit)
+
+      for (let count = 0; count < 40; count += 1) {
+        room.spawn('house-cat', { user: true })
+      }
+
+      for (let count = 0; count < 20; count += 1) {
+        room.spawn('kitten', { user: true })
+      }
+
+      const seen = new Set<string>()
+
+      for (const seconds of [30, 60, 120]) {
+        for (const state of watch(room, seconds - room.time)) {
+          seen.add(state)
+        }
+
+        const row = onTheSill(room)
+        const label = `${width}x${height} at ${seconds}s`
+
+        expect(row.length, label).toBeGreaterThanOrEqual(fewest)
+
+        // Side by side, never two in one place.
+        for (const [index, sitter] of row.entries()) {
+          const next = row[index + 1]
+
+          if (next) {
+            expect((next.x - sitter.x) / unit, label).toBeGreaterThan(2.9)
+          }
+        }
+
+        // Never more kittens up there than a third of the row.
+        expect(
+          row.filter((sitter) => sitter.species === 'kitten').length,
+          label,
+        ).toBeLessThanOrEqual(Math.ceil(row.length / 3) + 1)
+      }
+
+      // The window has not swallowed the cast: the rest of the room is still busy.
+      for (const antic of [
+        'house-cat:swat',
+        'house-cat:curl',
+        'house-cat:onGift',
+        'house-cat:chase',
+        'house-cat:zoom',
+        'cocoa-mug:spilt',
+        'kitten:tumble',
+        // A kitten that could not get up there sits looking up at the cats who did.
+        'kitten:gaze',
+      ]) {
+        expect(seen, `${width}x${height}`).toContain(antic)
+      }
+
+      expect(
+        room.count((entity) => entity.species === 'house-cat' && entity.state !== 'watch'),
+        `${width}x${height}`,
+      ).toBeGreaterThan(25)
+    }
+  })
+
+  it('takes the stretches of sill either side of the home page cookie first', () => {
+    const room = openRoom(1280, 860, 16)
+
+    // Six cats: enough to fill both ends of the sill, not enough to need the middle.
+    for (let count = 0; count < 4; count += 1) {
+      room.spawn('house-cat', { user: true })
+    }
+
+    let most = 0
+
+    watch(room, 90, () => {
+      const row = onTheSill(room)
+
+      most = Math.max(most, row.length)
+
+      // The cookie covers the middle 230px of a 1280px home page.
+      for (const sitter of row) {
+        expect(Math.abs(sitter.x - 640)).toBeGreaterThan(100)
+      }
+
+      return false
+    })
+
+    expect(most).toBeGreaterThanOrEqual(2)
+  })
+
+  it('lets a kitten sit on the sill between cats where there is a couch to climb', () => {
+    const room = openRoom(1280, 860, 16)
+
+    for (let count = 0; count < 30; count += 1) {
+      room.spawn('house-cat', { user: true })
+    }
+
+    for (let count = 0; count < 12; count += 1) {
+      room.spawn('kitten', { user: true })
+    }
+
+    let between = false
+
+    watch(room, 180, () => {
+      const row = onTheSill(room)
+
+      between ||= row.some(
+        (sitter, index) =>
+          sitter.species === 'kitten' &&
+          row[index - 1]?.species === 'house-cat' &&
+          row[index + 1]?.species === 'house-cat',
+      )
+
+      return between
+    })
+
+    expect(between).toBe(true)
   })
 
   it('still reaches the windowsill and the fire in the phone room, which has no couch', () => {

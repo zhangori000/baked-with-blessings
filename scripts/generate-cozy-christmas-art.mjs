@@ -683,14 +683,16 @@ const poses = {
     })
     return s
   },
-  // Seen from behind, sitting on a ledge: the tail hangs below the seat line (14 above G).
+  // Seen from behind, sitting on a ledge: the tail hangs below the seat line, which is 14
+  // above G for a cat and 8 for a kitten (`backSeat` in the species file).
   back(coat, K) {
     const { G, brx, bry, hr, tw } = K
     const cx = K.W * 0.5
-    const S = G - 14
+    const hang = K.who === 'kitten' ? 8 : 14
+    const S = G - hang
     let s = tail(
       coat,
-      `M${n(cx + brx * 0.36)} ${n(S - 3)}Q${n(cx + brx * 0.8)} ${n(S + 6)} ${n(cx + brx * 0.5)} ${n(S + 15)}`,
+      `M${n(cx + brx * 0.36)} ${n(S - 3)}Q${n(cx + brx * 0.8)} ${n(S + hang * 0.43)} ${n(cx + brx * 0.5)} ${n(S + hang + 1)}`,
       tw,
       { class: 't' },
     )
@@ -751,6 +753,7 @@ const kittenPoses = [
   'crouch',
   'puff',
   'tumble',
+  'back',
 ]
 
 for (const coat of coats) {

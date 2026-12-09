@@ -245,7 +245,7 @@
 }
 
 .ecoLayer[data-scene='cozy-christmas']
-  .ecoThing[data-species='house-cat'][data-fx='twitch']
+  .ecoThing:is([data-species='house-cat'], [data-species='kitten'])[data-fx='twitch']
   .ecoArt {
   animation: cozyTwitch 0.25s ease-in-out 2;
 }
