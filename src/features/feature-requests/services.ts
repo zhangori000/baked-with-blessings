@@ -479,6 +479,14 @@ export const fetchComments = async ({
   payload: Payload
   requestId: string | number
 }): Promise<FeatureRequestCommentPublic[]> => {
+  // Only the comments under a request that is on the page.
+  const request = (await payload
+    .findByID({ collection: 'feature-requests', depth: 0, id: requestId })
+    .catch(() => null)) as FeatureRequest | null
+  if (!request || request.visibility !== 'public' || request.isHidden) {
+    return []
+  }
+
   const { docs } = await payload.find({
     collection: 'feature-request-comments',
     depth: 1,
