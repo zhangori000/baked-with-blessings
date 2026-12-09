@@ -1,6 +1,6 @@
 'use client'
 
-import type { SceneTone } from '@/components/scenery/menuHeroScenery'
+import { menuSceneTones, type SceneTone } from '@/components/scenery/menuHeroScenery'
 import { buildCloudSpawnPosition } from '@/components/scenery/cloudSpawnPlacement'
 import { usePersistentMenuSceneTone } from '@/components/scenery/usePersistentMenuSceneTone'
 import { RichText } from '@/components/RichText'
@@ -83,15 +83,7 @@ const posterClouds: PosterCloud[] = [
   },
 ]
 
-const posterSceneryTones: PosterSceneTone[] = [
-  'dawn',
-  'moonlit',
-  'classic',
-  'blossom',
-  'fairy-castle',
-  'prehistoric',
-  'undersea',
-]
+const posterSceneryTones: PosterSceneTone[] = menuSceneTones
 const posterSkyByScenery: Record<PosterSceneTone, string> = {
   dawn: '/sceneries/brown-anime-gradient-sky.svg',
   'under-tree': '/sceneries/girl-under-tree-sky.svg',
@@ -101,6 +93,11 @@ const posterSkyByScenery: Record<PosterSceneTone, string> = {
   'fairy-castle': '/sceneries/fairy-castle.svg',
   prehistoric: '/sceneries/prehistoric-valley.svg',
   undersea: '/sceneries/undersea-deep.svg',
+  'santa-village': '/sceneries/santa-village.svg',
+  'timber-forest': '/sceneries/timber-forest.svg',
+  antarctic: '/sceneries/antarctic.svg',
+  arctic: '/sceneries/arctic.svg',
+  'snowy-park': '/sceneries/snowy-park.svg',
 }
 const posterMeadowByScenery: Record<PosterSceneTone, string> = {
   dawn: '/sceneries/brown-anime-rolling-meadow.svg',
@@ -111,6 +108,11 @@ const posterMeadowByScenery: Record<PosterSceneTone, string> = {
   'fairy-castle': '/sceneries/transparent-meadow.svg',
   prehistoric: '/sceneries/transparent-meadow.svg',
   undersea: '/sceneries/transparent-meadow.svg',
+  'santa-village': '/sceneries/transparent-meadow.svg',
+  'timber-forest': '/sceneries/transparent-meadow.svg',
+  antarctic: '/sceneries/transparent-meadow.svg',
+  arctic: '/sceneries/transparent-meadow.svg',
+  'snowy-park': '/sceneries/transparent-meadow.svg',
 }
 const posterButtonAuraByScenery: Record<PosterSceneTone, string> = {
   dawn: 'rgba(255, 214, 101, 0.86)',
@@ -121,6 +123,11 @@ const posterButtonAuraByScenery: Record<PosterSceneTone, string> = {
   'fairy-castle': 'rgba(154, 172, 138, 0.9)',
   prehistoric: 'rgba(255, 170, 92, 0.9)',
   undersea: 'rgba(98, 218, 230, 0.9)',
+  'santa-village': 'rgba(255, 205, 112, 0.9)',
+  'timber-forest': 'rgba(168, 210, 236, 0.9)',
+  antarctic: 'rgba(126, 214, 235, 0.9)',
+  arctic: 'rgba(252, 206, 150, 0.9)',
+  'snowy-park': 'rgba(255, 214, 130, 0.9)',
 }
 const posterCloudAssetsByScenery: Record<PosterSceneTone, readonly string[]> = {
   dawn: ['/clouds/brown-anime-cloud-fluffy.svg', '/clouds/brown-anime-cloud-layered.svg'],
@@ -135,6 +142,11 @@ const posterCloudAssetsByScenery: Record<PosterSceneTone, readonly string[]> = {
     '/spawnables/sea-drifter-manta.svg',
     '/spawnables/sea-drifter-jelly.svg',
   ],
+  'santa-village': ['/clouds/winter-night-cloud.svg'],
+  'timber-forest': ['/clouds/winter-snow-cloud.svg'],
+  antarctic: ['/clouds/winter-snow-cloud.svg'],
+  arctic: ['/clouds/winter-snow-cloud.svg'],
+  'snowy-park': ['/clouds/winter-night-cloud.svg'],
 }
 
 let spawnedPosterCloudID = 0

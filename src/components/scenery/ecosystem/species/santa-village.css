@@ -1,0 +1,893 @@
+/* Santa's Village. Every rule is scoped to .ecoLayer[data-scene='santa-village']. */
+
+/* Phones: the cast is drawn a little larger than the engine's phone default, so an elf or a
+   gingerbread still reads at a glance on a 390px screen. */
+@media (max-width: 639px) {
+  .ecoLayer[data-scene='santa-village'] {
+    --eco-scale: 0.86;
+  }
+}
+
+/* Santa in the driving seat, the harnessed team in flight and an elf in Krampus's sack are
+   drawn as part of something else (or not at all). */
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='santa'][data-state='aboard'],
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='reindeer'][data-state='flying'],
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='elf']:is([data-state='sacked'], [data-state='away']) {
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------------------ Christmas tree */
+
+/* Fresh snow weighs the branches down a little (the art also swaps to a whiter tree). */
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='yule-tree'] .ecoArt {
+  transform: scale(calc(1 + var(--santa-sag, 0) * 0.035), calc(1 - var(--santa-sag, 0) * 0.055));
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='yule-tree'][data-fx='trim'] .ecoArt {
+  animation: santaTreeShake 0.5s ease-in-out both;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='yule-tree'][data-fx='party'] .ecoArt {
+  animation: santaTreeParty 0.9s ease-in-out infinite alternate;
+}
+
+/* ------------------------------------------------------------------ thought bubbles */
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-fx='alert'] .ecoAnchor::before,
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-fx='happy'] .ecoAnchor::before {
+  background: center / contain no-repeat;
+  bottom: 100%;
+  content: '';
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-fx='alert'] .ecoAnchor::before {
+  animation: santaAlertPop 0.9s ease-out both;
+  background-image: url('/spawnables/santa-alert.svg');
+  height: calc(1.1rem * var(--eco-scale, 1));
+  margin-left: calc(-0.33rem * var(--eco-scale, 1));
+  width: calc(0.66rem * var(--eco-scale, 1));
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-fx='happy'] .ecoAnchor::before {
+  animation: santaHeartRise 1.4s ease-out both;
+  background-image: url('/spawnables/santa-heart.svg');
+  height: calc(0.82rem * var(--eco-scale, 1));
+  margin-left: calc(-0.45rem * var(--eco-scale, 1));
+  width: calc(0.9rem * var(--eco-scale, 1));
+}
+
+/* ------------------------------------------------------------------ frozen in ice */
+
+/* Whatever the frost beam caught goes pale and cold behind its block of ice. */
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-fx='frozen'] .ecoArt {
+  filter: saturate(0.35) brightness(1.18);
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='ice-block'] .ecoArt {
+  animation: santaIceSet 0.35s ease-out both;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing:is([data-species='ice-burst'], [data-species='crumbs'])
+  .ecoPop {
+  animation: none;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing:is([data-species='ice-burst'], [data-species='crumbs'])
+  .ecoArt {
+  animation: santaBurst 0.55s ease-out both;
+}
+
+/* ------------------------------------------------------------------ frost dragon */
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='frost-dragon'][data-state='land']
+  .ecoArt {
+  animation: santaDragonLand 0.5s ease-out both;
+  transform-origin: center bottom;
+}
+
+/* Wind-up: it trembles with the breath it is holding... */
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='frost-dragon']:is([data-state='charge'], [data-state='grumpy'])
+  .ecoArt {
+  animation: santaDragonStrain 0.12s linear infinite alternate;
+  transform-origin: center bottom;
+}
+
+/* ...then goes still for a beat, swelling, before it lets go. */
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='frost-dragon'][data-state='hold']
+  .ecoArt {
+  animation: santaDragonHold 0.4s ease-in both;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='frost-dragon'][data-state='fire']
+  .ecoArt {
+  animation: santaDragonRecoil 0.5s ease-out both;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='frost-dragon'][data-state='sneeze']
+  .ecoArt {
+  animation: santaDragonSneeze 1.4s ease-in both;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-orb'] .ecoPop {
+  animation: none;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-orb'] .ecoArt {
+  animation: santaOrbPulse 0.18s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='frost-orb'][data-state='full']
+  .ecoArt {
+  animation: santaOrbPulse 0.07s ease-in-out infinite alternate;
+}
+
+/* The frost beam: a bar of icy light from the mouth outward. The engine turns the whole
+   thing to the beam's angle; the bar's length and thickness come from the species. */
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoPop {
+  animation: none;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoPose::before,
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoPose::after {
+  border-radius: 0 999rem 999rem 0;
+  content: '';
+  left: 50%;
+  pointer-events: none;
+  position: absolute;
+  top: 50%;
+  transform-origin: left center;
+  width: var(--santa-beam, 0);
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoPose::before {
+  animation: santaBeamGlow 0.07s linear infinite alternate;
+  background: linear-gradient(
+    to bottom,
+    rgba(143, 220, 255, 0) 0%,
+    rgba(143, 220, 255, 0.55) 22%,
+    rgba(214, 246, 255, 0.85) 40%,
+    rgba(214, 246, 255, 0.85) 60%,
+    rgba(143, 220, 255, 0.55) 78%,
+    rgba(143, 220, 255, 0) 100%
+  );
+  height: calc(var(--santa-beam-width, 12px) * 2.2);
+  margin-top: calc(var(--santa-beam-width, 12px) * -1.1);
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoPose::after {
+  animation: santaBeamCore 0.05s linear infinite alternate;
+  background: linear-gradient(to right, #ffffff 0%, #effcff 70%, rgba(239, 252, 255, 0.4) 100%);
+  height: calc(var(--santa-beam-width, 12px) * 0.7);
+  margin-top: calc(var(--santa-beam-width, 12px) * -0.35);
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoArt {
+  animation: santaFlash 0.12s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='frost-beam'][data-state='fade']
+  .ecoPose {
+  animation: santaFade 0.3s ease-out both;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing:is(
+    [data-species='frost-mote'],
+    [data-species='snow-puff'],
+    [data-species='frost-patch']
+  )
+  .ecoPop {
+  animation: none;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-mote'] .ecoArt {
+  animation: santaMote 1.4s ease-out both;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='snow-puff'] .ecoArt {
+  animation: santaPuffFall 1.2s ease-in both;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-patch'] .ecoArt {
+  opacity: var(--santa-fade, 1);
+}
+
+/* ------------------------------------------------------------------ dragon young */
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='dragon-egg'][data-state='wobble']
+  .ecoArt {
+  animation: santaEggWobble 0.9s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='dragon-egg'][data-state='crack']
+  .ecoArt {
+  animation: santaEggWobble 0.3s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='hatchling'][data-state='copy']
+  .ecoArt {
+  animation: santaDragonStrain 0.08s linear infinite alternate;
+  transform-origin: center bottom;
+}
+
+/* ------------------------------------------------------------------ elves */
+
+/* Frozen to the spot with fright, shaking. */
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='elf'][data-state='cower'] .ecoArt {
+  animation: santaShiver 0.09s linear infinite alternate;
+  transform-origin: center bottom;
+}
+
+/* ------------------------------------------------------------------ Santa */
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='santa'][data-state='laugh'] .ecoArt {
+  animation: santaBellyLaugh 0.3s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='ho-ho'] .ecoArt {
+  animation: santaHoHo 1.4s ease-out both;
+}
+
+/* ------------------------------------------------------------------ sleigh */
+
+/* The traces: one strap from the dash of the parked sleigh to the front reindeer's collar. */
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='sleigh'][data-state='parked']
+  .ecoAnchor::after {
+  background: #7a3b2a;
+  border-radius: 999rem;
+  bottom: 47%;
+  content: '';
+  height: calc(0.13rem * var(--eco-scale, 1));
+  left: 90%;
+  pointer-events: none;
+  position: absolute;
+  transform: rotate(3deg);
+  transform-origin: left center;
+  width: var(--santa-reins, 0);
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='sleigh'][data-state='parked'][data-facing='-1']
+  .ecoAnchor::after {
+  left: auto;
+  right: 90%;
+  transform: rotate(-3deg);
+  transform-origin: right center;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='sleigh'][data-fx='loaded'] .ecoArt,
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='sleigh'][data-fx='landed'] .ecoArt {
+  animation: santaSleighDip 0.42s ease-out both;
+  transform-origin: center bottom;
+}
+
+/* The flying pictures are fetched while the sleigh is still parked, so take-off never shows a
+   stretched parked sleigh while the wide team picture loads. */
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='sleigh'][data-state='parked']
+  .ecoPose::before {
+  background-image:
+    url('/spawnables/santa-flight-1.svg'), url('/spawnables/santa-flight-2.svg'),
+    url('/spawnables/santa-flight-3.svg'), url('/spawnables/santa-flight-4.svg');
+  content: '';
+  height: 1px;
+  left: 0;
+  opacity: 0.01;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 1px;
+}
+
+/* Full and waiting for Santa or the team: the gold trim glints. */
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='sleigh'][data-fx='waiting'] .ecoArt {
+  animation: santaSleighReady 1.1s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='sleigh']:is(
+    [data-state='takeoff'],
+    [data-state='flight'],
+    [data-state='landing']
+  )
+  .ecoArt {
+  filter: drop-shadow(0 0 0.5rem rgba(255, 221, 140, 0.6));
+}
+
+/* Far away and small: Santa's team crossing the night sky. */
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='flyover'] .ecoArt {
+  filter: drop-shadow(0 0 0.4rem rgba(255, 233, 170, 0.75));
+  opacity: 0.92;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='sparkle'] .ecoPop {
+  animation: none;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='sparkle'] .ecoArt {
+  animation: santaSparkle var(--santa-life, 1.2s) ease-out both;
+}
+
+/* ------------------------------------------------------------------ presents */
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='present'][data-state='loading']
+  .ecoArt {
+  animation: santaPresentTumble 0.4s ease-in both;
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='present'][data-state='carried']
+  .ecoPop,
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='present'][data-state='stacked']
+  .ecoPop {
+  animation: none;
+}
+
+/* ------------------------------------------------------------------ snowman */
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='snowman'][data-fx='grow'] .ecoArt {
+  animation: santaSnowmanPuff 0.6s ease-out both;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='snowman'][data-fx='crash'] .ecoArt {
+  animation: santaSnowmanCrash 0.5s ease-out both;
+  transform-origin: center bottom;
+}
+
+/* Frosted by the beam and delighted about it. */
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='snowman'][data-fx='iced'] .ecoArt {
+  animation: santaSnowmanPuff 0.6s ease-out both;
+  filter: drop-shadow(0 0 0.45rem rgba(170, 232, 255, 0.9));
+  transform-origin: center bottom;
+}
+
+/* ------------------------------------------------------------------ Krampus */
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='krampus'][data-state='boo'] .ecoArt {
+  animation: santaKrampusBoo 0.85s ease-out both;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='santa-village'] .ecoThing[data-species='krampus'][data-state='grab'] .ecoArt {
+  animation: santaKrampusGrab 0.85s ease-in-out both;
+  transform-origin: center bottom;
+}
+
+/* Sulking: a small grey cloud of gloom over his horns. */
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='krampus'][data-state='sulk']
+  .ecoAnchor::after {
+  animation: santaGloom 1.6s ease-in-out infinite alternate;
+  background:
+    radial-gradient(circle at 30% 60%, #8d97ab 0 32%, transparent 33%),
+    radial-gradient(circle at 60% 45%, #a2abbe 0 36%, transparent 37%),
+    radial-gradient(circle at 80% 65%, #8d97ab 0 26%, transparent 27%);
+  bottom: 88%;
+  content: '';
+  height: calc(1.2rem * var(--eco-scale, 1));
+  left: 50%;
+  margin-left: calc(-1.1rem * var(--eco-scale, 1));
+  pointer-events: none;
+  position: absolute;
+  width: calc(2.2rem * var(--eco-scale, 1));
+}
+
+.ecoLayer[data-scene='santa-village']
+  .ecoThing[data-species='krampus'][data-state='touched']
+  .ecoArt {
+  animation: santaSnowmanPuff 0.6s ease-out both;
+  filter: drop-shadow(0 0 0.5rem rgba(255, 221, 140, 0.8));
+  transform-origin: center bottom;
+}
+
+/* ------------------------------------------------------------------ keyframes */
+
+@keyframes santaTreeShake {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  30% {
+    transform: rotate(-2.2deg);
+  }
+
+  65% {
+    transform: rotate(1.8deg);
+  }
+}
+
+@keyframes santaTreeParty {
+  from {
+    filter: brightness(1) drop-shadow(0 0 0.2rem rgba(255, 205, 112, 0.25));
+  }
+
+  to {
+    filter: brightness(1.16) drop-shadow(0 0 0.6rem rgba(255, 205, 112, 0.6));
+  }
+}
+
+@keyframes santaAlertPop {
+  0% {
+    opacity: 0;
+    transform: translateY(40%) scale(0.4);
+  }
+
+  18% {
+    opacity: 1;
+    transform: translateY(-12%) scale(1.15);
+  }
+
+  30%,
+  78% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-20%) scale(0.9);
+  }
+}
+
+@keyframes santaHeartRise {
+  0% {
+    opacity: 0;
+    transform: translateY(30%) scale(0.4);
+  }
+
+  20% {
+    opacity: 1;
+    transform: translateY(-10%) scale(1.1);
+  }
+
+  70% {
+    opacity: 1;
+    transform: translateY(-70%) scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-130%) scale(0.85);
+  }
+}
+
+@keyframes santaIceSet {
+  0% {
+    opacity: 0;
+    transform: scale(1.25, 0.6);
+  }
+
+  60% {
+    opacity: 1;
+    transform: scale(0.96, 1.06);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes santaBurst {
+  0% {
+    opacity: 1;
+    transform: scale(0.5);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+
+@keyframes santaDragonLand {
+  0% {
+    transform: scale(1.12, 0.84);
+  }
+
+  55% {
+    transform: scale(0.96, 1.05);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes santaDragonStrain {
+  from {
+    transform: translateX(-1.5%) scale(1, 1);
+  }
+
+  to {
+    transform: translateX(1.5%) scale(1.02, 0.98);
+  }
+}
+
+@keyframes santaDragonHold {
+  from {
+    transform: scale(1, 1);
+  }
+
+  to {
+    transform: scale(1.06, 0.95);
+  }
+}
+
+@keyframes santaDragonRecoil {
+  0% {
+    transform: scale(0.94, 1.06) translateX(-3%);
+  }
+
+  40% {
+    transform: scale(1.03, 0.97) translateX(-1%);
+  }
+
+  100% {
+    transform: scale(1, 1) translateX(0);
+  }
+}
+
+@keyframes santaDragonSneeze {
+  0%,
+  30% {
+    transform: scale(1, 1);
+  }
+
+  45% {
+    transform: scale(0.97, 1.05) translateY(-2%);
+  }
+
+  55% {
+    transform: scale(1, 1);
+  }
+
+  85% {
+    transform: scale(0.95, 1.08) translateY(-3%);
+  }
+
+  100% {
+    transform: scale(1.04, 0.96);
+  }
+}
+
+@keyframes santaOrbPulse {
+  from {
+    opacity: 0.8;
+    transform: scale(0.9);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+@keyframes santaBeamGlow {
+  from {
+    opacity: 0.75;
+    transform: scaleY(0.82);
+  }
+
+  to {
+    opacity: 1;
+    transform: scaleY(1.1);
+  }
+}
+
+@keyframes santaBeamCore {
+  from {
+    transform: scaleY(0.8);
+  }
+
+  to {
+    transform: scaleY(1.15);
+  }
+}
+
+@keyframes santaFlash {
+  from {
+    transform: scale(0.85);
+  }
+
+  to {
+    transform: scale(1.15);
+  }
+}
+
+@keyframes santaFade {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes santaMote {
+  0% {
+    opacity: 0;
+  }
+
+  20% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes santaPuffFall {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+
+  20% {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.3);
+  }
+}
+
+@keyframes santaEggWobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  25% {
+    transform: rotate(-8deg);
+  }
+
+  75% {
+    transform: rotate(8deg);
+  }
+}
+
+@keyframes santaShiver {
+  from {
+    transform: translateX(-2%);
+  }
+
+  to {
+    transform: translateX(2%);
+  }
+}
+
+@keyframes santaGloom {
+  from {
+    opacity: 0.75;
+    transform: translateY(0);
+  }
+
+  to {
+    opacity: 0.95;
+    transform: translateY(-12%);
+  }
+}
+
+@keyframes santaBellyLaugh {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+
+  50% {
+    transform: translateY(-3%) scale(1.03, 0.97);
+  }
+}
+
+@keyframes santaHoHo {
+  0% {
+    opacity: 0;
+    transform: scale(0.5) rotate(-6deg);
+  }
+
+  16% {
+    opacity: 1;
+    transform: scale(1.08) rotate(2deg);
+  }
+
+  28%,
+  72% {
+    opacity: 1;
+    transform: scale(1) rotate(0deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.96) rotate(0deg);
+  }
+}
+
+@keyframes santaSleighDip {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+
+  35% {
+    transform: translateY(2.5%) scale(1.02, 0.96);
+  }
+
+  70% {
+    transform: translateY(-1%) scale(0.995, 1.01);
+  }
+}
+
+@keyframes santaSleighReady {
+  from {
+    filter: drop-shadow(0 0 0.1rem rgba(255, 221, 140, 0.2));
+    transform: translateY(0);
+  }
+
+  to {
+    filter: drop-shadow(0 0 0.55rem rgba(255, 221, 140, 0.85));
+    transform: translateY(-1.5%);
+  }
+}
+
+@keyframes santaSparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(0deg);
+  }
+
+  16% {
+    opacity: 1;
+    transform: scale(1.1) rotate(18deg);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(0.12) rotate(80deg);
+  }
+}
+
+@keyframes santaPresentTumble {
+  0% {
+    opacity: 1;
+    transform: rotate(0deg) scale(1);
+  }
+
+  80% {
+    opacity: 1;
+    transform: rotate(150deg) scale(0.85);
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(190deg) scale(0.7);
+  }
+}
+
+@keyframes santaSnowmanPuff {
+  0% {
+    transform: scale(1, 1);
+  }
+
+  35% {
+    transform: scale(1.09, 0.92);
+  }
+
+  70% {
+    transform: scale(0.97, 1.05);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes santaSnowmanCrash {
+  0% {
+    transform: translateX(0) rotate(0deg);
+  }
+
+  20% {
+    transform: translateX(-4%) rotate(-5deg);
+  }
+
+  45% {
+    transform: translateX(3%) rotate(4deg);
+  }
+
+  70% {
+    transform: translateX(-2%) rotate(-2deg);
+  }
+
+  100% {
+    transform: translateX(0) rotate(0deg);
+  }
+}
+
+@keyframes santaKrampusBoo {
+  0% {
+    transform: scale(0.94, 0.9);
+  }
+
+  22% {
+    transform: scale(1.14, 1.18);
+  }
+
+  40%,
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes santaKrampusGrab {
+  0%,
+  100% {
+    transform: rotate(0deg) translateY(0);
+  }
+
+  40% {
+    transform: rotate(7deg) translateY(2%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='yule-tree'][data-fx] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-fx='alert'] .ecoAnchor::before,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-fx='happy'] .ecoAnchor::before,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='santa'][data-state='laugh'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='ho-ho'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='sleigh'][data-fx] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='sparkle'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='present'][data-state] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='snowman'][data-fx] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='krampus'][data-state] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='krampus'] .ecoAnchor::after,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-dragon'][data-state] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-orb'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoPose,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoPose::before,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-beam'] .ecoPose::after,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='frost-mote'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='snow-puff'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='ice-block'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='ice-burst'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='crumbs'] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='dragon-egg'][data-state] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='hatchling'][data-state] .ecoArt,
+  .ecoLayer[data-scene='santa-village'] .ecoThing[data-species='elf'][data-state] .ecoArt {
+    animation: none;
+  }
+}

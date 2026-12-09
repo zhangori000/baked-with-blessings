@@ -26,7 +26,9 @@ import {
 } from '@/components/scenery/cloudDrift'
 import { EcosystemLayer } from '@/components/scenery/ecosystem/EcosystemLayer'
 import { useEcosystem } from '@/components/scenery/ecosystem/useEcosystem'
+import { isWinterScene, menuSceneTones } from '@/components/scenery/menuHeroScenery'
 import { SceneSpawnLayer } from '@/components/scenery/SceneSpawnLayer'
+import { SnowfallLayer } from '@/components/scenery/SnowfallLayer'
 import { SpawnTray } from '@/components/scenery/SpawnTray'
 import type { SceneSpawnable } from '@/components/scenery/spawnables'
 import { useSceneSprites } from '@/components/scenery/useSceneSprites'
@@ -157,15 +159,8 @@ export type PersuasionGardenPanelClassNames = BakerySlotClassNames<PersuasionGar
 
 export type PersuasionGardenPanelStyles = BakerySlotStyles<PersuasionGardenPanelSlot>
 
-export const menuSceneryTones: MenuSceneryTone[] = [
-  'dawn',
-  'moonlit',
-  'classic',
-  'blossom',
-  'fairy-castle',
-  'prehistoric',
-  'undersea',
-]
+// The sceneries a visitor can pick. The list is switched in one place: `menuSceneTones`.
+export const menuSceneryTones: MenuSceneryTone[] = menuSceneTones
 
 const menuSceneryLabelByTone: Record<MenuSceneryTone, string> = {
   dawn: 'Yellow dusk',
@@ -176,6 +171,11 @@ const menuSceneryLabelByTone: Record<MenuSceneryTone, string> = {
   'fairy-castle': 'Medieval fantasy',
   prehistoric: 'Dino valley',
   undersea: 'Water world',
+  'santa-village': "Santa's village",
+  'timber-forest': 'Timber forest',
+  antarctic: 'Antarctica',
+  arctic: 'North Pole',
+  'snowy-park': 'Snow day',
 }
 
 const brownAnimeCloudSpawnDesigns: readonly CloudSpawnDesign[] = [
@@ -216,6 +216,14 @@ const underseaCloudSpawnDesigns: readonly CloudSpawnDesign[] = [
   { maxWidth: 19.2, minWidth: 13.8, src: '/spawnables/sea-drifter-jelly.svg' },
 ] as const
 
+const winterNightCloudSpawnDesigns: readonly CloudSpawnDesign[] = [
+  { maxWidth: 17.6, minWidth: 12.4, src: '/clouds/winter-night-cloud.svg' },
+] as const
+
+const winterSnowCloudSpawnDesigns: readonly CloudSpawnDesign[] = [
+  { maxWidth: 18.2, minWidth: 12.8, src: '/clouds/winter-snow-cloud.svg' },
+] as const
+
 const cloudSpawnDesignsByScenery: Record<MenuSceneryTone, readonly CloudSpawnDesign[]> = {
   dawn: brownAnimeCloudSpawnDesigns,
   'under-tree': girlUnderTreeCloudSpawnDesigns,
@@ -225,6 +233,11 @@ const cloudSpawnDesignsByScenery: Record<MenuSceneryTone, readonly CloudSpawnDes
   'fairy-castle': fairyCastleCloudSpawnDesigns,
   prehistoric: prehistoricCloudSpawnDesigns,
   undersea: underseaCloudSpawnDesigns,
+  'santa-village': winterNightCloudSpawnDesigns,
+  'timber-forest': winterSnowCloudSpawnDesigns,
+  antarctic: winterSnowCloudSpawnDesigns,
+  arctic: winterSnowCloudSpawnDesigns,
+  'snowy-park': winterNightCloudSpawnDesigns,
 }
 
 export const skyByScenery: Record<MenuSceneryTone, string> = {
@@ -236,6 +249,11 @@ export const skyByScenery: Record<MenuSceneryTone, string> = {
   'fairy-castle': '/sceneries/fairy-castle.svg',
   prehistoric: '/sceneries/prehistoric-valley.svg',
   undersea: '/sceneries/undersea-deep.svg',
+  'santa-village': '/sceneries/santa-village.svg',
+  'timber-forest': '/sceneries/timber-forest.svg',
+  antarctic: '/sceneries/antarctic.svg',
+  arctic: '/sceneries/arctic.svg',
+  'snowy-park': '/sceneries/snowy-park.svg',
 }
 
 export const mobileSkyByScenery: Partial<Record<MenuSceneryTone, string>> = {
@@ -244,6 +262,11 @@ export const mobileSkyByScenery: Partial<Record<MenuSceneryTone, string>> = {
   'fairy-castle': '/sceneries/fairy-castle-mobile-experimental.svg',
   prehistoric: '/sceneries/prehistoric-valley-mobile.svg',
   undersea: '/sceneries/undersea-deep-mobile.svg',
+  'santa-village': '/sceneries/santa-village-mobile.svg',
+  'timber-forest': '/sceneries/timber-forest-mobile.svg',
+  antarctic: '/sceneries/antarctic-mobile.svg',
+  arctic: '/sceneries/arctic-mobile.svg',
+  'snowy-park': '/sceneries/snowy-park-mobile.svg',
 }
 
 export const meadowByScenery: Record<MenuSceneryTone, string> = {
@@ -255,6 +278,11 @@ export const meadowByScenery: Record<MenuSceneryTone, string> = {
   'fairy-castle': '/sceneries/transparent-meadow.svg',
   prehistoric: '/sceneries/transparent-meadow.svg',
   undersea: '/sceneries/transparent-meadow.svg',
+  'santa-village': '/sceneries/transparent-meadow.svg',
+  'timber-forest': '/sceneries/transparent-meadow.svg',
+  antarctic: '/sceneries/transparent-meadow.svg',
+  arctic: '/sceneries/transparent-meadow.svg',
+  'snowy-park': '/sceneries/transparent-meadow.svg',
 }
 
 const mobileMeadowByScenery: Partial<Record<MenuSceneryTone, string>> = {
@@ -273,6 +301,14 @@ const panelBackgroundByScenery: Record<MenuSceneryTone, string> = {
   prehistoric:
     'linear-gradient(180deg, rgba(222, 240, 232, 0.95) 0%, rgba(246, 232, 204, 0.94) 100%)',
   undersea: 'linear-gradient(180deg, rgba(18, 111, 146, 0.95) 0%, rgba(9, 76, 105, 0.94) 100%)',
+  'santa-village':
+    'linear-gradient(180deg, rgba(24, 46, 78, 0.96) 0%, rgba(38, 70, 110, 0.94) 100%)',
+  'timber-forest':
+    'linear-gradient(180deg, rgba(232, 240, 246, 0.96) 0%, rgba(210, 224, 236, 0.95) 100%)',
+  antarctic:
+    'linear-gradient(180deg, rgba(222, 240, 248, 0.96) 0%, rgba(176, 214, 232, 0.95) 100%)',
+  arctic: 'linear-gradient(180deg, rgba(248, 236, 232, 0.96) 0%, rgba(226, 222, 240, 0.95) 100%)',
+  'snowy-park': 'linear-gradient(180deg, rgba(28, 36, 82, 0.96) 0%, rgba(52, 60, 118, 0.94) 100%)',
 }
 
 const sceneButtonAuraByScenery: Record<MenuSceneryTone, string> = {
@@ -284,6 +320,11 @@ const sceneButtonAuraByScenery: Record<MenuSceneryTone, string> = {
   'fairy-castle': 'rgba(154, 172, 138, 0.88)',
   prehistoric: 'rgba(255, 170, 92, 0.88)',
   undersea: 'rgba(98, 218, 230, 0.9)',
+  'santa-village': 'rgba(255, 205, 112, 0.9)',
+  'timber-forest': 'rgba(168, 210, 236, 0.9)',
+  antarctic: 'rgba(126, 214, 235, 0.9)',
+  arctic: 'rgba(252, 206, 150, 0.9)',
+  'snowy-park': 'rgba(255, 214, 130, 0.9)',
 }
 
 const noScenePieces: readonly StaticScenePiece[] = []
@@ -343,6 +384,11 @@ const heroPiecesByScenery: Record<MenuSceneryTone, readonly StaticScenePiece[]> 
   'fairy-castle': noScenePieces,
   prehistoric: noScenePieces,
   undersea: noScenePieces,
+  'santa-village': noScenePieces,
+  'timber-forest': noScenePieces,
+  antarctic: noScenePieces,
+  arctic: noScenePieces,
+  'snowy-park': noScenePieces,
 }
 
 const panelPiecesByScenery: Record<MenuSceneryTone, readonly StaticScenePiece[]> = {
@@ -354,6 +400,11 @@ const panelPiecesByScenery: Record<MenuSceneryTone, readonly StaticScenePiece[]>
   'fairy-castle': noScenePieces,
   prehistoric: noScenePieces,
   undersea: noScenePieces,
+  'santa-village': noScenePieces,
+  'timber-forest': noScenePieces,
+  antarctic: noScenePieces,
+  arctic: noScenePieces,
+  'snowy-park': noScenePieces,
 }
 
 const heroCrittersByScenery: Record<MenuSceneryTone, readonly StaticSceneCritter[]> = {
@@ -383,6 +434,11 @@ const heroCrittersByScenery: Record<MenuSceneryTone, readonly StaticSceneCritter
   'fairy-castle': noSceneCritters,
   prehistoric: noSceneCritters,
   undersea: noSceneCritters,
+  'santa-village': noSceneCritters,
+  'timber-forest': noSceneCritters,
+  antarctic: noSceneCritters,
+  arctic: noSceneCritters,
+  'snowy-park': noSceneCritters,
 }
 
 const panelCrittersByScenery: Record<MenuSceneryTone, readonly StaticSceneCritter[]> = {
@@ -412,6 +468,11 @@ const panelCrittersByScenery: Record<MenuSceneryTone, readonly StaticSceneCritte
   'fairy-castle': noSceneCritters,
   prehistoric: noSceneCritters,
   undersea: noSceneCritters,
+  'santa-village': noSceneCritters,
+  'timber-forest': noSceneCritters,
+  antarctic: noSceneCritters,
+  arctic: noSceneCritters,
+  'snowy-park': noSceneCritters,
 }
 
 const heroCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]> = {
@@ -518,6 +579,66 @@ const heroCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]> 
       style: { animationDelay: '-4s' },
     },
   ],
+  'santa-village': [
+    {
+      className: 'left-[42%] top-[9%] w-[11rem] opacity-90 md:left-[46%] md:w-[14rem]',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[17%] hidden w-[10rem] opacity-80 md:block md:w-[12rem]',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  'timber-forest': [
+    {
+      className: 'left-[42%] top-[9%] w-[11rem] opacity-90 md:left-[46%] md:w-[14rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[17%] hidden w-[10rem] opacity-80 md:block md:w-[12rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  antarctic: [
+    {
+      className: 'left-[42%] top-[9%] w-[11rem] opacity-90 md:left-[46%] md:w-[14rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[17%] hidden w-[10rem] opacity-80 md:block md:w-[12rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  arctic: [
+    {
+      className: 'left-[42%] top-[9%] w-[11rem] opacity-90 md:left-[46%] md:w-[14rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[17%] hidden w-[10rem] opacity-80 md:block md:w-[12rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  'snowy-park': [
+    {
+      className: 'left-[42%] top-[9%] w-[11rem] opacity-90 md:left-[46%] md:w-[14rem]',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[17%] hidden w-[10rem] opacity-80 md:block md:w-[12rem]',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
 }
 
 const panelCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]> = {
@@ -605,6 +726,66 @@ const panelCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]>
       style: { animationDelay: '-10s' },
     },
   ],
+  'santa-village': [
+    {
+      className: 'left-[3%] top-[1.2rem] w-[13rem] opacity-90',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[2.2rem] w-[8.6rem] opacity-80',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  'timber-forest': [
+    {
+      className: 'left-[3%] top-[1.2rem] w-[13rem] opacity-90',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[2.2rem] w-[8.6rem] opacity-80',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  antarctic: [
+    {
+      className: 'left-[3%] top-[1.2rem] w-[13rem] opacity-90',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[2.2rem] w-[8.6rem] opacity-80',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  arctic: [
+    {
+      className: 'left-[3%] top-[1.2rem] w-[13rem] opacity-90',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[2.2rem] w-[8.6rem] opacity-80',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  'snowy-park': [
+    {
+      className: 'left-[3%] top-[1.2rem] w-[13rem] opacity-90',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[6%] top-[2.2rem] w-[8.6rem] opacity-80',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
 }
 
 export const flavorCardCloudsByScenery: Record<MenuSceneryTone, readonly StaticSceneCloud[]> = {
@@ -681,6 +862,66 @@ export const flavorCardCloudsByScenery: Record<MenuSceneryTone, readonly StaticS
       style: { animationDelay: '-6s' },
     },
   ],
+  'santa-village': [
+    {
+      className: 'left-[-10%] top-[12%] z-10 w-[5.6rem] opacity-90',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[4%] top-[24%] z-10 w-[4.6rem] opacity-80',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  'timber-forest': [
+    {
+      className: 'left-[-10%] top-[12%] z-10 w-[5.6rem] opacity-90',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[4%] top-[24%] z-10 w-[4.6rem] opacity-80',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  antarctic: [
+    {
+      className: 'left-[-10%] top-[12%] z-10 w-[5.6rem] opacity-90',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[4%] top-[24%] z-10 w-[4.6rem] opacity-80',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  arctic: [
+    {
+      className: 'left-[-10%] top-[12%] z-10 w-[5.6rem] opacity-90',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[4%] top-[24%] z-10 w-[4.6rem] opacity-80',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
+  'snowy-park': [
+    {
+      className: 'left-[-10%] top-[12%] z-10 w-[5.6rem] opacity-90',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-6s' },
+    },
+    {
+      className: 'right-[4%] top-[24%] z-10 w-[4.6rem] opacity-80',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-13s' },
+    },
+  ],
 }
 
 const spawnedFlowerAssetsByScenery: Record<MenuSceneryTone, readonly string[]> = {
@@ -703,6 +944,11 @@ const spawnedFlowerAssetsByScenery: Record<MenuSceneryTone, readonly string[]> =
   'fairy-castle': ['/sceneries/fairy-castle-house.svg', '/sceneries/fairy-castle-house-wide.svg'],
   prehistoric: ['/flowers/prehistoric-fern.svg', '/flowers/prehistoric-horsetail.svg'],
   undersea: ['/spawnables/sea-kelp-coral.svg'],
+  'santa-village': ['/spawnables/santa-present.svg'],
+  'timber-forest': ['/spawnables/timber-pine.svg'],
+  antarctic: ['/spawnables/polar-ice-floe.svg'],
+  arctic: ['/spawnables/arctic-seal-lair.svg'],
+  'snowy-park': ['/spawnables/park-snowman.svg'],
 }
 
 const seededAccentCountByScenery: Record<MenuSceneryTone, number> = {
@@ -714,6 +960,11 @@ const seededAccentCountByScenery: Record<MenuSceneryTone, number> = {
   'fairy-castle': 0,
   prehistoric: 7,
   undersea: 5,
+  'santa-village': 0,
+  'timber-forest': 0,
+  antarctic: 0,
+  arctic: 0,
+  'snowy-park': 0,
 }
 
 const noLandscapeFlowers: readonly LandscapeFlower[] = []
@@ -760,6 +1011,11 @@ const heroLineFlowersByScenery: Record<MenuSceneryTone, readonly LandscapeFlower
   'fairy-castle': noLandscapeFlowers,
   prehistoric: noLandscapeFlowers,
   undersea: noLandscapeFlowers,
+  'santa-village': noLandscapeFlowers,
+  'timber-forest': noLandscapeFlowers,
+  antarctic: noLandscapeFlowers,
+  arctic: noLandscapeFlowers,
+  'snowy-park': noLandscapeFlowers,
 }
 
 const persuasionWildflowersByScenery: Record<MenuSceneryTone, readonly LandscapeFlower[]> = {
@@ -786,6 +1042,11 @@ const persuasionWildflowersByScenery: Record<MenuSceneryTone, readonly Landscape
   'fairy-castle': noLandscapeFlowers,
   prehistoric: noLandscapeFlowers,
   undersea: noLandscapeFlowers,
+  'santa-village': noLandscapeFlowers,
+  'timber-forest': noLandscapeFlowers,
+  antarctic: noLandscapeFlowers,
+  arctic: noLandscapeFlowers,
+  'snowy-park': noLandscapeFlowers,
 }
 
 const persuasionGardenFlowersByScenery: Record<MenuSceneryTone, readonly LandscapeFlower[]> = {
@@ -828,6 +1089,11 @@ const persuasionGardenFlowersByScenery: Record<MenuSceneryTone, readonly Landsca
   'fairy-castle': noLandscapeFlowers,
   prehistoric: noLandscapeFlowers,
   undersea: noLandscapeFlowers,
+  'santa-village': noLandscapeFlowers,
+  'timber-forest': noLandscapeFlowers,
+  antarctic: noLandscapeFlowers,
+  arctic: noLandscapeFlowers,
+  'snowy-park': noLandscapeFlowers,
 }
 
 const persuasionSheep = [{ left: '89%', src: '/catering/decor/sheep-grin.svg' }] as const
@@ -1009,6 +1275,11 @@ const heroFlowerSeamByScenery: Record<MenuSceneryTone, string> = {
   'fairy-castle': '0.5rem',
   prehistoric: '0.5rem',
   undersea: '0.5rem',
+  'santa-village': '0.5rem',
+  'timber-forest': '0.5rem',
+  antarctic: '0.5rem',
+  arctic: '0.5rem',
+  'snowy-park': '0.5rem',
 }
 
 const createSpawnedCloud = (
@@ -1575,6 +1846,9 @@ export function MenuHero({
           style={buildSpawnedCloudDriftStyle(cloud.left, { top: cloud.top, width: cloud.width })}
         />
       ))}
+      {isWinterScene(sceneryTone) ? (
+        <SnowfallLayer className="cateringHeroSnowfall" scene={sceneryTone} />
+      ) : null}
       <SceneSpawnLayer
         className="cateringHeroSpawnLayer cateringHeroSpawnLayer--sky"
         sprites={sprites}
@@ -1590,6 +1864,9 @@ export function MenuHero({
         layer="front"
         store={ecosystem.store}
       />
+      {isWinterScene(sceneryTone) ? (
+        <SnowfallLayer className="cateringHeroSnowfall" depth="front" scene={sceneryTone} />
+      ) : null}
       <div className="cateringHeroContent container relative z-[3]">
         <div className="cateringHeroCopy space-y-4">
           <div className="space-y-4">

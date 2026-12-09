@@ -1,0 +1,460 @@
+/* North Pole species styles. Every rule starts with .ecoLayer[data-scene='arctic']. */
+
+/* Phones: a little bigger than the engine's phone default, so a cub or a fox still has a
+   face at 390px. */
+@media (max-width: 639px) {
+  .ecoLayer[data-scene='arctic'] {
+    --eco-scale: 0.86;
+  }
+}
+
+/* ---------- things that simply appear, without the usual pop-in ---------- */
+
+.ecoLayer[data-scene='arctic']
+  .ecoThing:is(
+    [data-species='hole'],
+    [data-species='puff'],
+    [data-species='splash'],
+    [data-species='note'],
+    [data-species='ring'],
+    [data-species='chunk'],
+    [data-species='bubbles'],
+    [data-species='clam-pop'],
+    [data-species='shell'],
+    [data-species='carcass'],
+    [data-species='cache'],
+    [data-species='sub'],
+    [data-species='seal-pup']
+  )
+  .ecoPop {
+  animation: none;
+}
+
+.ecoLayer[data-scene='arctic']
+  .ecoThing:is(
+    [data-species='hole'],
+    [data-species='puff'],
+    [data-species='splash'],
+    [data-species='note'],
+    [data-species='ring'],
+    [data-species='chunk'],
+    [data-species='bubbles'],
+    [data-species='clam-pop'],
+    [data-species='shell'],
+    [data-species='carcass'],
+    [data-species='cache'],
+    [data-species='pole']
+  ) {
+  pointer-events: none;
+}
+
+/* ---------- breathing holes ---------- */
+
+/* Light falls through every hole in a long shaft, as it does through the painted lead. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='hole'] .ecoAnchor::after {
+  animation: arcticShaft 5s ease-in-out infinite alternate;
+  background: linear-gradient(
+    to bottom,
+    rgba(255, 251, 232, 0.5),
+    rgba(244, 255, 246, 0.16) 55%,
+    rgba(244, 255, 246, 0) 100%
+  );
+  clip-path: polygon(30% 0, 70% 0, 100% 100%, 0 100%);
+  content: '';
+  height: calc(14rem * var(--eco-scale));
+  left: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 100%;
+  width: 100%;
+}
+
+.ecoLayer[data-scene='arctic']
+  .ecoThing[data-species='hole'][data-state='frozen']
+  .ecoAnchor::after {
+  opacity: 0;
+  transition: opacity 2s ease;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='hole'][data-state='frozen'] .ecoArt {
+  animation: arcticFadeIn 1.2s ease-out both;
+}
+
+/* ---------- polar bear ---------- */
+
+/* Her ear twitches when something breathes at another hole. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='polar-bear'][data-fx='ear'] .ecoArt {
+  animation: arcticTwitch 0.3s ease-in-out 2;
+  transform-origin: 80% 70%;
+}
+
+/* A roar: she swells. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='polar-bear'][data-fx='roar'] .ecoArt {
+  animation: arcticRoar 0.8s ease-out;
+  transform-origin: center bottom;
+}
+
+/* A huff after a miss, a lick after a meal: a small, satisfied settle. */
+.ecoLayer[data-scene='arctic']
+  .ecoThing[data-species='polar-bear']:is([data-fx='huff'], [data-fx='lick'])
+  .ecoArt {
+  animation: arcticHuff 0.5s ease-in-out 2;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='arctic']
+  .ecoThing:is(
+    [data-species='polar-bear'],
+    [data-species='polar-cub'],
+    [data-species='penguin']
+  )[data-fx='startle']
+  .ecoArt {
+  animation: arcticStartle 0.5s ease-out;
+  transform-origin: center bottom;
+}
+
+/* The big male, chased off by a mother: shrinks into himself as he goes. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='polar-bear'][data-fx='cowed'] .ecoArt {
+  transform: scale(0.94, 0.9);
+  transform-origin: center bottom;
+  transition: transform 0.3s ease;
+}
+
+/* The wind-up (rearing) and the release (the slam) get a little squash and stretch. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='polar-bear'][data-state='rear'] .ecoArt {
+  animation: arcticRear 0.5s ease-out both;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='polar-bear'][data-state='slam'] .ecoArt {
+  animation: arcticSlam 0.7s ease-out both;
+  transform-origin: 70% bottom;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='polar-cub'][data-fx='shake'] .ecoArt {
+  animation: arcticWiggle 0.12s linear 5;
+  transform-origin: center bottom;
+}
+
+/* ---------- swimmers ---------- */
+
+.ecoLayer[data-scene='arctic']
+  .ecoThing:is(
+    [data-species='seal'],
+    [data-species='narwhal'],
+    [data-species='beluga'],
+    [data-species='cod'],
+    [data-species='greenland-shark'],
+    [data-species='puffin'],
+    [data-species='penguin']
+  )[data-fx='gulp']
+  .ecoArt {
+  animation: arcticGulp 0.4s ease-out;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='seal'][data-fx='scratch'] .ecoArt {
+  animation: arcticWiggle 0.08s linear 2;
+}
+
+/* Two narwhals crossing tusks: a bright clack. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='narwhal'][data-fx='clack'] .ecoArt {
+  filter: brightness(1.15) drop-shadow(0 0 0.35rem rgba(255, 246, 214, 0.9));
+}
+
+.ecoLayer[data-scene='arctic']
+  .ecoThing:is([data-species='narwhal'], [data-species='walrus'])[data-fx='smug']
+  .ecoArt {
+  animation: arcticSmug 0.5s ease-in-out 3 alternate;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing:is([data-species='beluga'])[data-fx='giggle'] .ecoArt {
+  animation: arcticWiggle 0.16s ease-in-out 5;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-fx='nudged'] .ecoArt {
+  animation: arcticNudged 0.8s ease-out;
+}
+
+/* Breathing: the walrus and seal ride the swell in the hole. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-state='breathe'] .ecoArt {
+  animation: arcticBob 1.2s ease-in-out infinite alternate;
+}
+
+/* ---------- walrus ---------- */
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='walrus'][data-state='rest'] .ecoArt {
+  animation: arcticSnore 2.4s ease-in-out infinite;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='walrus'][data-state='roar'] .ecoArt {
+  animation: arcticRoar 0.6s ease-out 2;
+  transform-origin: 60% bottom;
+}
+
+/* ---------- fox ---------- */
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='arctic-fox'][data-fx='sneeze'] .ecoArt {
+  animation: arcticSneeze 0.6s ease-in-out 2;
+  transform-origin: center bottom;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='arctic-fox'][data-fx='proud'] .ecoArt {
+  animation: arcticHuff 0.4s ease-in-out 2;
+  transform-origin: center bottom;
+}
+
+/* Listening at a lair: head cocked. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='arctic-fox'][data-state='listen'] .ecoArt {
+  transform: rotate(-8deg);
+  transform-origin: 60% bottom;
+  transition: transform 0.25s ease;
+}
+
+/* ---------- the deep ---------- */
+
+/* The Greenland shark is half seen: it comes out of the gloom. */
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='greenland-shark'] .ecoArt {
+  filter: saturate(0.85);
+  opacity: 0.94;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='carcass'][data-state='sink'] .ecoArt {
+  filter: saturate(0.7) brightness(0.85);
+}
+
+/* ---------- the submarine ---------- */
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='sub'][data-state='rise'] .ecoArt,
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='sub'][data-state='sink'] .ecoArt {
+  filter: brightness(0.5) saturate(0.6);
+  opacity: 0.8;
+}
+
+.ecoLayer[data-scene='arctic']
+  .ecoThing[data-species='sub']:is(
+    [data-state='surfaced'],
+    [data-state='open'],
+    [data-state='close']
+  )
+  .ecoArt {
+  animation: arcticBob 1.6s ease-in-out infinite alternate;
+}
+
+/* ---------- little effects ---------- */
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='note'] .ecoArt {
+  animation: arcticNote 1.4s ease-out forwards;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='ring'][data-state='rise'] .ecoArt {
+  opacity: 0.9;
+}
+
+.ecoLayer[data-scene='arctic']
+  .ecoThing:is([data-species='chunk'], [data-species='shell'])[data-state='landed']
+  .ecoArt {
+  animation: arcticFadeOut 1.2s ease-in forwards;
+}
+
+.ecoLayer[data-scene='arctic'] .ecoThing[data-species='clam-pop'] .ecoArt {
+  animation: arcticFadeOut 0.6s ease-in forwards;
+}
+
+@keyframes arcticShaft {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes arcticFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes arcticFadeOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes arcticTwitch {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  50% {
+    transform: rotate(-2.5deg);
+  }
+}
+
+@keyframes arcticRoar {
+  0% {
+    transform: scale(1);
+  }
+  25% {
+    transform: scale(1.1, 1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arcticHuff {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.04, 0.95);
+  }
+}
+
+@keyframes arcticStartle {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(0.92, 1.12);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arcticRear {
+  0% {
+    transform: scale(1.05, 0.9);
+  }
+  60% {
+    transform: scale(0.96, 1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arcticSlam {
+  0% {
+    transform: scale(0.94, 1.08);
+  }
+  25% {
+    transform: scale(1.1, 0.86);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arcticWiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  25% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+
+@keyframes arcticGulp {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.08, 0.92);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes arcticSmug {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-6%);
+  }
+}
+
+@keyframes arcticNudged {
+  0% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-14deg);
+  }
+  60% {
+    transform: rotate(8deg);
+  }
+  100% {
+    transform: rotate(0);
+  }
+}
+
+@keyframes arcticBob {
+  from {
+    transform: translateY(-2%);
+  }
+  to {
+    transform: translateY(2%);
+  }
+}
+
+@keyframes arcticSnore {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+  50% {
+    transform: scale(1.02, 1.05);
+  }
+}
+
+@keyframes arcticSneeze {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-6deg) scale(1.04);
+  }
+  45% {
+    transform: rotate(8deg) scale(0.96);
+  }
+}
+
+@keyframes arcticNote {
+  0% {
+    opacity: 0;
+    transform: translateY(0.4rem) scale(0.7);
+  }
+  25% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-1rem) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecoLayer[data-scene='arctic'] .ecoThing .ecoArt,
+  .ecoLayer[data-scene='arctic'] .ecoThing[data-species='hole'] .ecoAnchor::after {
+    animation: none;
+  }
+}

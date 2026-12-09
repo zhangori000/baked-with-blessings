@@ -1,7 +1,8 @@
 import type { SceneTone } from '../menuHeroScenery'
 import { assetScaleOf } from './assets'
+import { sceneBackdropLines } from './backdropLines'
 import { Ecosystem } from './engine'
-import { ecosystemSpecies } from './species'
+import { ecosystemSeeds, ecosystemSpecies } from './species'
 import type {
   EcoControlAbilityKey,
   EcoControlInput,
@@ -37,8 +38,6 @@ const emptySnapshot: EcoSnapshot = {
   toast: '',
 }
 const hitFlashSeconds = 0.5
-const underseaDesktopBackdrop = { floorY: 520, height: 600, surfaceY: 95, width: 1200 }
-const underseaMobileBackdrop = { floorY: 760, height: 860, surfaceY: 150, width: 430 }
 const labelForSpecies = (species: string) =>
   species
     .split('-')
@@ -52,19 +51,6 @@ const buffViews = (entity: EcoEntity, time: number) =>
     progress: Math.max(0, Math.min(1, (buff.expiresAt - time) / (buff.expiresAt - buff.startedAt))),
   }))
 
-const underseaBackdropLines = (rect: DOMRect) => {
-  const backdrop =
-    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
-      ? underseaMobileBackdrop
-      : underseaDesktopBackdrop
-  const scale = Math.max(rect.width / backdrop.width, rect.height / backdrop.height)
-
-  return {
-    groundY: backdrop.floorY * scale,
-    waterY: backdrop.surfaceY * scale,
-  }
-}
-
 export class EcosystemStore {
   private frozen = false
   private engine: Ecosystem | null
@@ -74,6 +60,7 @@ export class EcosystemStore {
   private observer: ResizeObserver | null = null
   private offset = { x: 0, y: 0 }
   private scene: SceneTone
+  private seeded = false
   private selectedId: number | null = null
   private snapshot: EcoSnapshot
   private hudPublishAt = 0
@@ -120,11 +107,41 @@ export class EcosystemStore {
 
     this.scene = scene
     this.engine = this.build(scene)
+    this.seeded = false
     this.nodes.clear()
     this.selectedId = null
     this.toast = ''
     this.measure()
     this.publish()
+  }
+
+  // Puts out a scenery's starting cast once, the first time the scene has a real size.
+  // "Clear all" leaves the scene empty: seeds do not come back until the scenery is reloaded.
+  private seed() {
+    const engine = this.engine
+
+    if (!engine || this.seeded || engine.width === 0 || engine.height === 0) {
+      return
+    }
+
+    this.seeded = true
+
+    const seeds = ecosystemSeeds(this.scene)
+
+    for (const entry of seeds) {
+      const entity = engine.spawn(entry.species, {
+        ...entry.options,
+        x: entry.x === undefined ? undefined : entry.x * engine.width,
+      })
+
+      if (entity && this.frozen) {
+        engine.species[entry.species]?.rest?.(entity, engine)
+      }
+    }
+
+    if (seeds.length) {
+      this.publish()
+    }
   }
 
   attachLayer(layer: EcoLayer, element: HTMLElement | null) {
@@ -212,9 +229,9 @@ export class EcosystemStore {
       ? ground.getBoundingClientRect().top - rect.top
       : rect.height * 0.9
     const measuredWaterY = water ? water.getBoundingClientRect().top - rect.top : measuredGroundY
-    const underseaLines = this.scene === 'undersea' ? underseaBackdropLines(rect) : null
-    const groundY = underseaLines?.groundY ?? measuredGroundY
-    const waterY = underseaLines?.waterY ?? measuredWaterY
+    const backdropLines = sceneBackdropLines(this.scene, rect)
+    const groundY = backdropLines?.groundY ?? measuredGroundY
+    const waterY = backdropLines?.waterY ?? measuredWaterY
     const unitPx = unit ? unit.getBoundingClientRect().width || 16 : 16
     const back = this.layers.back?.getBoundingClientRect()
 
@@ -359,6 +376,8 @@ export class EcosystemStore {
 
   frame(dt: number) {
     const engine = this.engine
+
+    this.seed()
 
     // Expire the toast before the empty-scene early return, or it can stick after the last creature goes.
     if (engine && this.toast && performance.now() > this.toastUntil) {

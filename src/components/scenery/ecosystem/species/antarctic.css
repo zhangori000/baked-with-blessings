@@ -1,0 +1,1195 @@
+/* Antarctica: styles for this scenery. Every rule is scoped to .ecoLayer[data-scene='antarctic']. */
+
+/* Phones: a little bigger than the engine's default phone scale, so the penguins' faces read. */
+@media (max-width: 639px) {
+  .ecoLayer[data-scene='antarctic'] {
+    --eco-scale: 0.86;
+  }
+}
+
+/* ---------- things that should simply appear, without the usual pop-in ---------- */
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ice-floe'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ice-bit'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='sea-splash'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='whale-spout'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ship-wake'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ship-horn'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='wash-wave'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='bubble-net'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='icebreaker'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='loose-feather'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='bones'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin-egg'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='calve'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='squid-arm'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='narwhal'] .ecoPop,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='fly'] .ecoPop {
+  animation: none;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='sea-splash'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='whale-spout'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ship-wake'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ship-horn'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='wash-wave'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='bubble-net'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ice-bit'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='loose-feather'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='bones'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='question'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='squid-eye'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='squid-arm'],
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='calve'] {
+  pointer-events: none;
+}
+
+/* ---------- ice ---------- */
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ice-floe'][data-state='melt'] .ecoArt {
+  animation: polarMelt 0.8s ease-in forwards;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ice-bit'] .ecoArt {
+  animation: polarFadeIn 0.3s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='calve'][data-state='creak'] .ecoArt {
+  animation: polarShudder 0.07s linear infinite alternate;
+}
+
+/* ---------- krill and fish ---------- */
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='krill'] .ecoArt {
+  animation: polarSwarmPulse var(--polar-pulse, 1.1s) ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='krill'][data-state='scatter'] .ecoArt {
+  animation: polarSwarmScatter 0.36s ease-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='krill'][data-state='netted'] .ecoArt {
+  animation: polarSwarmNetted 0.28s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='silverfish'] .ecoArt {
+  animation: polarFishWiggle 0.5s ease-in-out infinite alternate;
+  transform-origin: 70% 50%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='silverfish'][data-state='feed'] .ecoArt {
+  animation-duration: 0.26s;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='silverfish'][data-state='dart'] .ecoArt {
+  animation:
+    polarFishWiggle 0.1s linear infinite alternate,
+    polarFlash 0.2s steps(2, jump-none) infinite;
+}
+
+/* ---------- penguins ---------- */
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'] .ecoArt {
+  transform-origin: 50% 96%;
+}
+
+/* Breathing in, breathing out, weight on one foot and then the other. */
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='stand'] .ecoArt {
+  animation: polarStand 2.6s ease-in-out infinite;
+}
+
+/* The waddle: a side-to-side rock, landing on each foot with a little squash. */
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='waddle'] .ecoArt {
+  animation: polarWaddle 0.4s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='panic'] .ecoArt {
+  animation: polarWaddle 0.2s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='slide'] .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='skid'] .ecoArt {
+  animation: polarToboggan 0.18s ease-in-out infinite alternate;
+}
+
+/* At the edge: lean out over the water, look down, think better of it, lean out again. */
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='edge'] .ecoArt {
+  animation: polarHesitate 1.2s ease-in-out infinite;
+}
+
+/* In the queue: shifting from foot to foot, waiting for somebody else to go first. */
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='queue'] .ecoArt {
+  animation: polarFidget 0.5s ease-in-out infinite alternate;
+}
+
+/* The push: a wind-up back, then a shove forward with the whole body. */
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='push'] .ecoArt {
+  animation: polarPush 0.5s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='watch'] .ecoArt {
+  animation: polarWatch 1.5s ease-in-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='huddle'] .ecoArt {
+  animation: polarShiver 0.13s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='squawk'] .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='shield'] .ecoArt {
+  animation: polarSquawk 0.16s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='bow'] .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='feed'] .ecoArt {
+  animation: polarBow 0.8s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='brood'] .ecoArt {
+  animation: polarBrood 3.4s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='land'] .ecoArt {
+  animation: polarLand 0.4s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='startle'] .ecoArt {
+  animation: polarStartle 0.55s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='swim'] .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='chase'] .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='approach'] .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='flee'] .ecoArt {
+  animation: polarFly 0.34s ease-in-out infinite alternate;
+  transform-origin: 50% 50%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='chase'] .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state='flee'] .ecoArt {
+  animation-duration: 0.18s;
+}
+
+/* A line of bubbles streaming off a penguin that is flying through the water. */
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='penguin']:is(
+    [data-state='swim'],
+    [data-state='chase'],
+    [data-state='approach'],
+    [data-state='flee'],
+    [data-state='leap']
+  )
+  .ecoPose::after {
+  animation: polarBubbleTrail 0.55s linear infinite;
+  background:
+    radial-gradient(circle, rgba(255, 255, 255, 0.92) 0 46%, transparent 52%) 86% 40% / 15% 44%
+      no-repeat,
+    radial-gradient(circle, rgba(255, 255, 255, 0.8) 0 46%, transparent 52%) 52% 78% / 11% 32%
+      no-repeat,
+    radial-gradient(circle, rgba(255, 255, 255, 0.7) 0 46%, transparent 52%) 22% 22% / 9% 26%
+      no-repeat,
+    radial-gradient(circle, rgba(255, 255, 255, 0.55) 0 46%, transparent 52%) 0 62% / 7% 20%
+      no-repeat;
+  content: '';
+  height: 26%;
+  pointer-events: none;
+  position: absolute;
+  right: 88%;
+  top: 38%;
+  width: 70%;
+}
+
+/* Seeing stars: spat out of a whale, or landed on its head. */
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='penguin'][data-state='dazed']
+  .ecoPose::after {
+  animation: polarStars 0.9s linear infinite;
+  background:
+    radial-gradient(circle, #ffd85a 0 40%, transparent 46%) 0 50% / 30% 60% no-repeat,
+    radial-gradient(circle, #fff3b8 0 40%, transparent 46%) 100% 50% / 24% 48% no-repeat,
+    radial-gradient(circle, #ffd85a 0 40%, transparent 46%) 50% 0 / 20% 40% no-repeat;
+  content: '';
+  height: 22%;
+  left: 58%;
+  pointer-events: none;
+  position: absolute;
+  top: 40%;
+  width: 40%;
+}
+
+/* ---------- eggs, chicks and pups ---------- */
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin-egg'][data-fx='wobble'] .ecoArt {
+  animation: polarEggWobble 0.5s ease-in-out infinite;
+  transform-origin: 50% 90%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin-chick'] .ecoArt {
+  transform-origin: 50% 100%;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='penguin-chick'][data-state='wait']
+  .ecoArt {
+  animation: polarSquawk 0.5s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='penguin-chick'][data-state='beg']
+  .ecoArt {
+  animation: polarBeg 0.18s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='penguin-chick'][data-state='fed']
+  .ecoArt {
+  animation: polarHappy 0.3s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='penguin-chick'][data-state='huddle']
+  .ecoArt,
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='penguin-chick'][data-state='hide']
+  .ecoArt {
+  animation: polarShiver 0.13s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='penguin-chick'][data-state='paddle']
+  .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal-pup'][data-state='paddle'] .ecoArt {
+  animation: polarPaddle 0.3s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal-pup'] .ecoArt {
+  animation: polarDoze 2.6s ease-in-out infinite;
+  transform-origin: 50% 100%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal-pup'][data-state='call'] .ecoArt {
+  animation: polarCall 0.9s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal-pup'][data-state='nurse'] .ecoArt {
+  animation: polarHappy 0.45s ease-in-out infinite alternate;
+}
+
+/* ---------- seals ---------- */
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal'] .ecoArt {
+  transform-origin: 50% 100%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal'][data-state='doze'] .ecoArt {
+  animation: polarDoze 3.4s ease-in-out infinite;
+}
+
+/* A slow roll onto its side and a scratch. */
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal'][data-state='scratch'] .ecoArt {
+  animation: polarScratch 1.6s ease-in-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal'][data-state='slip'] .ecoArt {
+  animation: polarToboggan 0.2s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal'][data-state='flop'] .ecoArt {
+  animation: polarFlop 0.6s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='seal']:is(
+    [data-state='swim'],
+    [data-state='hunt'],
+    [data-state='haul'],
+    [data-state='flee'],
+    [data-state='breathe'],
+    [data-state='shelter']
+  )
+  .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='leopard-seal'] .ecoArt {
+  animation: polarSealSwim 0.9s ease-in-out infinite;
+  transform-origin: 50% 50%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal'][data-state='flee'] .ecoArt,
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal'][data-state='shelter'] .ecoArt,
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='leopard-seal']:is([data-state='chase'], [data-state='flee'])
+  .ecoArt {
+  animation-duration: 0.42s;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='seal'][data-state='sheltered'] .ecoArt {
+  animation: polarDoze 2s ease-in-out infinite;
+}
+
+/* The shadow under the ice: barely moving, just breathing. */
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='leopard-seal'][data-state='lurk']
+  .ecoArt {
+  animation: polarLurk 2.6s ease-in-out infinite;
+  filter: brightness(0.72);
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='leopard-seal']:is(
+    [data-state='lunge'],
+    [data-state='erupt'],
+    [data-state='peek']
+  )
+  .ecoArt {
+  animation: polarLunge 0.3s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='leopard-seal'][data-state='thrash']
+  .ecoArt {
+  animation: polarThrash 0.12s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='leopard-seal'][data-state='swallow']
+  .ecoArt {
+  animation: none;
+}
+
+/* ---------- whales ---------- */
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing:is([data-species='orca'], [data-species='orca-calf'], [data-species='narwhal'])
+  .ecoArt {
+  animation: polarWhaleSwim 1.2s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='orca-calf'] .ecoArt {
+  animation-duration: 0.7s;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing:is([data-species='orca'], [data-species='orca-calf']):is(
+    [data-state='charge'],
+    [data-state='hunt']
+  )
+  .ecoArt {
+  animation-duration: 0.46s;
+}
+
+/* Standing on its tail: the body is upright, so sliding along it is bobbing up and down. */
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='orca'][data-state='spyhop'] .ecoArt {
+  animation: polarSpyhop 1.3s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='orca'][data-state='toss'] .ecoArt {
+  animation: polarLunge 0.4s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='narwhal'][data-state='look'] .ecoArt {
+  animation: polarBob 0.9s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing:is([data-species='humpback'], [data-species='whale-calf'])
+  .ecoArt {
+  animation: polarWhaleSwim 3s ease-in-out infinite;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='whale-calf'] .ecoArt {
+  animation-duration: 1.8s;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing:is([data-species='humpback'], [data-species='whale-calf']):is(
+    [data-state='lunge'],
+    [data-state='surge'],
+    [data-state='breach']
+  )
+  .ecoArt {
+  animation: none;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='humpback'][data-state='gulp'] .ecoArt {
+  animation: polarGulp 0.45s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='bubble-net'] .ecoArt {
+  animation: polarNet 0.7s ease-in-out infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='bubble-net'][data-state='pop'] .ecoArt {
+  animation: polarFadeOut 0.45s ease-out forwards;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='wash-wave'] .ecoArt {
+  animation: polarWaveCurl 0.32s ease-in-out infinite alternate;
+  transform-origin: 50% 100%;
+}
+
+/* ---------- birds ---------- */
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='skua']:is(
+    [data-state='swoop'],
+    [data-state='buzz'],
+    [data-state='driven'],
+    [data-state='carry']
+  )
+  .ecoArt {
+  animation-duration: 0.16s;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='skua'][data-state='away'] {
+  opacity: 0;
+}
+
+/* ---------- the icebreaker, and what is left of one ---------- */
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='icebreaker']:is([data-state='plough'], [data-state='beset'])
+  .ecoArt {
+  animation: polarShudder 0.12s linear infinite alternate;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='icebreaker'][data-state='horn'] .ecoArt {
+  animation: polarShudder 0.08s linear infinite alternate;
+}
+
+/* Smoke from the funnel, trailing behind the ship. */
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='icebreaker']:is(
+    [data-state='sail'],
+    [data-state='plough'],
+    [data-state='horn'],
+    [data-state='beset']
+  )
+  .ecoPose::before,
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='icebreaker']:is(
+    [data-state='sail'],
+    [data-state='plough'],
+    [data-state='horn'],
+    [data-state='beset']
+  )
+  .ecoPose::after {
+  animation: polarSmoke 2.4s ease-out infinite;
+  background: radial-gradient(
+    circle,
+    rgba(92, 108, 126, 0.62) 0 38%,
+    rgba(92, 108, 126, 0.22) 60%,
+    transparent 72%
+  );
+  border-radius: 50%;
+  content: '';
+  height: 22%;
+  left: 39%;
+  pointer-events: none;
+  position: absolute;
+  top: -8%;
+  width: 11.6%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='icebreaker'] .ecoPose::after {
+  animation-delay: -1.2s;
+}
+
+.ecoLayer[data-scene='antarctic']
+  .ecoThing[data-species='icebreaker'][data-state='sinking']
+  .ecoArt {
+  filter: saturate(0.6) brightness(0.85);
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='icebreaker'][data-state='wreck'] .ecoArt {
+  opacity: 0.88;
+}
+
+/* ---------- the deep ---------- */
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='squid-eye'] .ecoArt {
+  transform-origin: 50% 50%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='squid-eye'][data-state='open'] .ecoArt {
+  animation: polarEyeOpen 1.2s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='squid-eye'][data-state='close'] .ecoArt {
+  animation: polarEyeOpen 1.2s ease-in reverse both;
+}
+
+/* ---------- splashes, spouts, wakes, leftovers ---------- */
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='sea-splash'] .ecoArt {
+  animation: polarSplash 0.75s ease-out both;
+  transform-origin: 50% 100%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='whale-spout'] .ecoArt {
+  animation: polarSpout 1.5s ease-out both;
+  transform-origin: 50% 100%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ship-wake'] .ecoArt {
+  animation: polarWake 2.8s ease-out both;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='ship-horn'] .ecoArt {
+  animation: polarHorn 0.9s ease-out both;
+  transform-origin: 20% 50%;
+}
+
+.ecoLayer[data-scene='antarctic'] .ecoThing[data-species='question'] .ecoArt {
+  animation: polarQuestion 2.2s ease-out both;
+  transform-origin: 30% 100%;
+}
+
+/* ---------- keyframes ---------- */
+
+@keyframes polarMelt {
+  to {
+    opacity: 0;
+    transform: translateY(18%);
+  }
+}
+
+@keyframes polarFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes polarFadeOut {
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes polarSwarmPulse {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+
+  50% {
+    transform: scale(1.07, 0.94);
+  }
+}
+
+@keyframes polarSwarmScatter {
+  from {
+    opacity: 0.95;
+    transform: scale(1.12, 1.08);
+  }
+
+  to {
+    opacity: 0.72;
+    transform: scale(1.34, 1.24);
+  }
+}
+
+@keyframes polarSwarmNetted {
+  from {
+    transform: scale(0.86) rotate(-5deg);
+  }
+
+  to {
+    transform: scale(0.8) rotate(5deg);
+  }
+}
+
+@keyframes polarFishWiggle {
+  from {
+    transform: skewY(-6deg) scaleX(0.97);
+  }
+
+  to {
+    transform: skewY(6deg) scaleX(1.02);
+  }
+}
+
+@keyframes polarFlash {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0.6;
+  }
+}
+
+@keyframes polarStand {
+  0%,
+  100% {
+    transform: rotate(-1.6deg) scale(1, 1);
+  }
+
+  50% {
+    transform: rotate(1.6deg) scale(1.02, 0.98);
+  }
+}
+
+@keyframes polarWaddle {
+  from {
+    transform: rotate(-9deg) scale(1.03, 0.97);
+  }
+
+  50% {
+    transform: rotate(0deg) scale(0.98, 1.03);
+  }
+
+  to {
+    transform: rotate(9deg) scale(1.03, 0.97);
+  }
+}
+
+@keyframes polarToboggan {
+  from {
+    transform: translateY(0) rotate(-2deg);
+  }
+
+  to {
+    transform: translateY(-3%) rotate(2deg);
+  }
+}
+
+@keyframes polarHesitate {
+  0%,
+  100% {
+    transform: rotate(0deg) translateX(0);
+  }
+
+  30% {
+    transform: rotate(10deg) translateX(4%);
+  }
+
+  45% {
+    transform: rotate(12deg) translateX(4%);
+  }
+
+  62% {
+    transform: rotate(-8deg) translateX(-5%) scale(1, 1.03);
+  }
+
+  80% {
+    transform: rotate(-3deg) translateX(-2%);
+  }
+}
+
+@keyframes polarFidget {
+  from {
+    transform: rotate(-4deg) translateX(-2%);
+  }
+
+  to {
+    transform: rotate(4deg) translateX(2%);
+  }
+}
+
+@keyframes polarPush {
+  0% {
+    transform: rotate(0deg) translateX(0);
+  }
+
+  35% {
+    transform: rotate(-12deg) translateX(-8%) scale(0.95, 1.05);
+  }
+
+  55% {
+    transform: rotate(18deg) translateX(18%) scale(1.08, 0.94);
+  }
+
+  100% {
+    transform: rotate(4deg) translateX(4%);
+  }
+}
+
+@keyframes polarWatch {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  30%,
+  85% {
+    transform: rotate(14deg) translateX(5%);
+  }
+
+  100% {
+    transform: rotate(4deg);
+  }
+}
+
+@keyframes polarShiver {
+  from {
+    transform: translateX(-2.2%);
+  }
+
+  to {
+    transform: translateX(2.2%);
+  }
+}
+
+@keyframes polarSquawk {
+  from {
+    transform: translateY(0) scale(1, 1);
+  }
+
+  to {
+    transform: translateY(-8%) scale(0.96, 1.05);
+  }
+}
+
+@keyframes polarBow {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  45%,
+  62% {
+    transform: rotate(26deg) translateX(6%);
+  }
+}
+
+@keyframes polarBrood {
+  0%,
+  100% {
+    transform: rotate(-1deg) scale(1, 1);
+  }
+
+  50% {
+    transform: rotate(1deg) scale(1.02, 0.98);
+  }
+}
+
+@keyframes polarLand {
+  0% {
+    transform: scale(1.2, 0.72);
+  }
+
+  55% {
+    transform: scale(0.94, 1.1);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes polarStartle {
+  0% {
+    transform: scale(1.08, 0.88);
+  }
+
+  30% {
+    transform: scale(0.86, 1.2);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes polarFly {
+  from {
+    transform: rotate(-4deg) scaleY(1);
+  }
+
+  to {
+    transform: rotate(4deg) scaleY(0.92);
+  }
+}
+
+@keyframes polarBubbleTrail {
+  from {
+    opacity: 0.95;
+    transform: translateX(8%) scale(0.9);
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-34%) scale(1.2);
+  }
+}
+
+@keyframes polarStars {
+  from {
+    transform: rotate(0deg) scale(1, 0.6);
+  }
+
+  to {
+    transform: rotate(360deg) scale(1, 0.6);
+  }
+}
+
+@keyframes polarEggWobble {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  25% {
+    transform: rotate(-12deg);
+  }
+
+  75% {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes polarBeg {
+  from {
+    transform: translateY(0) rotate(-3deg);
+  }
+
+  to {
+    transform: translateY(-10%) rotate(3deg);
+  }
+}
+
+@keyframes polarHappy {
+  from {
+    transform: rotate(-7deg) scale(1.02, 0.98);
+  }
+
+  to {
+    transform: rotate(7deg) scale(0.98, 1.03);
+  }
+}
+
+@keyframes polarPaddle {
+  from {
+    transform: rotate(-12deg);
+  }
+
+  to {
+    transform: rotate(12deg);
+  }
+}
+
+@keyframes polarCall {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  40% {
+    transform: translateY(-8%) rotate(-4deg);
+  }
+}
+
+@keyframes polarDoze {
+  0%,
+  100% {
+    transform: scale(1, 1);
+  }
+
+  50% {
+    transform: scale(1.025, 1.07);
+  }
+}
+
+@keyframes polarScratch {
+  0%,
+  100% {
+    transform: rotate(0deg);
+  }
+
+  25%,
+  75% {
+    transform: rotate(-9deg) scale(1.03, 0.95);
+  }
+
+  40% {
+    transform: rotate(-7deg) translateY(-2%);
+  }
+
+  55% {
+    transform: rotate(-10deg) translateY(1%);
+  }
+}
+
+@keyframes polarFlop {
+  0% {
+    transform: scale(1.2, 0.68);
+  }
+
+  45% {
+    transform: scale(0.94, 1.1);
+  }
+
+  70% {
+    transform: scale(1.05, 0.95);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes polarSealSwim {
+  0%,
+  100% {
+    transform: rotate(-2.6deg) translateY(-2%);
+  }
+
+  50% {
+    transform: rotate(2.6deg) translateY(2%);
+  }
+}
+
+@keyframes polarLurk {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+
+  50% {
+    transform: translateY(6%);
+  }
+}
+
+@keyframes polarLunge {
+  0% {
+    transform: scale(1.14, 0.9);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes polarThrash {
+  from {
+    transform: rotate(-6deg) translateX(-2%);
+  }
+
+  to {
+    transform: rotate(6deg) translateX(2%);
+  }
+}
+
+@keyframes polarGulp {
+  from {
+    transform: scale(1, 1);
+  }
+
+  to {
+    transform: scale(1.03, 1.05);
+  }
+}
+
+@keyframes polarWhaleSwim {
+  0%,
+  100% {
+    transform: rotate(-1.6deg) translateY(-1.5%);
+  }
+
+  50% {
+    transform: rotate(1.6deg) translateY(1.5%);
+  }
+}
+
+@keyframes polarSpyhop {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  50% {
+    transform: translateX(3.5%);
+  }
+}
+
+@keyframes polarBob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+
+  50% {
+    transform: translateY(-4%) rotate(-3deg);
+  }
+}
+
+@keyframes polarNet {
+  from {
+    transform: scale(0.97, 1.03);
+  }
+
+  to {
+    transform: scale(1.04, 0.97);
+  }
+}
+
+@keyframes polarWaveCurl {
+  from {
+    transform: scale(1, 0.92);
+  }
+
+  to {
+    transform: scale(1.04, 1.08);
+  }
+}
+
+@keyframes polarShudder {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-0.8%);
+  }
+}
+
+@keyframes polarSmoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 40%) scale(0.5);
+  }
+
+  18% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translate(-190%, -150%) scale(2.1);
+  }
+}
+
+@keyframes polarEyeOpen {
+  from {
+    opacity: 0;
+    transform: scaleY(0.06);
+  }
+
+  40% {
+    opacity: 1;
+    transform: scaleY(0.12);
+  }
+
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@keyframes polarSplash {
+  0% {
+    opacity: 0.95;
+    transform: scale(0.35, 0.2);
+  }
+
+  35% {
+    opacity: 1;
+    transform: scale(1, 1.08);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.22, 0.55);
+  }
+}
+
+@keyframes polarSpout {
+  0% {
+    opacity: 0;
+    transform: scale(0.5, 0.15);
+  }
+
+  20% {
+    opacity: 0.95;
+    transform: scale(0.9, 1);
+  }
+
+  60% {
+    opacity: 0.85;
+    transform: scale(1.1, 1.06);
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.5, 0.9) translateY(-12%);
+  }
+}
+
+@keyframes polarWake {
+  0% {
+    opacity: 0;
+    transform: scaleX(0.4);
+  }
+
+  12% {
+    opacity: 0.9;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scaleX(1.5);
+  }
+}
+
+@keyframes polarHorn {
+  0% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes polarQuestion {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(-20deg);
+  }
+
+  18% {
+    opacity: 1;
+    transform: scale(1.15) rotate(6deg);
+  }
+
+  30% {
+    transform: scale(1) rotate(0deg);
+  }
+
+  85% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species] .ecoArt,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species][data-state] .ecoArt,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species][data-fx] .ecoArt,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species][data-attack] .ecoArt,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species][data-hit] .ecoArt,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species] .ecoPose::before,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species] .ecoPose::after,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species][data-state] .ecoPose::before,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species][data-state] .ecoPose::after {
+    animation: none;
+  }
+
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species='icebreaker'] .ecoPose::before,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species='icebreaker'] .ecoPose::after,
+  .ecoLayer[data-scene='antarctic'] .ecoThing[data-species='penguin'][data-state] .ecoPose::after {
+    display: none;
+  }
+}

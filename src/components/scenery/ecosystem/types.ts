@@ -72,6 +72,33 @@ export type EcoTag =
   | 'unicorn'
   | 'villager'
   | 'wizard'
+  // Winter sceneries
+  | 'carcass'
+  | 'child'
+  | 'deer'
+  | 'elf'
+  | 'fish'
+  | 'flyer'
+  | 'gift'
+  | 'grown-up'
+  | 'ice'
+  | 'krill'
+  | 'mammal'
+  | 'penguin'
+  | 'person'
+  | 'reindeer'
+  | 'scavenger'
+  | 'seal'
+  | 'snow'
+  | 'snowball'
+  | 'snowman'
+  | 'swimmer'
+  | 'team-blue'
+  | 'team-red'
+  | 'tree'
+  | 'walker'
+  | 'whale'
+  | 'wolf'
 
 export type EcoMatchup = 'even' | 'strong' | 'weak'
 
@@ -276,6 +303,14 @@ export type EcoSpecies = {
 }
 
 export type EcoSpeciesMap = Record<string, EcoSpecies>
+
+// Things a scenery starts with before the visitor spawns anything (a few ice floes, say).
+// `x` is a share of the scene width (0 to 1); everything else is passed to `world.spawn`.
+export type EcoSeed = {
+  options?: Omit<EcoSpawnOptions, 'x'>
+  species: string
+  x?: number
+}
 
 export type EcoEntityView = {
   anchor: EcoAnchor

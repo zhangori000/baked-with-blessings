@@ -1746,28 +1746,28 @@
   color: rgb(0 0 0 / 58%);
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerList,
-body:has(.cateringScene-moonlit) .siteHeaderBannerList {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBannerList,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBannerList {
   background: rgba(255, 255, 255, 0.94);
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerLink,
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerButton,
-body:has(.cateringScene-moonlit) .siteHeaderBannerLink,
-body:has(.cateringScene-moonlit) .siteHeaderBannerButton {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBannerLink,
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBannerButton,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBannerLink,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBannerButton {
   color: rgb(17 25 8 / 84%) !important;
   text-shadow: none;
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerLink:hover,
-body:has(.homeCookieScene-moonlit) .siteHeaderBannerLink.is-active,
-body:has(.cateringScene-moonlit) .siteHeaderBannerLink:hover,
-body:has(.cateringScene-moonlit) .siteHeaderBannerLink.is-active {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBannerLink:hover,
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBannerLink.is-active,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBannerLink:hover,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBannerLink.is-active {
   color: #f7f5ef !important;
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBrand.has-logo,
-body:has(.cateringScene-moonlit) .siteHeaderBrand.has-logo {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBrand.has-logo,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBrand.has-logo {
   align-items: center;
   border: 0;
   border-radius: 0;
@@ -1782,22 +1782,22 @@ body:has(.cateringScene-moonlit) .siteHeaderBrand.has-logo {
   backdrop-filter: none;
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBrandLogo,
-body:has(.cateringScene-moonlit) .siteHeaderBrandLogo {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBrandLogo,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBrandLogo {
   height: clamp(3rem, 4.2vw, 4.15rem);
   max-height: none;
   max-width: clamp(7.15rem, 10.6vw, 8.45rem);
   width: auto;
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBrandLogo--default,
-body:has(.cateringScene-moonlit) .siteHeaderBrandLogo--default {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBrandLogo--default,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBrandLogo--default {
   opacity: 0;
   visibility: hidden;
 }
 
-body:has(.homeCookieScene-moonlit) .siteHeaderBrandLogo--dark,
-body:has(.cateringScene-moonlit) .siteHeaderBrandLogo--dark {
+body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBrandLogo--dark,
+body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBrandLogo--dark {
   opacity: 1;
   visibility: visible;
 }
@@ -1811,8 +1811,8 @@ body:has(.cateringScene-moonlit) .siteHeaderBrandLogo--dark {
     max-height: 56px;
   }
 
-  body:has(.homeCookieScene-moonlit) .siteHeaderBrandLogo,
-  body:has(.cateringScene-moonlit) .siteHeaderBrandLogo {
+  body:has(:is(.homeCookieScene-moonlit, .homeCookieScene-santa-village, .homeCookieScene-snowy-park)) .siteHeaderBrandLogo,
+  body:has(:is(.cateringScene-moonlit, .cateringScene-santa-village, .cateringScene-snowy-park)) .siteHeaderBrandLogo {
     height: clamp(3.25rem, 15vw, 3.65rem);
     max-width: clamp(7.8rem, 36vw, 8.8rem);
   }

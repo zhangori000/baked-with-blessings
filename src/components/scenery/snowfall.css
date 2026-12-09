@@ -1,0 +1,14 @@
+/* Falling snow for the winter sceneries. The flakes are drawn in SnowfallLayer.tsx. */
+
+.snowfallLayer {
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+}
+
+.snowfallCanvas {
+  display: block;
+  height: 100%;
+  width: 100%;
+}

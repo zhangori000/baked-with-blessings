@@ -1,0 +1,9 @@
+<svg width="44" height="30" viewBox="0 0 44 30" xmlns="http://www.w3.org/2000/svg">
+  <path d="M4 14H42L38 22L26 27L12 24Z" fill="#8ad3e2" opacity="0.92" />
+  <path d="M4 14H24L22 22L12 24Z" fill="#c6eef2" opacity="0.9" />
+  <path d="M6 14L12 6L24 10L22 14Z" fill="#a6cfe9" />
+  <path d="M24 10L38 9L40 14H22Z" fill="#cbe4f3" />
+  <path d="M6 14L12 6L13.4 14Z" fill="#7aafd8" />
+  <path d="M12 6L26 4L38 9L24 10Z" fill="#ffffff" />
+  <path d="M3 13.2H43V15.2H3Z" fill="#ffffff" opacity="0.94" />
+</svg>

@@ -9,6 +9,11 @@ export type SceneTone =
   | 'fairy-castle'
   | 'prehistoric'
   | 'undersea'
+  | 'santa-village'
+  | 'timber-forest'
+  | 'antarctic'
+  | 'arctic'
+  | 'snowy-park'
 
 export type SceneCloudConfig = {
   className: string
@@ -49,7 +54,9 @@ export type SceneAccentConfig = {
   scale: number
 }
 
-export const menuSceneTones: SceneTone[] = [
+// The seven sceneries the site launched with. Nothing about them is deleted: their art,
+// species and styles all still ship. They are only left out of `menuSceneTones` below.
+export const originalSceneTones = [
   'dawn',
   'moonlit',
   'classic',
@@ -57,7 +64,33 @@ export const menuSceneTones: SceneTone[] = [
   'fairy-castle',
   'prehistoric',
   'undersea',
-]
+] as const satisfies readonly SceneTone[]
+
+// The first one is the scenery a new visitor lands on.
+export const winterSceneTones = [
+  'santa-village',
+  'snowy-park',
+  'timber-forest',
+  'antarctic',
+  'arctic',
+] as const satisfies readonly SceneTone[]
+
+// The sceneries visitors can pick right now, in picker order. The first one is the default.
+// To bring the originals back, add `...originalSceneTones` to this list (before or after the
+// winter set). A visitor whose saved scenery is not in this list gets the default instead.
+export const menuSceneTones: SceneTone[] = [...winterSceneTones]
+
+export const defaultMenuScene: SceneTone = menuSceneTones[0] ?? 'dawn'
+
+const winterSceneToneSet: ReadonlySet<SceneTone> = new Set(winterSceneTones)
+
+// Winter sceneries get the falling-snow overlay (`SnowfallLayer`).
+export const isWinterScene = (sceneTone: SceneTone) => winterSceneToneSet.has(sceneTone)
+
+// Winter sceneries painted at night. Their snowflakes glow; on the pale daytime ones a flake
+// needs a shadow to be seen at all.
+export const snowfallToneOf = (sceneTone: SceneTone): 'day' | 'night' =>
+  sceneTone === 'santa-village' || sceneTone === 'snowy-park' ? 'night' : 'day'
 export const persistentMenuSceneStorageKey = 'baked-with-blessings-menu-scene'
 
 export const menuHeroSkyByScene: Record<SceneTone, string> = {
@@ -69,6 +102,11 @@ export const menuHeroSkyByScene: Record<SceneTone, string> = {
   'fairy-castle': '/sceneries/fairy-castle.svg',
   prehistoric: '/sceneries/prehistoric-valley.svg',
   undersea: '/sceneries/undersea-deep.svg',
+  'santa-village': '/sceneries/santa-village.svg',
+  'timber-forest': '/sceneries/timber-forest.svg',
+  antarctic: '/sceneries/antarctic.svg',
+  arctic: '/sceneries/arctic.svg',
+  'snowy-park': '/sceneries/snowy-park.svg',
 }
 
 export const menuHeroMobileSkyByScene: Partial<Record<SceneTone, string>> = {
@@ -80,6 +118,11 @@ export const menuHeroMobileSkyByScene: Partial<Record<SceneTone, string>> = {
   classic: '/sceneries/classic-sky-mobile-experimental.svg',
   'under-tree': '/sceneries/girl-under-tree-sky-mobile-experimental.svg',
   moonlit: '/sceneries/moonlit-purple-sky-mobile-experimental.svg',
+  'santa-village': '/sceneries/santa-village-mobile.svg',
+  'timber-forest': '/sceneries/timber-forest-mobile.svg',
+  antarctic: '/sceneries/antarctic-mobile.svg',
+  arctic: '/sceneries/arctic-mobile.svg',
+  'snowy-park': '/sceneries/snowy-park-mobile.svg',
 }
 
 export const menuHeroMobileMeadowByScene: Partial<Record<SceneTone, string>> = {
@@ -98,6 +141,11 @@ export const menuHeroMeadowByScene: Record<SceneTone, string> = {
   'fairy-castle': '/sceneries/transparent-meadow.svg',
   prehistoric: '/sceneries/transparent-meadow.svg',
   undersea: '/sceneries/transparent-meadow.svg',
+  'santa-village': '/sceneries/transparent-meadow.svg',
+  'timber-forest': '/sceneries/transparent-meadow.svg',
+  antarctic: '/sceneries/transparent-meadow.svg',
+  arctic: '/sceneries/transparent-meadow.svg',
+  'snowy-park': '/sceneries/transparent-meadow.svg',
 }
 
 export const menuSceneButtonAuraByScene: Record<SceneTone, string> = {
@@ -109,6 +157,11 @@ export const menuSceneButtonAuraByScene: Record<SceneTone, string> = {
   'fairy-castle': 'rgba(255, 211, 117, 0.9)',
   prehistoric: 'rgba(255, 170, 92, 0.88)',
   undersea: 'rgba(98, 218, 230, 0.9)',
+  'santa-village': 'rgba(255, 205, 112, 0.9)',
+  'timber-forest': 'rgba(168, 210, 236, 0.9)',
+  antarctic: 'rgba(126, 214, 235, 0.9)',
+  arctic: 'rgba(252, 206, 150, 0.9)',
+  'snowy-park': 'rgba(255, 214, 130, 0.9)',
 }
 
 export const menuScenePriceColorByScene: Record<SceneTone, string> = {
@@ -120,6 +173,11 @@ export const menuScenePriceColorByScene: Record<SceneTone, string> = {
   'fairy-castle': 'rgba(248, 242, 214, 0.94)',
   prehistoric: 'rgba(250, 244, 222, 0.95)',
   undersea: 'rgba(232, 252, 255, 0.96)',
+  'santa-village': 'rgba(244, 248, 255, 0.96)',
+  'timber-forest': 'rgba(30, 51, 70, 0.86)',
+  antarctic: 'rgba(236, 250, 255, 0.96)',
+  arctic: 'rgba(236, 250, 255, 0.96)',
+  'snowy-park': 'rgba(244, 244, 255, 0.96)',
 }
 
 export const menuScenePriceShadowByScene: Record<SceneTone, string> = {
@@ -131,6 +189,11 @@ export const menuScenePriceShadowByScene: Record<SceneTone, string> = {
   'fairy-castle': '0 2px 10px rgba(71, 86, 53, 0.35)',
   prehistoric: '0 2px 10px rgba(52, 72, 38, 0.42)',
   undersea: '0 2px 12px rgba(3, 39, 58, 0.64)',
+  'santa-village': '0 2px 10px rgba(12, 26, 54, 0.55)',
+  'timber-forest': '0 1px 0 rgba(255, 255, 255, 0.5)',
+  antarctic: '0 2px 12px rgba(6, 48, 78, 0.6)',
+  arctic: '0 2px 12px rgba(20, 52, 60, 0.62)',
+  'snowy-park': '0 2px 10px rgba(16, 18, 56, 0.58)',
 }
 
 export const menuHeroCloudsByScene: Record<SceneTone, readonly SceneCloudConfig[]> = {
@@ -258,6 +321,56 @@ export const menuHeroCloudsByScene: Record<SceneTone, readonly SceneCloudConfig[
       style: { animationDelay: '-4s' },
     },
   ],
+  'santa-village': [
+    {
+      className: 'left-[8%] top-[10%] w-[12rem] opacity-80 md:left-[14%] md:w-[16rem]',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-7s' },
+    },
+    {
+      className: 'right-[8%] top-[18%] hidden w-[11rem] opacity-70 md:block md:w-[13rem]',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-15s' },
+    },
+  ],
+  'timber-forest': [
+    {
+      className: 'left-[10%] top-[8%] w-[13rem] opacity-90 md:left-[16%] md:w-[17rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-9s' },
+    },
+    {
+      className: 'right-[10%] top-[15%] hidden w-[11rem] opacity-80 md:block md:w-[14rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-3s' },
+    },
+  ],
+  antarctic: [
+    {
+      className: 'left-[12%] top-[7%] w-[12rem] opacity-90 md:left-[20%] md:w-[15rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-12s' },
+    },
+  ],
+  arctic: [
+    {
+      className: 'left-[12%] top-[7%] w-[12rem] opacity-90 md:left-[20%] md:w-[15rem]',
+      src: '/clouds/winter-snow-cloud.svg',
+      style: { animationDelay: '-12s' },
+    },
+  ],
+  'snowy-park': [
+    {
+      className: 'left-[6%] top-[9%] w-[12rem] opacity-70 md:left-[12%] md:w-[16rem]',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-5s' },
+    },
+    {
+      className: 'right-[12%] top-[14%] hidden w-[11rem] opacity-60 md:block md:w-[13rem]',
+      src: '/clouds/winter-night-cloud.svg',
+      style: { animationDelay: '-14s' },
+    },
+  ],
 }
 
 export const menuHeroFlowersByScene: Record<SceneTone, readonly SceneFlowerConfig[]> = {
@@ -302,6 +415,11 @@ export const menuHeroFlowersByScene: Record<SceneTone, readonly SceneFlowerConfi
   'fairy-castle': [],
   prehistoric: [],
   undersea: [],
+  'santa-village': [],
+  'timber-forest': [],
+  antarctic: [],
+  arctic: [],
+  'snowy-park': [],
 }
 
 const noScenePieces: readonly ScenePieceConfig[] = []
@@ -339,6 +457,11 @@ export const menuHeroPiecesByScene: Record<SceneTone, readonly ScenePieceConfig[
   'fairy-castle': noScenePieces,
   prehistoric: noScenePieces,
   undersea: noScenePieces,
+  'santa-village': noScenePieces,
+  'timber-forest': noScenePieces,
+  antarctic: noScenePieces,
+  arctic: noScenePieces,
+  'snowy-park': noScenePieces,
 }
 
 export const menuHeroCrittersByScene: Record<SceneTone, readonly SceneCritterConfig[]> = {
@@ -368,6 +491,11 @@ export const menuHeroCrittersByScene: Record<SceneTone, readonly SceneCritterCon
   'fairy-castle': noSceneCritters,
   prehistoric: noSceneCritters,
   undersea: noSceneCritters,
+  'santa-village': noSceneCritters,
+  'timber-forest': noSceneCritters,
+  antarctic: noSceneCritters,
+  arctic: noSceneCritters,
+  'snowy-park': noSceneCritters,
 }
 
 export const menuHeroFlowerSeamByScene: Record<SceneTone, string> = {
@@ -379,6 +507,11 @@ export const menuHeroFlowerSeamByScene: Record<SceneTone, string> = {
   'fairy-castle': '0.5rem',
   prehistoric: '0.5rem',
   undersea: '0.5rem',
+  'santa-village': '0.5rem',
+  'timber-forest': '0.5rem',
+  antarctic: '0.5rem',
+  arctic: '0.5rem',
+  'snowy-park': '0.5rem',
 }
 
 export const menuSceneSeededAccentCountByScene: Record<SceneTone, number> = {
@@ -390,6 +523,12 @@ export const menuSceneSeededAccentCountByScene: Record<SceneTone, number> = {
   'fairy-castle': 0,
   prehistoric: 6,
   undersea: 5,
+  // The winter backdrops paint their own scenery, so nothing is scattered on top of them.
+  'santa-village': 0,
+  'timber-forest': 0,
+  antarctic: 0,
+  arctic: 0,
+  'snowy-park': 0,
 }
 
 export const menuSpawnedAccentSourcesByScene: Record<SceneTone, readonly string[]> = {
@@ -412,6 +551,11 @@ export const menuSpawnedAccentSourcesByScene: Record<SceneTone, readonly string[
   'fairy-castle': ['/sceneries/fairy-castle-house.svg', '/sceneries/fairy-castle-house-wide.svg'],
   prehistoric: ['/flowers/prehistoric-fern.svg', '/flowers/prehistoric-horsetail.svg'],
   undersea: ['/spawnables/sea-kelp-coral.svg'],
+  'santa-village': ['/spawnables/santa-present.svg'],
+  'timber-forest': ['/spawnables/timber-pine.svg'],
+  antarctic: ['/spawnables/polar-ice-floe.svg'],
+  arctic: ['/spawnables/arctic-seal-lair.svg'],
+  'snowy-park': ['/spawnables/park-snowman.svg'],
 }
 
 export const menuCloudSpawnDesignsByScene: Record<SceneTone, readonly SceneCloudSpawnConfig[]> = {
@@ -441,6 +585,11 @@ export const menuCloudSpawnDesignsByScene: Record<SceneTone, readonly SceneCloud
     { maxWidth: 16.2, minWidth: 10.4, src: '/spawnables/sea-drifter-manta.svg' },
     { maxWidth: 19.2, minWidth: 13.8, src: '/spawnables/sea-drifter-jelly.svg' },
   ],
+  'santa-village': [{ maxWidth: 17.6, minWidth: 12.4, src: '/clouds/winter-night-cloud.svg' }],
+  'timber-forest': [{ maxWidth: 18.2, minWidth: 12.8, src: '/clouds/winter-snow-cloud.svg' }],
+  antarctic: [{ maxWidth: 18.2, minWidth: 12.8, src: '/clouds/winter-snow-cloud.svg' }],
+  arctic: [{ maxWidth: 18.2, minWidth: 12.8, src: '/clouds/winter-snow-cloud.svg' }],
+  'snowy-park': [{ maxWidth: 17.6, minWidth: 12.4, src: '/clouds/winter-night-cloud.svg' }],
 }
 
 const randomBetween = (min: number, max: number) => Math.random() * (max - min) + min
@@ -547,7 +696,7 @@ export const createSpawnedMenuSceneAccent = (sceneTone: SceneTone): SceneAccentC
 }
 
 export const menuHeroScenarioByScene = Object.fromEntries(
-  menuSceneTones.map((sceneTone) => [
+  (Object.keys(menuHeroSkyByScene) as SceneTone[]).map((sceneTone) => [
     sceneTone,
     {
       buttonAura: menuSceneButtonAuraByScene[sceneTone],

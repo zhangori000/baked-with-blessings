@@ -15,6 +15,20 @@ import { defaultMenuScene, menuSceneLoadingTokens } from './menuSceneLoadingToke
 const isSceneTone = (value: string): value is SceneTone =>
   menuSceneTones.includes(value as SceneTone)
 
+// A link can open the site on one scenery without touching the visitor's saved choice:
+// `/?scene=snowy-park`. It holds for that page view, until the visitor picks another scenery.
+let sceneLinkDismissed = false
+
+const sceneToneFromLink = () => {
+  if (typeof window === 'undefined' || sceneLinkDismissed) {
+    return null
+  }
+
+  const value = new URLSearchParams(window.location.search).get('scene')
+
+  return value && isSceneTone(value) ? value : null
+}
+
 const persistentMenuSceneChangeEvent = 'baked-with-blessings-menu-scene-change'
 const persistentMenuSceneCookieMaxAge = 60 * 60 * 24 * 365
 const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -47,7 +61,9 @@ const writeSceneToneCookie = (sceneTone: SceneTone) => {
   )}; Max-Age=${persistentMenuSceneCookieMaxAge}; Path=/; SameSite=Lax`
 }
 
-export const usePersistentMenuSceneTone = (fallback: SceneTone = 'dawn') => {
+export const usePersistentMenuSceneTone = (requestedFallback: SceneTone = defaultMenuScene) => {
+  // A caller may still pass a scenery that is switched off right now (see `menuSceneTones`).
+  const fallback = isSceneTone(requestedFallback) ? requestedFallback : defaultMenuScene
   const [sceneTone, setSceneTone] = useState<SceneTone>(fallback)
 
   const syncSceneTone = useCallback((nextTone: SceneTone) => {
@@ -55,6 +71,7 @@ export const usePersistentMenuSceneTone = (fallback: SceneTone = 'dawn') => {
       return
     }
 
+    sceneLinkDismissed = true
     window.localStorage.setItem(persistentMenuSceneStorageKey, nextTone)
     applyDocumentSceneTone(nextTone)
     writeSceneToneCookie(nextTone)
@@ -72,6 +89,14 @@ export const usePersistentMenuSceneTone = (fallback: SceneTone = 'dawn') => {
     }
 
     const syncFromStorage = () => {
+      const linkedTone = sceneToneFromLink()
+
+      if (linkedTone) {
+        applyDocumentSceneTone(linkedTone)
+        setSceneTone(linkedTone)
+        return
+      }
+
       const storedValue = window.localStorage.getItem(persistentMenuSceneStorageKey)
       const storedTone = storedValue && isSceneTone(storedValue) ? storedValue : null
       const nextTone = storedTone ?? fallback

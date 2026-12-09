@@ -1,6 +1,36 @@
-export const defaultMenuScene = 'dawn'
+import { defaultMenuScene, type SceneTone } from './menuHeroScenery'
+
+export { defaultMenuScene }
+
+type MenuSceneLoadingTokens = {
+  background: string
+  bannerBackground: string
+  bannerColor: string
+  meadow: string
+  overlay: string
+  sky: string
+  skyMobile: string
+}
 
 export const menuSceneLoadingTokens = {
+  antarctic: {
+    background: '#cfe6f2',
+    bannerBackground: 'rgba(244, 251, 255, 0.92)',
+    bannerColor: '#0f3550',
+    meadow: "url('/sceneries/transparent-meadow.svg')",
+    overlay: 'linear-gradient(180deg, rgba(236, 250, 255, 0.06) 0%, rgba(14, 74, 107, 0.2) 100%)',
+    sky: "url('/sceneries/antarctic.svg')",
+    skyMobile: "url('/sceneries/antarctic-mobile.svg')",
+  },
+  arctic: {
+    background: '#f3e2da',
+    bannerBackground: 'rgba(252, 247, 244, 0.92)',
+    bannerColor: '#2e2b4a',
+    meadow: "url('/sceneries/transparent-meadow.svg')",
+    overlay: 'linear-gradient(180deg, rgba(255, 244, 232, 0.06) 0%, rgba(36, 80, 92, 0.2) 100%)',
+    sky: "url('/sceneries/arctic.svg')",
+    skyMobile: "url('/sceneries/arctic-mobile.svg')",
+  },
   blossom: {
     background: '#f7edf2',
     bannerBackground: 'rgba(255, 250, 252, 0.9)',
@@ -48,6 +78,34 @@ export const menuSceneLoadingTokens = {
     sky: "url('/sceneries/moonlit-purple-sky.svg')",
     skyMobile: "url('/sceneries/moonlit-purple-sky-mobile-experimental.svg')",
   },
+  'santa-village': {
+    background: '#1f3a5f',
+    bannerBackground: 'rgba(255, 248, 232, 0.92)',
+    bannerColor: '#1f3a5f',
+    meadow: "url('/sceneries/transparent-meadow.svg')",
+    overlay: 'linear-gradient(180deg, rgba(20, 42, 76, 0.1) 0%, rgba(34, 62, 104, 0.2) 100%)',
+    sky: "url('/sceneries/santa-village.svg')",
+    skyMobile: "url('/sceneries/santa-village-mobile.svg')",
+  },
+  'snowy-park': {
+    background: '#1c2452',
+    bannerBackground: 'rgba(250, 244, 220, 0.92)',
+    bannerColor: '#1c2452',
+    meadow: "url('/sceneries/transparent-meadow.svg')",
+    overlay: 'linear-gradient(180deg, rgba(18, 22, 62, 0.12) 0%, rgba(48, 52, 110, 0.2) 100%)',
+    sky: "url('/sceneries/snowy-park.svg')",
+    skyMobile: "url('/sceneries/snowy-park-mobile.svg')",
+  },
+  'timber-forest': {
+    background: '#e6eef4',
+    bannerBackground: 'rgba(250, 252, 255, 0.92)',
+    bannerColor: '#1e3346',
+    meadow: "url('/sceneries/transparent-meadow.svg')",
+    overlay:
+      'linear-gradient(180deg, rgba(255, 255, 255, 0.06) 0%, rgba(126, 158, 186, 0.18) 100%)',
+    sky: "url('/sceneries/timber-forest.svg')",
+    skyMobile: "url('/sceneries/timber-forest-mobile.svg')",
+  },
   prehistoric: {
     background: '#e4efe0',
     bannerBackground: 'rgba(252, 246, 228, 0.9)',
@@ -75,4 +133,4 @@ export const menuSceneLoadingTokens = {
     sky: "url('/sceneries/girl-under-tree-sky.svg')",
     skyMobile: "url('/sceneries/girl-under-tree-sky-mobile-experimental.svg')",
   },
-} as const
+} as const satisfies Record<SceneTone, MenuSceneLoadingTokens>

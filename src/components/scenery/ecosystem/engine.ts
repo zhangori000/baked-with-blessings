@@ -52,6 +52,9 @@ export class Ecosystem implements EcoWorld {
   }
 
   resize(width: number, height: number, groundY: number, waterY: number, unit: number) {
+    const previousGroundY = this.groundY
+    const previousUnit = this.unit
+
     this.width = width
     this.height = height
     this.groundY = groundY
@@ -60,8 +63,20 @@ export class Ecosystem implements EcoWorld {
 
     for (const entity of this.entities) {
       entity.x = Math.min(Math.max(entity.x, 0), width)
-      if (entity.anchor === 'bottom' && entity.lift === 0 && entity.y > groundY - unit * 3) {
-        entity.y = groundY + (entity.data.depth ?? 0)
+
+      if (entity.anchor !== 'bottom' || entity.lift !== 0) {
+        continue
+      }
+
+      // Whatever stood on the ground before the resize stands on it afterwards, however far
+      // the ground moved (a phone turning, the browser bars sliding away, the first real
+      // measure after a seed was placed). Things that stand somewhere else on purpose (on a
+      // floe, on a perch) are far from both lines and are left to their own species.
+      const depth = entity.data.depth ?? 0
+      const stoodOnGround = Math.abs(entity.y - (previousGroundY + depth)) <= previousUnit * 0.75
+
+      if (stoodOnGround || entity.y > groundY - unit * 3) {
+        entity.y = groundY + depth
       }
     }
   }
