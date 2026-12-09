@@ -5,7 +5,6 @@ import Stripe from 'stripe'
 
 import { ALLOW_CUSTOMER_STRIPE_CUSTOMER_ID_WRITE } from '@/collections/Customers/hooks/customerPhoneIdentity'
 import { sendOwnerOrderPaidOnlineNotification } from '@/utilities/email/sendOwnerOrderNotification'
-import { isUniqueConstraintError } from '@/utilities/idempotency'
 import { isPayNowAllowed } from '@/utilities/storeSettings'
 
 import { retireSiblingCartsOnPurchase } from './cartLifecycle'
@@ -599,18 +598,20 @@ export const finalizeOrderFromPaymentIntent = async ({
       req,
     })) as OrderLike
   } catch (error) {
-    if (isUniqueConstraintError(error)) {
-      const duplicateOrder = await findOrderByPaymentIntentID({
-        ordersSlug,
-        paymentIntentID,
-        req,
-      })
+    // The browser, the webhook and the return page can all record the same payment within
+    // a second of each other. Only one of them gets to write the order; the others fail
+    // here on the unique payment ID. Whatever the failure was, an order that now exists
+    // for this payment is the answer, and the payment must not be reported as lost.
+    const duplicateOrder = await findOrderByPaymentIntentID({
+      ordersSlug,
+      paymentIntentID,
+      req,
+    }).catch(() => undefined)
 
-      if (duplicateOrder?.id) {
-        return {
-          created: false,
-          order: duplicateOrder,
-        }
+    if (duplicateOrder?.id) {
+      return {
+        created: false,
+        order: duplicateOrder,
       }
     }
 

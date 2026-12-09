@@ -1,4 +1,5 @@
 import type { PayloadRequest } from 'payload'
+import { ValidationError } from 'payload'
 import type StripeType from 'stripe'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -33,10 +34,21 @@ const WEBHOOK_SECRET = 'whsec_test_secret'
 type Docs = Record<string, Record<string, unknown>[]>
 
 /** Payload with a few rows in it. Writes change the rows the test holds. */
-const makePayload = (docs: Docs, { failOrderCreate = false } = {}) => {
+const makePayload = (docs: Docs, { failOrderCreate = false, loseOrderRace = false } = {}) => {
   const create = vi.fn(async ({ collection }: { collection: string }) => {
     if (collection === 'orders' && failOrderCreate) {
       throw new Error('database unavailable')
+    }
+
+    // Another request saved the order for this payment a moment earlier. This is the error
+    // Payload raises for the unique payment ID: a ValidationError, not the database's code.
+    if (collection === 'orders' && loseOrderRace) {
+      docs.orders = [{ accessToken: 'order-token', id: 31 }]
+
+      throw new ValidationError({
+        collection: 'orders',
+        errors: [{ message: 'Value must be unique', path: 'stripePaymentIntentID' }],
+      })
     }
 
     return { accessToken: 'order-token', id: 31 }
@@ -180,6 +192,14 @@ describe('recording a card payment as an order', () => {
     await expect(deliverWebhook(payload, succeededIntent('pi_paid'))).rejects.toThrow(
       'database unavailable',
     )
+  })
+
+  it('accepts the webhook when the browser saved the same order a moment earlier', async () => {
+    const { payload } = makePayload(pendingCheckout(), { loseOrderRace: true })
+
+    const response = await deliverWebhook(payload, succeededIntent('pi_paid'))
+
+    expect(response.status).toBe(200)
   })
 
   it('closes the cart and the transaction when an earlier run stopped after writing the order', async () => {
