@@ -2,7 +2,10 @@
 
 import { FlowerSprite } from '@/components/flowers/FlowerSprite'
 import { BakeryAction, BakeryCheckbox } from '@/design-system/bakery'
+import { forgetDeviceOrders, readDeviceOrderTokens } from '@/features/reviews/deviceOrders'
 import type {
+  DeviceOrdersResponse,
+  ReviewOrderChoice,
   ReviewSubmitErrorCode,
   ReviewSubmitResponse,
   ReviewWriteContext,
@@ -109,6 +112,36 @@ const emptyDraft = (): Draft => ({
 
 type SubmitError = { code: ReviewSubmitErrorCode; message: string }
 
+const DEVICE_KEY_PREFIX = 'device-'
+
+/** Guest orders from this device go after the page's own choices, without repeating an order. */
+function withDeviceChoices(
+  pageChoices: ReviewOrderChoice[],
+  deviceChoices: ReviewOrderChoice[],
+): ReviewOrderChoice[] {
+  if (deviceChoices.length === 0) return pageChoices
+
+  const pageOrderIds = new Set(
+    pageChoices
+      .filter((choice) => choice.key.startsWith('id-'))
+      .map((choice) => choice.key.slice(3)),
+  )
+  const pageTokens = new Set(
+    pageChoices.flatMap((choice) =>
+      choice.proof.kind === 'token' ? [choice.proof.orderToken] : [],
+    ),
+  )
+
+  return [
+    ...pageChoices,
+    ...deviceChoices.filter(
+      (choice) =>
+        !pageOrderIds.has(choice.key.slice(DEVICE_KEY_PREFIX.length)) &&
+        !(choice.proof.kind === 'token' && pageTokens.has(choice.proof.orderToken)),
+    ),
+  ]
+}
+
 const orderErrorMessages: Partial<Record<ReviewSubmitErrorCode, string>> = {
   order_already_reviewed: 'You already reviewed this order.',
   order_cancelled: 'That order was cancelled, so it can’t be linked.',
@@ -157,18 +190,50 @@ export function ReviewWriteSheet({
   const [openingContext, setOpeningContext] = useState<ReviewWriteContext | null>(context)
   const writeContext = openingContext ?? context
 
+  // Guest orders placed on this device, looked up each time the sheet opens.
+  const [deviceChoices, setDeviceChoices] = useState<ReviewOrderChoice[]>([])
+  const [deviceSuggestedKey, setDeviceSuggestedKey] = useState<string | null>(null)
+  useEffect(() => {
+    if (!open) return
+    const tokens = readDeviceOrderTokens()
+    if (tokens.length === 0) return
+
+    let cancelled = false
+    fetch('/api/reviews/device-orders', {
+      body: JSON.stringify({ tokens }),
+      headers: { 'Content-Type': 'application/json' },
+      method: 'POST',
+    })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data: Partial<DeviceOrdersResponse> | null) => {
+        if (cancelled || !data) return
+        forgetDeviceOrders(data.forget ?? [])
+        setDeviceChoices(data.choices ?? [])
+        setDeviceSuggestedKey(data.suggestedKey ?? null)
+      })
+      .catch(() => {
+        // No device orders on offer; the rest of the sheet works as before.
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [open])
+  const choices = withDeviceChoices(writeContext.choices, deviceChoices)
+
+  // A guest who opened the sheet without an order link gets their newest recent order from this
+  // device picked for them, the same rule signed-in customers get.
+  const suggestedKey =
+    writeContext.selectedKey ??
+    (writeContext.choices.length === 0 && !writeContext.notice ? deviceSuggestedKey : null)
   const contextKey =
-    writeContext.selectedKey &&
-    writeContext.choices.some((choice) => choice.key === writeContext.selectedKey)
-      ? writeContext.selectedKey
-      : null
+    suggestedKey && choices.some((choice) => choice.key === suggestedKey) ? suggestedKey : null
   const selectedKey =
     draft.selectedKey !== undefined &&
-    (draft.selectedKey === null ||
-      writeContext.choices.some((choice) => choice.key === draft.selectedKey))
+    (draft.selectedKey === null || choices.some((choice) => choice.key === draft.selectedKey))
       ? draft.selectedKey
       : contextKey
-  const selectedChoice = writeContext.choices.find((choice) => choice.key === selectedKey) ?? null
+  const selectedChoice = choices.find((choice) => choice.key === selectedKey) ?? null
   const customerName = draft.customerName ?? writeContext.suggestedName
 
   useEffect(() => {
@@ -301,7 +366,7 @@ export function ReviewWriteSheet({
             ref={formRef}
           >
             <ReviewOrderPicker
-              choices={writeContext.choices}
+              choices={choices}
               existingReviewId={writeContext.existingReviewId}
               isSignedIn={writeContext.isSignedIn}
               notice={writeContext.notice}

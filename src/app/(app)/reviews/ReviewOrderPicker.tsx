@@ -1,5 +1,6 @@
 'use client'
 
+import { GuestOrderLookup } from '@/components/orders/GuestOrderLookup'
 import { formatOrderedItems, formatReviewDate } from '@/features/reviews/format'
 import { reviewAnchorId } from '@/features/reviews/links'
 import type { ReviewLinkNotice, ReviewOrderChoice } from '@/features/reviews/types'
@@ -19,6 +20,9 @@ export type ReviewOrderPickerProps = {
 }
 
 const NONE_VALUE = 'none'
+
+/** Where the emailed link leads: the order page's own "Review this order" opens this sheet again. */
+const LOOKUP_NEXT_STEP = 'tap Review this order'
 
 function OrderLabel({ choice }: { choice: ReviewOrderChoice | null }) {
   if (!choice) {
@@ -104,6 +108,7 @@ export function ReviewOrderPicker({
   const listId = `${baseId}-list`
   const hintId = `${baseId}-hint`
   const [isListOpen, setIsListOpen] = useState(false)
+  const [isLookupOpen, setIsLookupOpen] = useState(false)
   const changeButtonRef = useRef<HTMLButtonElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
   const pointerPickRef = useRef(false)
@@ -124,14 +129,26 @@ export function ReviewOrderPicker({
     }
   }, [isListOpen])
 
+  // Guests: orders placed on this device show up as choices on their own. For an order placed
+  // elsewhere, the sheet emails a link to it, right here instead of on another page.
+  const guestLookup = isLookupOpen ? (
+    <GuestOrderLookup focusOnMount nextStep={LOOKUP_NEXT_STEP} />
+  ) : (
+    <button className="reviewWriteTextButton" onClick={() => setIsLookupOpen(true)} type="button">
+      {choices.length > 0 ? 'Ordered on another device?' : 'Checked out as a guest?'}
+    </button>
+  )
+
   if (choices.length === 0 && !notice) {
     if (isSignedIn) return null
 
     return (
-      <p className="reviewWriteOrderSignedOut">
-        Ordered from us? <Link href={signInHref}>Sign in</Link> to link your order, or{' '}
-        <Link href="/find-order">find it</Link> if you checked out as a guest.
-      </p>
+      <div className="reviewWriteOrderSignedOut">
+        <p>
+          Ordered from us? <Link href={signInHref}>Sign in</Link> to pick your order.
+        </p>
+        {guestLookup}
+      </div>
     )
   }
 
@@ -246,6 +263,8 @@ export function ReviewOrderPicker({
           Shows the date and what you got, nothing else.
         </p>
       ) : null}
+
+      {!isSignedIn && !isListOpen ? guestLookup : null}
     </fieldset>
   )
 }

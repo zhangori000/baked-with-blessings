@@ -85,6 +85,15 @@ export type ReviewOrderChoice = {
   items: string[]
 }
 
+/** POST /api/reviews/device-orders: guest orders remembered on this device that can be reviewed. */
+export type DeviceOrdersResponse = {
+  choices: ReviewOrderChoice[]
+  /** Codes the server no longer accepts; the browser drops them. */
+  forget: string[]
+  /** The newest order, if recent; picked for the guest the way signed-in customers get theirs. */
+  suggestedKey: string | null
+}
+
 export type ReviewLinkNotice = 'not_found' | 'already_reviewed' | 'cancelled' | 'sign_in'
 
 export type ReviewWriteContext = {
