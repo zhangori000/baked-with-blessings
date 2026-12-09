@@ -728,6 +728,48 @@ export const finalizeExistingOrderPayment = async ({
   return { created: true, order: settledOrder, transactionID: transaction?.id }
 }
 
+/**
+ * Records a successful PaymentIntent, whichever checkout started it. A cart
+ * checkout carries `cartID` metadata and becomes a new order; a payment for an
+ * order that already exists carries `orderID` and settles that order.
+ * Idempotent, so the webhook and the return page can both call it.
+ */
+export const finalizeStripePaymentIntent = async ({
+  paymentIntent: providedPaymentIntent,
+  paymentIntentID,
+  req,
+  stripe,
+}: {
+  paymentIntent?: Stripe.PaymentIntent
+  paymentIntentID: string
+  req: Parameters<PaymentAdapter['confirmOrder']>[0]['req']
+  stripe: Stripe
+}): Promise<FinalizeOrderFromPaymentIntentResult> => {
+  const paymentIntent =
+    providedPaymentIntent || (await stripe.paymentIntents.retrieve(paymentIntentID))
+  const orderIDFromMetadata = getString(paymentIntent.metadata?.orderID)
+
+  return orderIDFromMetadata
+    ? finalizeExistingOrderPayment({
+        orderID: orderIDFromMetadata,
+        ordersSlug: 'orders' as CollectionSlug,
+        paymentIntent,
+        paymentIntentID,
+        req,
+        stripe,
+        transactionsSlug: 'transactions' as CollectionSlug,
+      })
+    : finalizeOrderFromPaymentIntent({
+        cartsSlug: 'carts' as CollectionSlug,
+        ordersSlug: 'orders' as CollectionSlug,
+        paymentIntent,
+        paymentIntentID,
+        req,
+        stripe,
+        transactionsSlug: 'transactions' as CollectionSlug,
+      })
+}
+
 export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter => {
   const existingPaymentIntentSucceededWebhook = args.webhooks?.['payment_intent.succeeded']
   const adapter = stripeAdapter({
@@ -753,28 +795,12 @@ export const idempotentStripeAdapter = (args: StripeAdapterArgs): PaymentAdapter
           status: paymentIntent.status,
         })
 
-        // An existing-order payment (Phase 3) carries `orderID` metadata; the
-        // normal cart checkout carries `cartID`. Route accordingly.
-        const orderIDFromMetadata = getString(paymentIntent.metadata?.orderID)
-        const result = orderIDFromMetadata
-          ? await finalizeExistingOrderPayment({
-              orderID: orderIDFromMetadata,
-              ordersSlug: 'orders' as CollectionSlug,
-              paymentIntent,
-              paymentIntentID: paymentIntent.id,
-              req,
-              stripe,
-              transactionsSlug: 'transactions' as CollectionSlug,
-            })
-          : await finalizeOrderFromPaymentIntent({
-              cartsSlug: 'carts' as CollectionSlug,
-              ordersSlug: 'orders' as CollectionSlug,
-              paymentIntent,
-              paymentIntentID: paymentIntent.id,
-              req,
-              stripe,
-              transactionsSlug: 'transactions' as CollectionSlug,
-            })
+        const result = await finalizeStripePaymentIntent({
+          paymentIntent,
+          paymentIntentID: paymentIntent.id,
+          req,
+          stripe,
+        })
 
         req.payload.logger.info({
           created: result.created,

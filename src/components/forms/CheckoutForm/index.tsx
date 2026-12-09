@@ -284,7 +284,10 @@ export const CheckoutForm: React.FC<Props> = ({
         return
       }
 
-      const returnUrl = `${window.location.origin}/checkout/confirm-order${customerEmail ? `?email=${customerEmail}` : ''}`
+      // Only methods that leave the site (a bank or wallet app) come back
+      // through this URL; card and Apple Pay finish right here. Stripe adds
+      // the PaymentIntent to it, which is all the return page needs.
+      const returnUrl = `${window.location.origin}/checkout/confirm-order`
 
       const { error: stripeError, paymentIntent } = await stripe.confirmPayment({
         confirmParams: {
