@@ -4,7 +4,11 @@ import type Stripe from 'stripe'
 import { finalizeStripePaymentIntent } from './idempotentStripeAdapter'
 
 export type StripeReturnOutcome =
-  | { href: string; kind: 'order' }
+  /**
+   * `customerID` is set when the order belongs to an account. Only that account, logged
+   * in, can open the order page; a guest order is opened by the link itself.
+   */
+  | { customerID?: number | string; href: string; kind: 'order'; orderID: string }
   | { kind: 'failed'; orderID?: string }
   | { kind: 'processing'; orderID?: string }
   | { kind: 'unknown' }
@@ -49,7 +53,18 @@ export const resolveStripeReturn = async ({
         req,
         stripe,
       })
+      const saved = order as typeof order & {
+        customer?: { id?: number | string } | null | number | string
+        customerEmail?: null | string
+      }
+      const customerID =
+        saved.customer && typeof saved.customer === 'object' ? saved.customer.id : saved.customer
       const query = new URLSearchParams()
+
+      // A guest's order page asks for the email on the order as well as its token.
+      if (!customerID && saved.customerEmail) {
+        query.set('email', saved.customerEmail)
+      }
 
       if (order.accessToken) {
         query.set('accessToken', order.accessToken)
@@ -64,8 +79,10 @@ export const resolveStripeReturn = async ({
       const queryString = query.toString()
 
       return {
+        ...(customerID ? { customerID } : {}),
         href: `/orders/${String(order.id)}${queryString ? `?${queryString}` : ''}`,
         kind: 'order',
+        orderID: String(order.id),
       }
     }
 

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import configPromise from '@payload-config'
+import { headers as getHeaders } from 'next/headers.js'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import { createLocalReq, getPayload } from 'payload'
@@ -8,8 +9,9 @@ import React from 'react'
 
 import { BakeryAction, BakeryPageShell, BakeryPageSurface } from '@/design-system/bakery'
 import { resolveStripeReturn, type StripeReturnOutcome } from '@/plugins/ecommerce/stripeReturn'
+import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
-import { menuHref } from '@/utilities/routes'
+import { buildCustomerLoginHref, menuHref } from '@/utilities/routes'
 import { getStripeServerClient } from '@/utilities/stripeServer'
 
 export const dynamic = 'force-dynamic'
@@ -25,9 +27,20 @@ type ReturnMessage = {
   title: string
 }
 
-const describeOutcome = (
-  outcome: Exclude<StripeReturnOutcome, { kind: 'order' }>,
-): ReturnMessage => {
+const describeOutcome = (outcome: StripeReturnOutcome): ReturnMessage => {
+  // Paid and saved, but this browser is not logged in to the account the order belongs
+  // to (a bank app can hand the customer back in a different browser).
+  if (outcome.kind === 'order') {
+    return {
+      action: {
+        href: buildCustomerLoginHref({ redirect: `/orders/${outcome.orderID}` }),
+        label: 'Log in to see my order',
+      },
+      body: `Your payment went through and order #${outcome.orderID} is saved. The bakery has it, so there is nothing more to do. Log in to see the order.`,
+      title: 'Payment received',
+    }
+  }
+
   if (outcome.kind === 'processing') {
     return {
       action: outcome.orderID
@@ -73,6 +86,7 @@ export default async function ConfirmOrderPage({
 
   const stripe = getStripeServerClient()
   let outcome: StripeReturnOutcome = { kind: 'unknown' }
+  let canOpenOrder = false
 
   if (stripe) {
     const payload = await getPayload({ config: configPromise })
@@ -83,9 +97,17 @@ export default async function ConfirmOrderPage({
       req: await createLocalReq({}, payload),
       stripe,
     })
+
+    if (outcome.kind === 'order') {
+      const visitor = outcome.customerID
+        ? await getAuthenticatedCustomer(payload, await getHeaders())
+        : null
+
+      canOpenOrder = !outcome.customerID || String(visitor?.id) === String(outcome.customerID)
+    }
   }
 
-  if (outcome.kind === 'order') {
+  if (outcome.kind === 'order' && canOpenOrder) {
     redirect(outcome.href)
   }
 

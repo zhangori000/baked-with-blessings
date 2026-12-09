@@ -9,15 +9,24 @@ import { resolveStripeReturn } from '@/plugins/ecommerce/stripeReturn'
  * The cart checkout left a pending transaction behind; no order exists yet and
  * the page has nothing from the browser except Stripe's two return parameters.
  */
-const makeReturnVisit = (intent: { metadata?: Record<string, string>; status: string }) => {
-  const create = vi.fn(async () => ({ accessToken: 'order-token', id: 31 }))
+const makeReturnVisit = (intent: {
+  guestEmail?: string
+  metadata?: Record<string, string>
+  status: string
+}) => {
+  // Payload hands back the order it wrote, including who it belongs to.
+  const create = vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
+    ...data,
+    accessToken: 'order-token',
+    id: 31,
+  }))
   const find = vi.fn(async ({ collection }: { collection: string }) => ({
     docs:
       collection === 'transactions'
         ? [
             {
               cart: 8,
-              customer: 12,
+              ...(intent.guestEmail ? { customerEmail: intent.guestEmail } : { customer: 12 }),
               id: 15,
               items: [{ product: 5, quantity: 2 }],
               status: 'pending',
@@ -54,9 +63,12 @@ describe('coming back to the site after paying on a bank or wallet page', () => 
       stripe,
     })
 
+    // The order belongs to account 12, so the page only sends that account to it.
     expect(outcome).toEqual({
+      customerID: 12,
       href: '/orders/31?accessToken=order-token&justOrdered=1',
       kind: 'order',
+      orderID: '31',
     })
     expect(create).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -69,6 +81,23 @@ describe('coming back to the site after paying on a bank or wallet page', () => 
         }),
       }),
     )
+  })
+
+  it("gives a guest a link their order page will open: the order's email and its token", async () => {
+    const { req, stripe } = makeReturnVisit({ guestEmail: 'jo@example.com', status: 'succeeded' })
+
+    const outcome = await resolveStripeReturn({
+      clientSecret: 'pi_return_secret_abc',
+      paymentIntentID: 'pi_return',
+      req,
+      stripe,
+    })
+
+    expect(outcome).toEqual({
+      href: '/orders/31?email=jo%40example.com&accessToken=order-token&justOrdered=1',
+      kind: 'order',
+      orderID: '31',
+    })
   })
 
   it('shows nothing about a payment to a visitor who does not hold its client secret', async () => {
