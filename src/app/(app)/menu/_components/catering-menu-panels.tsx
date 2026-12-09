@@ -746,7 +746,9 @@ export function MiniBoxBuilderPanel({
                       clouds={flavorCardCloudsForScenery}
                       flavor={flavor}
                       isIngredientNoteOpen={areIngredientReceiptsOpen}
-                      isSelected={count > 0}
+                      // The stepper shows how many are in the box, so picked flavors get no
+                      // outline: every flavor starts in the box and all of them would wear it.
+                      isSelected={false}
                       meadowSrc={flavorCardMeadowForScenery}
                       mobileSkySrc={flavorCardMobileSkyForScenery}
                       onChoose={() => onIncrement(flavor.id)}
