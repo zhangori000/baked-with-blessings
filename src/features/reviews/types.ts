@@ -60,6 +60,8 @@ export type PublicReview = {
   order: PublicReviewOrder | null
   /** Plain text of the bakery reply, whitespace collapsed; null when there is no reply. */
   replyPreview: string | null
+  /** Menu cookies this review ordered or names, A to Z. Filled by getReviewsPageData. */
+  cookies: string[]
 }
 
 export type ReviewsPageData = {

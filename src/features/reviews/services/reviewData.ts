@@ -1,5 +1,6 @@
 import type { Payload } from 'payload'
 
+import { createCookieMatcher } from '@/features/reviews/cookieMentions'
 import { parseReviewRating } from '@/features/reviews/ratings'
 import {
   REVIEW_TENANT_ID,
@@ -256,6 +257,7 @@ export const serializeReview = (doc: unknown): PublicReview => {
     visitContext: undefined,
     order: getPublicOrder(review),
     replyPreview: getReplyPreview(review),
+    cookies: [],
   }
 }
 
@@ -504,26 +506,72 @@ export const ensureStarterReviews = async (payload: Payload) => {
 const shouldAutoSeedDemoReviews = () =>
   process.env.BWB_AUTO_SEED_DEMO_CONTENT === 'true' || process.env.VERCEL_ENV !== 'production'
 
+/** Titles of the published cookies on the menu, for the reviews page's cookie filter. */
+const getMenuCookieNames = async (payload: Payload): Promise<string[]> => {
+  try {
+    const categories = await (payload as LoosePayload).find({
+      collection: 'categories',
+      depth: 0,
+      limit: 1,
+      pagination: false,
+      select: { slug: true },
+      where: { slug: { equals: 'cookies' } },
+    })
+    const categoryId = categories.docs[0]?.id
+    if (categoryId === undefined) return []
+
+    const products = await (payload as LoosePayload).find({
+      collection: 'products',
+      depth: 0,
+      draft: false,
+      limit: 200,
+      pagination: false,
+      select: { title: true },
+      sort: 'title',
+      where: {
+        and: [{ _status: { equals: 'published' } }, { categories: { contains: categoryId } }],
+      },
+    })
+    return products.docs
+      .map((product) => (typeof product.title === 'string' ? product.title : ''))
+      .filter(Boolean)
+  } catch (error) {
+    // The filter is a nicety: without the menu, the page still lists every review.
+    payload.logger.error({ err: error, msg: 'Could not load menu cookies for the review filter' })
+    return []
+  }
+}
+
 export const getReviewsPageData = async (payload: Payload): Promise<ReviewsPageData> => {
   if (shouldAutoSeedDemoReviews()) {
     await ensureStarterReviews(payload)
   }
 
-  const result = await (payload as LoosePayload).find({
-    collection: 'reviews',
-    depth: 1,
-    limit: 100,
-    pagination: false,
-    // The order document is never loaded for the public page; the review keeps its own copy
-    // of the order date and items.
-    select: { customerEmail: false, moderationNote: false, order: false },
-    sort: '-createdAt',
-    where: {
-      and: [{ tenantId: { equals: REVIEW_TENANT_ID } }, { publicStatus: { equals: 'published' } }],
-    },
-  })
+  const [result, cookieNames] = await Promise.all([
+    (payload as LoosePayload).find({
+      collection: 'reviews',
+      depth: 1,
+      limit: 100,
+      pagination: false,
+      // The order document is never loaded for the public page; the review keeps its own copy
+      // of the order date and items.
+      select: { customerEmail: false, moderationNote: false, order: false },
+      sort: '-createdAt',
+      where: {
+        and: [
+          { tenantId: { equals: REVIEW_TENANT_ID } },
+          { publicStatus: { equals: 'published' } },
+        ],
+      },
+    }),
+    getMenuCookieNames(payload),
+  ])
 
-  const reviews = result.docs.map(serializeReview)
+  const cookiesIn = createCookieMatcher(cookieNames)
+  const reviews = result.docs.map((doc) => {
+    const review = serializeReview(doc)
+    return { ...review, cookies: cookiesIn(review) }
+  })
 
   return {
     reviews,
