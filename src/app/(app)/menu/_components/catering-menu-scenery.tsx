@@ -1713,8 +1713,7 @@ export function MenuHero({
 
   const handleSpawn = (item: SceneSpawnable) => {
     if (item.kind === 'creature') {
-      ecosystem.spawn(item)
-      return
+      return ecosystem.spawn(item)
     }
 
     if (item.kind === 'cloud') {

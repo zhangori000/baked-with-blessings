@@ -13,11 +13,13 @@ vi.mock('payload', async (importOriginal) => ({
 
 import { POST } from '@/app/(app)/api/contact/route'
 import { BAKERY_INBOX } from '@/utilities/email/contactChannels'
+import { resetRateLimitsForTests } from '@/utilities/rateLimit'
 
-const submit = () =>
+const submit = (address = '203.0.113.7') =>
   POST(
     new Request('https://example.test/api/contact', {
       body: JSON.stringify({ email: 'guest@example.com', message: 'Do you cater?', name: 'Guest' }),
+      headers: { 'x-real-ip': address },
       method: 'POST',
     }),
   )
@@ -26,6 +28,34 @@ describe('a message sent through the contact form', () => {
   afterEach(() => {
     site.logger.error.mockReset()
     site.sendEmail.mockReset()
+    resetRateLimitsForTests()
+  })
+
+  it('turns away a fifth message in ten minutes from one address, and sends nothing for it', async () => {
+    site.sendEmail.mockResolvedValue({ id: 'email_1' })
+
+    for (let sent = 0; sent < 4; sent += 1) {
+      expect((await submit()).status).toBe(200)
+    }
+
+    const fifth = await submit()
+
+    expect(fifth.status).toBe(429)
+    expect(Number(fifth.headers.get('Retry-After'))).toBeGreaterThan(0)
+    expect(site.sendEmail).toHaveBeenCalledTimes(4)
+    // Someone else can still write in.
+    expect((await submit('198.51.100.9')).status).toBe(200)
+  })
+
+  it('stops at twenty messages an hour however many addresses they come from', async () => {
+    site.sendEmail.mockResolvedValue({ id: 'email_1' })
+
+    for (let sender = 0; sender < 20; sender += 1) {
+      expect((await submit(`198.51.100.${sender}`)).status).toBe(200)
+    }
+
+    expect((await submit('198.51.100.200')).status).toBe(429)
+    expect(site.sendEmail).toHaveBeenCalledTimes(20)
   })
 
   it('reaches every owner inbox', async () => {

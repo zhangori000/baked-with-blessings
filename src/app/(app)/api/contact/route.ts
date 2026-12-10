@@ -6,6 +6,7 @@ import {
 import { formatBakeryDateTime } from '@/utilities/businessInfo'
 import { sendBakeryEmail } from '@/utilities/email/sendBakeryEmail'
 import { getServerSideURL } from '@/utilities/getURL'
+import { clientAddressOf, takeRateLimit } from '@/utilities/rateLimit'
 import { getPayload } from 'payload'
 
 type ContactInput = Record<string, unknown>
@@ -44,7 +45,38 @@ const escapeHTML = (value: unknown) =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;')
 
+const TEN_MINUTES = 10 * 60 * 1000
+const ONE_HOUR = 60 * 60 * 1000
+
+// Every message here emails all the owners, and the email plan has a daily allowance that
+// order emails share. A script posting to this address could use it up, so one address gets
+// a few messages every ten minutes and the form as a whole gets a ceiling per hour.
+const contactRateLimit = (request: Request) => {
+  const fromThisAddress = takeRateLimit({
+    key: `contact:${clientAddressOf(request)}`,
+    limit: 4,
+    windowMs: TEN_MINUTES,
+  })
+
+  return fromThisAddress.ok
+    ? takeRateLimit({ key: 'contact:everyone', limit: 20, windowMs: ONE_HOUR })
+    : fromThisAddress
+}
+
 export const POST = async (request: Request) => {
+  const limited = contactRateLimit(request)
+
+  if (!limited.ok) {
+    return Response.json(
+      {
+        error:
+          'The contact form has had a lot of messages in a short time. Please wait a few minutes and try again.',
+        success: false,
+      },
+      { headers: { 'Retry-After': String(limited.retryAfterSeconds) }, status: 429 },
+    )
+  }
+
   const payload = await getPayload({ config })
 
   try {
