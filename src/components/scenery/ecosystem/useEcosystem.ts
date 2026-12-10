@@ -46,11 +46,9 @@ export function useEcosystem(sceneTone: SceneTone) {
   }, [store])
 
   const spawn = useCallback(
-    (item: SceneSpawnable) => {
-      if (item.kind === 'creature' && item.species) {
-        store.spawn(item.species, item.id)
-      }
-    },
+    // False when the scene is full and the thing was not added.
+    (item: SceneSpawnable) =>
+      item.kind === 'creature' && item.species ? store.spawn(item.species, item.id) : true,
     [store],
   )
 

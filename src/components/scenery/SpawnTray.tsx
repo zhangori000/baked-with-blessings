@@ -49,7 +49,8 @@ type SpawnTrayProps = {
   counts: Readonly<Record<string, number>>
   onClear: () => void
   onOpenChange: (open: boolean) => void
-  onSpawn: (item: SceneSpawnable) => void
+  /** Returns false when the scene is full and the thing was not added. */
+  onSpawn: (item: SceneSpawnable) => boolean | void
   open: boolean
   renderTrigger: (props: SpawnTrayTriggerProps) => ReactNode
   sceneTone: SceneTone
@@ -389,6 +390,8 @@ export function SpawnTray({
   const dragRef = useRef<{ dx: number; dy: number; pointerId: number } | null>(null)
   const [pulse, setPulse] = useState<{ id: string; n: number } | null>(null)
   const [announcement, setAnnouncement] = useState('')
+  // Set when a press is turned away because the scene is full.
+  const [isSceneFull, setIsSceneFull] = useState(false)
   const [panelStyle, setPanelStyle] = useState<CSSProperties>({ visibility: 'hidden' })
   const prefs = useSyncExternalStore(subscribePrefs, readPrefs, () => defaultPrefs)
   const narrow = useSyncExternalStore(subscribeNarrow, readNarrow, () => false)
@@ -1000,7 +1003,14 @@ export function SpawnTray({
                           return
                         }
 
-                        onSpawn(item)
+                        if (onSpawn(item) === false) {
+                          setIsSceneFull(true)
+                          setAnnouncement('The scene is full. Clear some things to add more.')
+
+                          return
+                        }
+
+                        setIsSceneFull(false)
                         setAnnouncement(
                           `${item.label} added, ${count + (item.burst ?? 1)} on the scene`,
                         )
@@ -1129,11 +1139,13 @@ export function SpawnTray({
                     ? selectedMatchupItem
                       ? `${selectedMatchupItem.label} selected`
                       : 'Tap a creature to inspect'
-                    : total > 0
-                      ? `${total} on the scene`
-                      : layout === 'bar' && edges.end
-                        ? 'Swipe for more'
-                        : 'Tap anything to add it'}
+                    : isSceneFull && total > 0
+                      ? `Full at ${total}. Clear some to add more`
+                      : total > 0
+                        ? `${total} on the scene`
+                        : layout === 'bar' && edges.end
+                          ? 'Swipe for more'
+                          : 'Tap anything to add it'}
                 </span>
                 <button
                   aria-pressed={playMode}
