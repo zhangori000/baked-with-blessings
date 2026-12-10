@@ -9,9 +9,10 @@ import type { EcoEntity, EcoSeed, EcoSpecies, EcoSpeciesMap, EcoWorld } from '..
  * The room is painted (the window, the couch, the coffee table, the fireplace), so the cast
  * asks `roomOf` where those things are on this screen. Everything a visitor can add is
  * something for a cat to get into: a tree to climb and strip of its ornaments, a box or a
- * present to sit in, yarn and a clockwork mouse to chase, a mug to push off the table, a bed
- * to ignore. Nobody has health and nothing gets hurt: a knocked ornament rolls away, spilt
- * cocoa is lapped up by a kitten, and a felled tree is stood back up and trimmed again.
+ * present to sit in, yarn and a clockwork mouse to chase, a mug to push off the table, a
+ * candle to stare at, a bed to ignore. Nobody has health and nothing gets hurt: a knocked
+ * ornament rolls away, spilt cocoa is lapped up by a kitten, a candle that is batted out
+ * lights itself again, and a felled tree is stood back up and trimmed again.
  *
  * Kittens are the cats' smaller, clumsier copies. They follow the nearest cat, try whatever
  * it is doing, and mostly fall off it.
@@ -44,11 +45,13 @@ const kindBoxes = [
   [76, 66],
 ] as const
 // Poses one kind never strikes, so they have no art: a cat does not roll over, and a kitten
-// never makes it up to a ledge or as far as an ornament.
-const unusedPoses: readonly (readonly PoseName[])[] = [['tumble'], ['back', 'loaf', 'swat']]
+// never settles into a loaf or gets as far as an ornament.
+const unusedPoses: readonly (readonly PoseName[])[] = [['tumble'], ['loaf', 'swat']]
 const baubleKeys = ['red', 'gold', 'blue', 'pink'] as const
 const presentKeys = ['', '-green', '-cream'] as const
 const yarnKeys = ['', '-teal', '-mustard'] as const
+
+const candleKeys = ['cream', 'red', 'green'] as const
 
 const boxes: Record<string, readonly [number, number]> = {
   'cozy-box': [68, 52],
@@ -66,6 +69,10 @@ for (const name of baubleKeys) {
 
 for (const name of presentKeys) {
   boxes[`cozy-present${name}`] = [60, 54]
+}
+
+for (const name of candleKeys) {
+  boxes[`cozy-candle-${name}`] = [36, 60]
 }
 
 for (const name of yarnKeys) {
@@ -109,6 +116,7 @@ const art = {
   baubles: baubleKeys.map((name) => ecoAsset(`cozy-bauble-${name}`)),
   bed: ecoAsset('cozy-cat-bed'),
   box: ecoAsset('cozy-box'),
+  candles: candleKeys.map((name) => ecoAsset(`cozy-candle-${name}`)),
   fir: ecoAsset('cozy-fir'),
   mouse: ecoAsset('cozy-toy-mouse'),
   mug: ecoAsset('cozy-mug'),
@@ -119,13 +127,15 @@ const art = {
 }
 
 // How far up each picture its landmarks are, as a share of the picture's height:
-// the middle of a climbing cat, the seat line of a cat seen from behind, the rim line in the
-// peeking pictures (cat, kitten), a box's rim, a present's lid and a bed's pad.
+// the middle of a climbing cat, the seat line of a cat or a kitten seen from behind, the rim
+// line in the peeking pictures (cat, kitten), a box's rim, a present's lid and a bed's pad.
 const climbMiddle = 0.42
-const backSeat = 0.214
+const backSeat = [0.214, 0.182] as const
 const peekRim = [0.143, 0.182] as const
 // How far the paws hang below that rim line in the peeking pictures.
 const pawHang = 0.07
+// Where the flame sits in each candle picture (cream, red, green), up from its bottom edge.
+const candleWick = [0.54, 0.773, 0.373] as const
 const boxRim = 0.55
 const presentLid = 0.7
 const bedPad = 0.3
@@ -137,10 +147,15 @@ const bedPad = 0.3
 type Room = {
   /** In front of the fire: from x, to x, and the floor line a sleeper lies on. */
   hearth: readonly [number, number, number]
+  /** The gaps on the mantel shelf where a candle can stand (x), between the painted things. */
+  mantel: readonly number[]
+  mantelY: number
   /** The couch seat, a step up on the way to the sill: from x, to x, y. Phones have no couch. */
   seat?: readonly [number, number, number]
-  /** Stretches of windowsill a cat can sit on: from x, to x. */
-  sill: readonly (readonly [number, number])[]
+  /** The windowsill between the curtains, where cats sit in a row: from x, to x. */
+  sill: readonly [number, number]
+  /** The stretch of sill the big cookie covers on the home page (from x, to x): taken last. */
+  sillBehindCookie?: readonly [number, number]
   sillY: number
   /** The coffee table: from x, to x, the y things stand at, and the y of its feet. */
   table: readonly [number, number, number, number]
@@ -152,12 +167,11 @@ type Room = {
 
 const roomDesktop: Room = {
   hearth: [874, 998, 453],
+  mantel: [906, 990],
+  mantelY: 258,
   seat: [448, 752, 401],
-  // The middle of the sill is behind the cookie on the home page, so only its ends are used.
-  sill: [
-    [452, 488],
-    [698, 752],
-  ],
+  sill: [410, 790],
+  sillBehindCookie: [505, 695],
   sillY: 336,
   table: [384, 480, 456, 488],
   tree: [262, 470],
@@ -166,7 +180,10 @@ const roomDesktop: Room = {
 
 const roomMobile: Room = {
   hearth: [306, 394, 690],
-  sill: [[122, 310]],
+  mantel: [329, 380],
+  mantelY: 470,
+  // The phone's cookie sits below the sill, so the whole row can be seen.
+  sill: [98, 332],
   sillY: 386,
   table: [190, 276, 677, 712],
   tree: [84, 702],
@@ -259,7 +276,10 @@ function hearthSpot(world: EcoWorld, spot: number) {
   return inView(world, x, world.unit * 2) ? { depth: here.depth(line), x } : null
 }
 
-/** The windowsill: where a cat can sit on it, and how to get up there. */
+// How far apart cats sit on the sill, in units: shoulder to shoulder, tails clear.
+const sillSpacing = 3
+
+/** The windowsill: the row of places to sit on it, and how to get up there. */
 function sillOf(world: EcoWorld) {
   const here = roomOf(world)
 
@@ -267,34 +287,29 @@ function sillOf(world: EcoWorld) {
     return null
   }
 
-  const perches: number[] = []
-
-  for (const [from, to] of here.room.sill) {
-    const left = here.x(from)
-    const right = here.x(to)
-
-    if (!inView(world, left, world.unit * 2) || !inView(world, right, world.unit * 2)) {
-      continue
-    }
-
-    const count = Math.max(1, Math.floor((right - left) / (world.unit * 4)) + 1)
-
-    for (let index = 0; index < count; index += 1) {
-      perches.push(count === 1 ? (left + right) / 2 : left + ((right - left) * index) / (count - 1))
-    }
-  }
-
-  const seat = here.room.seat
+  const pad = world.unit * 2
+  const left = Math.max(here.x(here.room.sill[0]), pad)
+  const right = Math.min(here.x(here.room.sill[1]), world.width - pad)
+  const count = right < left ? 0 : Math.floor((right - left) / (world.unit * sillSpacing)) + 1
+  const places = Array.from({ length: count }, (_, index) =>
+    count === 1 ? (left + right) / 2 : left + ((right - left) * index) / (count - 1),
+  )
+  const cookie = here.room.sillBehindCookie
+  const couch = here.room.seat
 
   return {
+    // Places the home page's cookie hides. Cats take the ones either side of it first.
+    behindCookie: places.map((x) =>
+      Boolean(cookie && x > here.x(cookie[0]) && x < here.x(cookie[1])),
+    ),
     depth: here.depth(here.room.wallY),
-    perches,
+    places,
     rise: (here.room.wallY - here.room.sillY) * here.scale,
-    seat: seat
+    seat: couch
       ? {
-          left: here.x(seat[0]),
-          right: here.x(seat[1]),
-          rise: (here.room.wallY - seat[2]) * here.scale,
+          left: here.x(couch[0]),
+          right: here.x(couch[1]),
+          rise: (here.room.wallY - couch[2]) * here.scale,
         }
       : null,
   }
@@ -310,6 +325,11 @@ const isFeline = (entity: EcoEntity) => entity.species === 'house-cat' || isKitt
 const kindOf = (entity: EcoEntity) => (isKitten(entity) ? 1 : 0)
 const coatOf = (entity: EcoEntity) =>
   clamp(Math.round(entity.data.coat ?? 0), 0, coatKeys.length - 1)
+
+// What a candle is standing on.
+const Stand = { floor: 0, mantel: 1, sill: 2, table: 3 } as const
+const isCandleOn = (entity: EcoEntity, stand: number) =>
+  entity.species === 'candle' && entity.data.stand === stand
 
 const margin = (world: EcoWorld) => world.unit * 2
 const keepIn = (world: EcoWorld, x: number) => clamp(x, margin(world), world.width - margin(world))
@@ -1065,6 +1085,16 @@ const toyMouse: EcoSpecies = {
 
 const mugSlots = [0.2, 0.5, 0.8] as const
 
+/** Whatever stands in a place on the coffee table: a full mug, or a candle. */
+const tableThing = (world: EcoWorld, slot: number, except?: EcoEntity) =>
+  world.entities.find(
+    (other) =>
+      other !== except &&
+      !other.dying &&
+      other.data.slot === slot &&
+      ((other.species === 'cocoa-mug' && other.state === 'full') || isCandleOn(other, Stand.table)),
+  )
+
 /** Where a mug stands: on the coffee table if it has a place there, else on the floor. */
 function placeMug(mug: EcoEntity, world: EcoWorld) {
   const table = mug.data.slot ? tableOf(world) : null
@@ -1110,10 +1140,7 @@ const cocoaMug: EcoSpecies = {
     if (table) {
       // The first free place on the table.
       for (let slot = 1; slot <= mugSlots.length; slot += 1) {
-        const free = !world.entities.some(
-          (other) =>
-            other.species === 'cocoa-mug' && other.state === 'full' && other.data.slot === slot,
-        )
+        const free = !tableThing(world, slot)
 
         if (free) {
           entity.data.slot = slot
@@ -1187,18 +1214,192 @@ function tipMug(mug: EcoEntity, world: EcoWorld, dir: number) {
   world.setState(mug, 'fall')
 }
 
+// ------------------------------------------------------------------ candles
+
+// A candle takes the right-hand end of the coffee table, out of the mugs' way.
+const candleSlot = mugSlots.length
+
+/** How many ends of the windowsill a candle may have. The cats keep most of a short sill. */
+const sillEnds = (places: number) => (places >= 9 ? 2 : places >= 5 ? 1 : 0)
+
+/**
+ * Somewhere to stand a new candle: the coffee table, then the gaps on the mantel, then an
+ * end of the windowsill. With none of those free it goes on the floor.
+ */
+function candleStand(world: EcoWorld) {
+  const here = roomOf(world)
+  const sill = sillOf(world)
+
+  if (tableOf(world) && !tableThing(world, candleSlot)) {
+    return { slot: candleSlot, stand: Stand.table }
+  }
+
+  for (let slot = 1; here && slot <= here.room.mantel.length; slot += 1) {
+    const taken = world.entities.some(
+      (other) => isCandleOn(other, Stand.mantel) && !other.dying && other.data.slot === slot,
+    )
+
+    if (!taken && inView(world, here.x(here.room.mantel[slot - 1] ?? 0))) {
+      return { slot, stand: Stand.mantel }
+    }
+  }
+
+  if (sill) {
+    const count = sill.places.length
+    const sitters = sillSitters(world, count)
+
+    for (const slot of [1, count].slice(0, sillEnds(count))) {
+      if (!sitters[slot - 1]) {
+        return { slot, stand: Stand.sill }
+      }
+    }
+  }
+
+  return { slot: 0, stand: Stand.floor }
+}
+
+/** Keeps a candle where it stands as the screen changes: the surfaces are painted. */
+function placeCandle(candle: EcoEntity, world: EcoWorld) {
+  const data = candle.data
+  const here = roomOf(world)
+  let at: { depth: number; lift: number; x: number } | null = null
+
+  if (data.stand === Stand.table) {
+    const table = tableOf(world)
+
+    if (table) {
+      at = {
+        depth: table.depth,
+        lift: table.rise,
+        x: table.left + (table.right - table.left) * (mugSlots[candleSlot - 1] ?? 0.5),
+      }
+    }
+  } else if (data.stand === Stand.mantel && here) {
+    const x = here.x(here.room.mantel[(data.slot ?? 1) - 1] ?? 0)
+
+    if (inView(world, x)) {
+      at = {
+        depth: here.depth(here.room.wallY),
+        lift: (here.room.wallY - here.room.mantelY) * here.scale,
+        x,
+      }
+    }
+  } else if (data.stand === Stand.sill) {
+    const sill = sillOf(world)
+    const count = sill?.places.length ?? 0
+
+    if (sill && sillEnds(count)) {
+      // Its end of the row, however many places the row has on this screen.
+      data.slot = (data.end ?? -1) < 0 ? 1 : count
+      at = { depth: sill.depth, lift: sill.rise, x: sill.places[data.slot - 1] ?? candle.x }
+    }
+  }
+
+  if (at) {
+    data.depth = at.depth
+    candle.lift = at.lift
+    candle.x = at.x
+  } else if (data.stand !== Stand.floor) {
+    // What it stood on has gone off the screen: down onto the floor it goes.
+    data.stand = Stand.floor
+    data.slot = 0
+    data.zBoost = 0
+    data.depth = bandDepth(world)
+    candle.lift = 0
+  }
+
+  candle.y = groundLine(candle, world)
+}
+
+// How long a batted candle rocks on its base.
+const wobbleFor = 0.7
+
+/** Bats a candle out. It rocks, the flame goes, and it lights itself again in a while. */
+function snuff(candle: EcoEntity, world: EcoWorld, dir: number) {
+  candle.data.lean = dir
+  candle.data.relight = between(4, 7)
+  candle.data.wobble = wobbleFor
+  world.setState(candle, 'out')
+}
+
+/**
+ * A candle. Its picture is the candle unlit; the flame, the light round it and the smoke
+ * are drawn over it by cozy-christmas.css from its state (`lit`, `out`). Cats come to stare
+ * at the flame, and one in three puts it out. It never falls over and nothing catches.
+ */
+const candle: EcoSpecies = {
+  anchor: 'bottom',
+  asset: art.candles[0]!,
+  idle: 'none',
+  init(entity, world) {
+    const data = entity.data
+    const { slot, stand } = candleStand(world)
+
+    entity.facing = 1
+    data.look = Math.floor(Math.random() * candleKeys.length)
+    data.stand = stand
+    data.slot = slot
+    data.end = stand === Stand.sill && slot > 1 ? 1 : -1
+    // In front of whoever gets up on the table to look at it.
+    data.zBoost = stand === Stand.table ? 1 : 0
+    data.depth = world.unit * between(-0.45, 0.35)
+    data.fresh = world.time
+    world.setAsset(entity, art.candles[data.look] ?? art.candles[0]!)
+    settle(entity, world)
+    placeCandle(entity, world)
+  },
+  layer: 'front',
+  rest(entity, world) {
+    entity.tilt = 0
+    world.setState(entity, 'lit')
+  },
+  size: [2.3, 2.5],
+  state: 'lit',
+  // Where the flame goes on this candle's picture, and its own beat, so no two flicker
+  // together.
+  style: (entity) => ({
+    '--cozy-beat': `-${((entity.id * 0.37) % 1).toFixed(2)}s`,
+    '--cozy-wick': String(candleWick[entity.data.look ?? 0] ?? candleWick[0]),
+  }),
+  tags: [],
+  tick(entity, world, dt) {
+    const data = entity.data
+    const wobble = Math.max(0, (data.wobble ?? 0) - dt)
+
+    fadeFx(entity, dt)
+
+    if (data.stand === Stand.floor) {
+      settle(entity, world)
+    } else {
+      placeCandle(entity, world)
+    }
+
+    data.wobble = wobble
+    entity.tilt = (data.lean ?? 1) * 15 * (wobble / wobbleFor) * Math.sin((wobbleFor - wobble) * 20)
+
+    if (entity.state === 'out' && expired(entity, 'relight', dt)) {
+      world.setState(entity, 'lit')
+      flash(entity, 'relit', 0.5)
+    }
+  },
+}
+
 // ------------------------------------------------------------------ what a cat can see
 
 // Up on something or inside something: not on the floor. (`paw` and `peer` are usually up on
-// the coffee table.)
+// the coffee table, and so is a cat looking at the candle there.)
 const perchStates = new Set([
   'climb',
   'cling',
+  'flinch',
   'inBox',
   'onGift',
   'paw',
   'peer',
   'slip',
+  'sniff',
+  'snuff',
+  'stare',
   'swat',
   'watch',
 ])
@@ -1267,24 +1468,98 @@ function freeHearthSpot(entity: EcoEntity, world: EcoWorld) {
   return 0
 }
 
+// How far from a candle a cat (or a kitten) sits to look at it: its nose just short of the
+// flame.
+const candleGap = [1.6, 1.3] as const
+
+/** The side of a candle this one could sit on (-1 is its left), or 0 when there is no room. */
+function candleSide(entity: EcoEntity, world: EcoWorld, flame: EcoEntity) {
+  const taken = (side: number) =>
+    world.entities.some(
+      (other) =>
+        other !== entity &&
+        isFeline(other) &&
+        !other.dying &&
+        other.targetId === flame.id &&
+        other.data.side === side,
+    )
+  // The candle on the table stands at its right-hand end, so the only room is on its left.
+  const sides = isCandleOn(flame, Stand.table) ? [-1] : entity.x < flame.x ? [-1, 1] : [1, -1]
+
+  return sides.find((side) => !taken(side)) ?? 0
+}
+
+/** More cats in the room than there are places on the windowsill. */
+function isCrowded(world: EcoWorld) {
+  const places = sillOf(world)?.places.length ?? 0
+
+  return places > 0 && world.count((other) => other.species === 'house-cat') > places
+}
+
+/** Who has each place on the sill: sitting there, or on the way to it. Index 0 is place 1. */
+function sillSitters(world: EcoWorld, count: number) {
+  const sitters: (EcoEntity | undefined)[] = Array.from({ length: count })
+
+  for (const other of world.entities) {
+    // A candle standing on an end of the sill has that place too.
+    const place = isCandleOn(other, Stand.sill) ? (other.data.slot ?? 0) : (other.data.perch ?? 0)
+
+    if (
+      place > 0 &&
+      place <= count &&
+      !other.dying &&
+      (isFeline(other) || other.species === 'candle')
+    ) {
+      sitters[place - 1] = other
+    }
+  }
+
+  return sitters
+}
+
+/**
+ * A place on the sill for this one (1 is the leftmost), or 0 when there is none. Cats fill
+ * the stretches either side of the home page's cookie first, then the middle. A kitten only
+ * goes where it can get up by way of the couch, squeezes in beside a cat, and kittens never
+ * take more than a third of the row.
+ */
 function freePerch(entity: EcoEntity, world: EcoWorld) {
   const sill = sillOf(world)
 
-  if (!sill) {
+  if (!sill || !sill.places.length) {
     return 0
   }
 
-  const free = sill.perches
-    .map((_, index) => index + 1)
-    .filter(
-      (perch) =>
-        !world.entities.some(
-          (other) =>
-            other !== entity && isFeline(other) && !other.dying && other.data.perch === perch,
-        ),
-    )
+  const sitters = sillSitters(world, sill.places.length)
+  const free = sill.places.map((_, index) => index).filter((index) => !sitters[index])
 
-  return free.length ? pick(free) : 0
+  if (isKitten(entity)) {
+    const couch = sill.seat
+    const kittens = sitters.filter((sitter) => sitter && isKitten(sitter)).length
+    const beside = (index: number) =>
+      [sitters[index - 1], sitters[index + 1]].filter((sitter) => sitter?.species === 'house-cat')
+        .length
+
+    if (!couch || kittens >= Math.ceil(sill.places.length / 3)) {
+      return 0
+    }
+
+    const reachable = free.filter((index) => {
+      const x = sill.places[index] ?? 0
+
+      return x > couch.left && x < couch.right && beside(index) > 0
+    })
+    // Between two cats if it can.
+    const snug = reachable.filter((index) => beside(index) === 2)
+    const choice = snug.length ? snug : reachable
+
+    return choice.length ? pick(choice) + 1 : 0
+  }
+
+  const inSight = free.filter((index) => !sill.behindCookie[index])
+  const choice = inSight.length ? inSight : free
+
+  return choice.length ? pick(choice) + 1 : 0
 }
 
 // ------------------------------------------------------------------ what a cat does next
@@ -1357,6 +1632,12 @@ function startle(entity: EcoEntity, world: EcoWorld, fromX: number) {
   if (state === 'inBox') {
     // Safe in here.
     entity.data.duck = 1.4
+    return
+  }
+
+  if (state === 'watch') {
+    // Nothing in the room is as interesting as the snow. An ear goes back, and that is all.
+    flash(entity, 'twitch', 0.5)
     return
   }
 
@@ -1436,6 +1717,7 @@ function goNap(entity: EcoEntity, world: EcoWorld) {
 const Want = {
   bed: 1,
   box: 2,
+  candle: 14,
   follow: 3,
   gift: 4,
   lap: 5,
@@ -1506,6 +1788,36 @@ function decide(entity: EcoEntity, world: EcoWorld) {
     })
   }
 
+  // A flame. One cat at a time looks at the candle on the table; one can sit either side of
+  // a candle on the floor. A kitten cannot get up on the table.
+  const flame = world.nearest(
+    entity,
+    (other) =>
+      other.species === 'candle' &&
+      other.state === 'lit' &&
+      (other.data.stand === Stand.floor || (!kitten && other.data.stand === Stand.table)) &&
+      candleSide(entity, world, other) !== 0,
+  )
+
+  if (flame) {
+    want(Want.candle, world.time - (flame.data.fresh ?? -99) < 20 ? 6 : 2.2, () => {
+      const table = flame.data.stand === Stand.table ? tableOf(world) : null
+      const side = candleSide(entity, world, flame)
+      const x = flame.x + side * unit * candleGap[kindOf(entity)]!
+
+      entity.targetId = flame.id
+      data.side = side
+      route(
+        entity,
+        world,
+        table ? clamp(x, table.left, table.right) : x,
+        // Just behind a candle on the floor, so the flame is not hidden by who is watching it.
+        table ? unit * between(0, 0.6) : (flame.data.depth ?? 0) - 1,
+      )
+      enter(entity, world, table ? 'toTable' : 'toCandle', 'walk')
+    })
+  }
+
   // The tree. A kitten will have a go as well.
   const climb = treeToClimb(entity, world)
 
@@ -1539,9 +1851,17 @@ function decide(entity: EcoEntity, world: EcoWorld) {
 
     if (mug) {
       want(Want.mug, 2.6, () => {
-        // Pushed towards whichever end of the table is nearer.
+        // Pushed towards whichever end of the table is nearer, and never into the candle
+        // that stands at its right-hand end.
         const middle = table ? (table.left + table.right) / 2 : mug.x
-        const dir = Math.abs(mug.x - middle) < unit ? pick([-1, 1]) : mug.x < middle ? -1 : 1
+        const dir =
+          table && tableThing(world, candleSlot)?.species === 'candle'
+            ? -1
+            : Math.abs(mug.x - middle) < unit
+              ? pick([-1, 1])
+              : mug.x < middle
+                ? -1
+                : 1
 
         entity.targetId = mug.id
         data.push = dir
@@ -1561,11 +1881,29 @@ function decide(entity: EcoEntity, world: EcoWorld) {
     const sill = perch ? sillOf(world) : null
 
     if (sill) {
-      want(Want.sill, 2, () => {
+      const goToWindow = () => {
         data.perch = perch
-        route(entity, world, sill.perches[perch - 1] ?? entity.x, sill.depth)
+        route(entity, world, sill.places[perch - 1] ?? entity.x, sill.depth)
         enter(entity, world, 'toSill', 'walk')
-      })
+      }
+
+      // The cat the room opens with goes straight to the window.
+      if (data.window) {
+        data.window = 0
+        data.last = Want.sill
+        goToWindow()
+        return
+      }
+
+      // An empty windowsill is the best seat in the house. With more cats in the room than
+      // places on it, every free place is wanted, so the row fills up and stays full.
+      const taken = sillSitters(world, sill.places.length).filter(Boolean).length
+
+      want(
+        Want.sill,
+        isCrowded(world) ? 3.4 + (sill.places.length - taken) * 0.9 : taken ? 2.6 : 5,
+        goToWindow,
+      )
     }
 
     const bed = nearestThing(entity, world, 'cat-bed', 3)
@@ -1592,6 +1930,30 @@ function decide(entity: EcoEntity, world: EcoWorld) {
           inBand(world, (mum.data.depth ?? 0) + 3),
         )
         enter(entity, world, 'follow', 'walk')
+      })
+    }
+
+    // The cats on the windowsill. Where there is a couch to get up by, a kitten squeezes in
+    // beside one of them. Where there is not, it jumps, misses, and sits looking up at them.
+    const sill = sillOf(world)
+    const watchers = world.entities.filter(
+      (other) => other.species === 'house-cat' && other.state === 'watch',
+    )
+
+    if (sill && watchers.length) {
+      const perch = freePerch(entity, world)
+
+      want(Want.sill, perch ? 2.6 : 1.1, () => {
+        data.perch = perch
+        route(
+          entity,
+          world,
+          perch
+            ? (sill.places[perch - 1] ?? entity.x)
+            : pick(watchers).x + pick([-1, 1]) * unit * 0.9,
+          sill.depth,
+        )
+        enter(entity, world, 'toSill', 'walk')
       })
     }
 
@@ -1628,16 +1990,29 @@ function decide(entity: EcoEntity, world: EcoWorld) {
     }
   }
 
-  want(Want.zoom, kitten ? 1.4 : 1.1, () => {
+  // Zoomies are for a quiet room. The more cats already tearing about, the less the urge.
+  const zooming = world.count(
+    (other) => isFeline(other) && (other.state === 'zoom' || other.state === 'skid'),
+  )
+
+  want(Want.zoom, (kitten ? 1.4 : 1.1) / (1 + zooming * 0.5), () => {
     startZoom(entity, world)
-    // It is catching.
-    for (const other of world.entities) {
-      if (
-        other !== entity &&
-        isFeline(other) &&
-        (other.state === 'sit' || other.state === 'stroll' || other.state === 'follow') &&
-        Math.random() < (isKitten(other) ? 0.7 : 0.35)
-      ) {
+
+    // It is catching, for the two or three nearest. (In a full room it used to set off
+    // everybody at once, and nobody had time for anything else.)
+    const idle = world.entities
+      .filter(
+        (other) =>
+          other !== entity &&
+          isFeline(other) &&
+          (other.state === 'sit' || other.state === 'stroll' || other.state === 'follow') &&
+          gapX(other, entity) < unit * 16,
+      )
+      .sort((a, b) => gapX(a, entity) - gapX(b, entity))
+      .slice(0, 3)
+
+    for (const other of idle) {
+      if (Math.random() < (isKitten(other) ? 0.7 : 0.35)) {
         startZoom(other, world)
       }
     }
@@ -1720,6 +2095,122 @@ function knockOff(entity: EcoEntity, world: EcoWorld, tree: EcoEntity, ornament:
   }
 }
 
+// ------------------------------------------------------------------ at a candle
+
+/** Arrived at a candle: sits down and looks at the flame. What it does about it comes after. */
+function meetCandle(entity: EcoEntity, world: EcoWorld, flame: EcoEntity) {
+  faceTo(entity, flame.x)
+  entity.data.stay = between(2.6, 4.6)
+  enter(entity, world, 'stare', 'sit')
+}
+
+/**
+ * A cat at a candle. It stares at the flame for a while. Then it has seen enough, or it leans
+ * in to sniff and gets its nose too close, or (a cat, never a kitten) it puts a paw out and
+ * bats the flame out.
+ */
+function atCandle(entity: EcoEntity, world: EcoWorld, dt: number) {
+  const unit = world.unit
+  const data = entity.data
+  const kitten = isKitten(entity)
+  const flame = world.byId(entity.targetId)
+  const table = flame && isCandleOn(flame, Stand.table) ? tableOf(world) : null
+  const up = entity.lift > unit
+  const side = data.side || -1
+  const hold = (x: number) => {
+    entity.x = table ? clamp(x, table.left, table.right) : keepIn(world, x)
+  }
+  // Finished with it. `peer` gets a cat down off the table again.
+  const done = (stay: number) => {
+    entity.tilt = 0
+    data.stay = stay
+    enter(entity, world, 'peer', up ? 'loaf' : 'sit')
+  }
+
+  // The candle was cleared away, or is not on the table any more.
+  if (!flame || flame.species !== 'candle' || (up && !table)) {
+    done(0.4)
+    return
+  }
+
+  const home = flame.x + side * unit * candleGap[kindOf(entity)]!
+
+  if (table) {
+    entity.lift = table.rise
+    data.depth = table.depth
+  }
+
+  entity.facing = side < 0 ? 1 : -1
+
+  switch (entity.state) {
+    case 'stare': {
+      hold(home)
+
+      // Somebody else put it out.
+      if (flame.state !== 'lit') {
+        done(between(0.8, 1.4))
+        break
+      }
+
+      if (!expired(entity, 'stay', dt)) {
+        break
+      }
+
+      const roll = Math.random()
+
+      if (roll < (kitten ? 0.4 : 0.3)) {
+        done(between(0.6, 1.2))
+      } else if (kitten || roll < 0.62) {
+        data.stay = between(0.9, 1.2)
+        enter(entity, world, 'sniff', 'sit')
+      } else {
+        data.hit = 0
+        enter(entity, world, 'snuff', 'bat')
+      }
+      break
+    }
+    case 'sniff':
+      // Closer, and closer, nose first.
+      hold(home - side * unit * 0.3 * Math.min(1, entity.t / 0.5))
+      entity.tilt = 10 * Math.min(1, entity.t / 0.5)
+
+      if (flame.state !== 'lit') {
+        done(between(0.8, 1.4))
+      } else if (expired(entity, 'stay', dt)) {
+        enter(entity, world, 'flinch', 'puff')
+      }
+      break
+    case 'flinch':
+      // Too hot. Back it goes, every hair on end.
+      hold(entity.x + side * unit * 5 * Math.max(0, 1 - entity.t / 0.3) * dt)
+      entity.tilt = -10 * Math.max(0, 1 - entity.t / 0.5)
+
+      if (entity.t > 0.75) {
+        if (kitten) {
+          tumble(entity, world, side * unit * 2.5)
+        } else {
+          done(between(1, 1.6))
+        }
+      }
+      break
+    default:
+      // One paw. The candle rocks, the flame goes out, and the cat looks at the smoke.
+      hold(home)
+
+      if (!data.hit && entity.t > 0.3) {
+        data.hit = 1
+
+        if (flame.state === 'lit') {
+          snuff(flame, world, -side)
+        }
+      }
+
+      if (entity.t > 0.75) {
+        done(between(1.6, 2.4))
+      }
+  }
+}
+
 // ------------------------------------------------------------------ a cat, frame by frame
 
 const walkStates = new Set([
@@ -1728,6 +2219,7 @@ const walkStates = new Set([
   'stroll',
   'toBed',
   'toBox',
+  'toCandle',
   'toFire',
   'toGift',
   'toLap',
@@ -1763,11 +2255,21 @@ function stillWorthIt(entity: EcoEntity, world: EcoWorld) {
       return Boolean(target)
     case 'toLap':
       return Boolean(target && target.state === 'spilt')
+    case 'toCandle':
+      return Boolean(target && target.state === 'lit' && isCandleOn(target, Stand.floor))
     case 'toMug':
-    case 'toTable':
       return Boolean(target && target.state === 'full')
+    case 'toTable':
+      // A mug that is still standing, or the candle while it is still alight.
+      return Boolean(
+        target &&
+        (target.state === 'full' || (target.state === 'lit' && isCandleOn(target, Stand.table))),
+      )
     case 'toSill':
-      return Boolean(sillOf(world)?.perches[(entity.data.perch ?? 0) - 1])
+      // A kitten with no place up there is only going to look.
+      return entity.data.perch
+        ? sillOf(world)?.places[entity.data.perch - 1] !== undefined
+        : isKitten(entity)
     case 'toTree': {
       const tree = world.byId(entity.data.tree ?? null)
 
@@ -1823,6 +2325,12 @@ function arrive(entity: EcoEntity, world: EcoWorld) {
           0.42,
           Then.box,
         )
+        return
+      }
+      break
+    case 'toCandle':
+      if (target) {
+        meetCandle(entity, world, target)
         return
       }
       break
@@ -1885,7 +2393,11 @@ function arrive(entity: EcoEntity, world: EcoWorld) {
       if (sill) {
         const seat = sill.seat
 
-        if (seat && entity.x > seat.left && entity.x < seat.right) {
+        if (!data.perch) {
+          // Much too high for a kitten. It has a go anyway.
+          data.gaze = 1
+          startHop(entity, world, 'hopUp', entity.x, 0, 3.4, 0.62, Then.flop)
+        } else if (seat && entity.x > seat.left && entity.x < seat.right) {
           startHop(entity, world, 'hopUp', entity.x, seat.rise, 0.8, 0.4, Then.seat)
         } else {
           startHop(entity, world, 'hopUp', entity.x, sill.rise, 1.6, 0.74, Then.sill)
@@ -1981,10 +2493,17 @@ function land(entity: EcoEntity, world: EcoWorld) {
       break
     }
     case Then.sill:
-      data.stay = between(9, 16)
+      // A cat settles in for a good while, and for longer when there are more cats than
+      // places (nobody gives one up). A kitten fidgets and is off again sooner.
+      data.stay = (kitten ? between(12, 22) : between(22, 50)) * (isCrowded(world) ? 2 : 1)
       enter(entity, world, 'watch', 'back')
       return
     case Then.table:
+      if (target && target.species === 'candle') {
+        meetCandle(entity, world, target)
+        return
+      }
+
       if (target && target.state === 'full') {
         faceTo(entity, target.x)
         data.nudges = 0
@@ -2080,10 +2599,12 @@ function tickFeline(entity: EcoEntity, world: EcoWorld, dt: number) {
       return
     }
 
-    // A box will not wait, and neither will anything on the far side of the room.
+    // A box will not wait, nor will a place at the window, nor anything on the far side of
+    // the room.
     const hurry =
       entity.state === 'follow' ||
       entity.state === 'toBox' ||
+      entity.state === 'toSill' ||
       entity.state === 'toTail' ||
       Math.abs((data.goalX ?? entity.x) - entity.x) > unit * 14
 
@@ -2525,6 +3046,25 @@ function tickFeline(entity: EcoEntity, world: EcoWorld, dt: number) {
 
       if (expired(entity, 'down', dt)) {
         sitDown(entity, world, between(0.5, 1.2))
+
+        // The one that fell short of the windowsill stays to look up at the cats who made it.
+        if (data.gaze) {
+          data.gaze = 0
+          data.stay = between(3, 5.5)
+          entity.tilt = -14
+          world.setState(entity, 'gaze')
+        }
+      }
+      break
+    case 'flinch':
+    case 'sniff':
+    case 'snuff':
+    case 'stare':
+      atCandle(entity, world, dt)
+      break
+    case 'gaze':
+      if (expired(entity, 'stay', dt)) {
+        sitDown(entity, world, between(0.4, 1))
       }
       break
     case 'wash':
@@ -2535,7 +3075,7 @@ function tickFeline(entity: EcoEntity, world: EcoWorld, dt: number) {
     case 'watch': {
       // On the sill with its back to the room, watching the snow come down.
       const sill = sillOf(world)
-      const at = sill?.perches[(data.perch ?? 0) - 1]
+      const at = sill?.places[(data.perch ?? 0) - 1]
 
       if (!sill || at === undefined || expired(entity, 'stay', dt)) {
         data.perch = 0
@@ -2554,7 +3094,7 @@ function tickFeline(entity: EcoEntity, world: EcoWorld, dt: number) {
 
       entity.x = at
       data.depth = sill.depth
-      entity.lift = sill.rise - world.heightOf(entity) * backSeat
+      entity.lift = sill.rise - world.heightOf(entity) * backSeat[kindOf(entity)]!
       break
     }
     case 'zoom': {
@@ -2683,6 +3223,7 @@ const dustPuff: EcoSpecies = {
 
 export const cozyChristmasSpecies: EcoSpeciesMap = {
   bauble,
+  candle,
   'cardboard-box': cardboardBox,
   'cat-bed': catBed,
   'cocoa-mug': cocoaMug,
@@ -2690,27 +3231,27 @@ export const cozyChristmasSpecies: EcoSpeciesMap = {
   'fir-tree': firTree,
   'gift-box': giftBox,
   'house-cat': feline([4.8, 5.2], {
-    strongVs: ['fir-tree', 'cocoa-mug', 'yarn-ball', 'toy-mouse'],
+    strongVs: ['fir-tree', 'cocoa-mug', 'candle', 'yarn-ball', 'toy-mouse'],
     tags: ['cat', 'mammal', 'walker'],
     weakTo: ['cardboard-box'],
   }),
   kitten: feline([3.2, 3.5], {
     strongVs: ['yarn-ball', 'toy-mouse'],
     tags: ['cat', 'child', 'mammal', 'walker'],
-    weakTo: ['cardboard-box', 'fir-tree'],
+    weakTo: ['cardboard-box', 'fir-tree', 'candle'],
   }),
   'toy-mouse': toyMouse,
   'yarn-ball': yarnBall,
 }
 
 // On load: the trimmed tree in its corner with a present under it, a cat asleep by the fire,
-// another one awake, a kitten, a box, and a mug of cocoa on the table.
+// another one on its way to the windowsill, a kitten, a box, and a mug of cocoa on the table.
 export const cozyChristmasSeeds: readonly EcoSeed[] = [
   { options: { data: { home: 1 } }, species: 'fir-tree', x: 0.2 },
   { options: { data: { byTree: 1 } }, species: 'gift-box', x: 0.3 },
   { species: 'cocoa-mug', x: 0.4 },
   { species: 'cardboard-box', x: 0.68 },
   { options: { data: { nap: 1 } }, species: 'house-cat', x: 0.8 },
-  { species: 'house-cat', x: 0.6 },
+  { options: { data: { window: 1 } }, species: 'house-cat', x: 0.6 },
   { species: 'kitten', x: 0.52 },
 ]

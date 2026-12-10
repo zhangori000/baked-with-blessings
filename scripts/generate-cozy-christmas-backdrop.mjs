@@ -5,10 +5,20 @@
 //
 //   node scripts/generate-cozy-christmas-backdrop.mjs
 //
+// It also writes the pictures that are laid over the paintings to make parts of them move:
+//   - cozy-christmas-candles.svg and -candles-mobile.svg: a flickering flame and a breathing
+//     halo for each candle painted on the mantel
+//   - cozy-christmas-fire.svg and -fire-mobile.svg: the fire burning in the fireplace, its
+//     sparks, and its light on the hearth and the floor
+// Each is drawn in the painting's own coordinates and its viewBox is the patch of the painting
+// it covers.
+//
 // The cast needs to know where the furniture ended up. If the window, the couch, the coffee
 // table, the fireplace or the floor moves, update:
 //   - `roomDesktop` and `roomMobile` in src/components/scenery/ecosystem/species/cozy-christmas.ts
-//   - the fire glow and window snow boxes in .../species/cozy-christmas.css
+//   - the window snow box in .../species/cozy-christmas.css
+//   - the `--cozy-fire-*` and `--cozy-candles-*` numbers in that stylesheet, which this script
+//     prints (a test checks them against the pictures)
 //   - the walk line in src/components/scenery/ecosystem/backdropLines.ts
 
 import fs from 'node:fs'
@@ -94,6 +104,14 @@ const C = {
 
 // ---------------------------------------------------------------- shared pieces
 
+// The fire's light on the room, and the glow at the back of the firebox. The fire overlay
+// repaints the firebox, so it needs the same three.
+const fireLight =
+  '<radialGradient id="cz-fireglow"><stop offset="0" stop-color="#ffb866" stop-opacity=".62"/><stop offset=".4" stop-color="#ff9a52" stop-opacity=".26"/><stop offset="1" stop-color="#ff8a4a" stop-opacity="0"/></radialGradient>\n' +
+  '<radialGradient id="cz-pool"><stop offset="0" stop-color="#ffc27a" stop-opacity=".5"/><stop offset=".55" stop-color="#ffa860" stop-opacity=".2"/><stop offset="1" stop-color="#ffa860" stop-opacity="0"/></radialGradient>'
+const emberBed =
+  '<radialGradient id="cz-ember" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".95"/><stop offset=".6" stop-color="#c8442a" stop-opacity=".5"/><stop offset="1" stop-color="#6a1f1c" stop-opacity="0"/></radialGradient>'
+
 function defs(L) {
   const f = L.fire
   return `<defs>
@@ -101,15 +119,15 @@ function defs(L) {
 <linearGradient id="cz-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.floorA}"/><stop offset="1" stop-color="${C.floorB}"/></linearGradient>
 <linearGradient id="cz-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a5e"/><stop offset=".3" stop-color="#5a3c7d"/><stop offset=".58" stop-color="#b05a82"/><stop offset=".8" stop-color="#ee8d70"/><stop offset="1" stop-color="#ffc38a"/></linearGradient>
 <radialGradient id="cz-sun" cx="50%" cy="100%" r="70%"><stop offset="0" stop-color="#ffe2a8" stop-opacity=".9"/><stop offset=".5" stop-color="#ffb07a" stop-opacity=".35"/><stop offset="1" stop-color="#ff9a7a" stop-opacity="0"/></radialGradient>
-<radialGradient id="cz-fireglow"><stop offset="0" stop-color="#ffb866" stop-opacity=".62"/><stop offset=".4" stop-color="#ff9a52" stop-opacity=".26"/><stop offset="1" stop-color="#ff8a4a" stop-opacity="0"/></radialGradient>
-<radialGradient id="cz-pool"><stop offset="0" stop-color="#ffc27a" stop-opacity=".5"/><stop offset=".55" stop-color="#ffa860" stop-opacity=".2"/><stop offset="1" stop-color="#ffa860" stop-opacity="0"/></radialGradient>
+${fireLight}
 <radialGradient id="cz-winpool"><stop offset="0" stop-color="#ffb3b8" stop-opacity=".2"/><stop offset="1" stop-color="#ffb3b8" stop-opacity="0"/></radialGradient>
 <radialGradient id="cz-halo"><stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/><stop offset=".3" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient>
-<radialGradient id="cz-ember" cx="50%" cy="100%" r="80%"><stop offset="0" stop-color="#ff9a3c" stop-opacity=".95"/><stop offset=".6" stop-color="#c8442a" stop-opacity=".5"/><stop offset="1" stop-color="#6a1f1c" stop-opacity="0"/></radialGradient>
+${emberBed}
 <linearGradient id="cz-top" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#170c1c" stop-opacity=".55"/><stop offset="1" stop-color="#170c1c" stop-opacity="0"/></linearGradient>
 <linearGradient id="cz-rug" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b24a40"/><stop offset="1" stop-color="#963a38"/></linearGradient>
 <clipPath id="cz-glass"><rect x="${n(L.win.x)}" y="${n(L.win.y)}" width="${n(L.win.w)}" height="${n(L.win.h)}"/></clipPath>
 <clipPath id="cz-arch"><path d="${archPath(f)}"/></clipPath>
+<clipPath id="cz-hearth"><path d="${hearthPath(f)}"/></clipPath>
 </defs>`
 }
 
@@ -120,6 +138,9 @@ function archPath(f) {
   const rise = f.openW * 0.36
   return `M${n(x0)} ${n(f.base)}V${n(f.openTop + rise)}Q${n(x0)} ${n(f.openTop)} ${n(f.cx)} ${n(f.openTop)}Q${n(x1)} ${n(f.openTop)} ${n(x1)} ${n(f.openTop + rise)}V${n(f.base)}Z`
 }
+
+// The opening as far down as the hearth slab, which covers its last pixel.
+const hearthPath = (f) => archPath({ ...f, base: f.base - 1 })
 
 function wall(L) {
   let s = rect(0, 0, L.W, L.floorTop, 'url(#cz-wall)')
@@ -523,6 +544,41 @@ function rug(L) {
   return s
 }
 
+// What is in the firebox, back to front: the glow of the ember bed, two logs crossed at the
+// back, the tongues of flame (as arguments to `flame`: three big outer ones, three inside
+// them, and the bright core), and the log and embers in front.
+function fireParts(f) {
+  const lw = f.openW * 0.74
+  const fh = (f.base - f.openTop) * 0.74
+  return {
+    bed: rect(f.cx - f.openW / 2, f.openTop, f.openW, f.base - f.openTop, 'url(#cz-ember)'),
+    front:
+      rect(f.cx - lw / 2 - 2, f.base - 6, lw + 6, 7, '#4a2a1e', { rx: 3.5 }) +
+      ell(f.cx, f.base - 5, lw * 0.36, 2.4, C.flameB, { opacity: '.8' }),
+    height: fh,
+    logs:
+      rect(f.cx - lw / 2, f.base - 11, lw, 9, '#5a3324', {
+        rx: 4.5,
+        transform: `rotate(-5 ${n(f.cx)} ${n(f.base - 7)})`,
+      }) +
+      rect(f.cx - lw / 2 + 4, f.base - 15, lw, 9, '#6e4029', {
+        rx: 4.5,
+        transform: `rotate(6 ${n(f.cx)} ${n(f.base - 10)})`,
+      }),
+    tongues: [
+      [f.cx - lw * 0.22, f.base - 9, lw * 0.36, fh * 0.72, C.flameA, -3],
+      [f.cx + lw * 0.2, f.base - 9, lw * 0.4, fh * 0.82, C.flameA, 4],
+      [f.cx, f.base - 8, lw * 0.5, fh, C.flameA, 1],
+      [f.cx - lw * 0.16, f.base - 8, lw * 0.26, fh * 0.52, C.flameB, -2],
+      [f.cx + lw * 0.14, f.base - 8, lw * 0.3, fh * 0.66, C.flameB, 3],
+      [f.cx + 1, f.base - 8, lw * 0.32, fh * 0.74, C.flameB, 0],
+      [f.cx, f.base - 8, lw * 0.19, fh * 0.48, C.flameC, 1],
+      [f.cx, f.base - 8, lw * 0.1, fh * 0.28, C.flameD, 0],
+    ],
+    width: lw,
+  }
+}
+
 function flame(cx, base, w, h, fill, lean = 0) {
   return path(
     `M${n(cx - w / 2)} ${n(base)}C${n(cx - w * 0.62)} ${n(base - h * 0.42)} ${n(cx - w * 0.1 + lean)} ${n(base - h * 0.62)} ${n(cx + lean)} ${n(base - h)}C${n(cx + w * 0.16 + lean)} ${n(base - h * 0.62)} ${n(cx + w * 0.62)} ${n(base - h * 0.4)} ${n(cx + w / 2)} ${n(base)}Z`,
@@ -650,34 +706,11 @@ function fireplace(L) {
     }
   }
   s += g(joints, { opacity: '.5' })
-  // Firebox, glow, logs and flames.
+  // The firebox and the glow of its ember bed. The fire itself is painted later, over the
+  // room's lighting (see `hearthFire`).
   s += path(archPath({ ...f, openW: f.openW + 10, openTop: f.openTop - 6 }), C.stoneShade)
   s += path(archPath(f), C.firebox)
-  let inside = rect(f.cx - f.openW / 2, f.openTop, f.openW, f.base - f.openTop, 'url(#cz-ember)')
-  const lw = f.openW * 0.74
-  inside += rect(f.cx - lw / 2, f.base - 11, lw, 9, '#5a3324', {
-    rx: 4.5,
-    transform: `rotate(-5 ${n(f.cx)} ${n(f.base - 7)})`,
-  })
-  inside += rect(f.cx - lw / 2 + 4, f.base - 15, lw, 9, '#6e4029', {
-    rx: 4.5,
-    transform: `rotate(6 ${n(f.cx)} ${n(f.base - 10)})`,
-  })
-  const fh = (f.base - f.openTop) * 0.74
-  inside += flame(f.cx - lw * 0.22, f.base - 9, lw * 0.36, fh * 0.72, C.flameA, -3)
-  inside += flame(f.cx + lw * 0.2, f.base - 9, lw * 0.4, fh * 0.82, C.flameA, 4)
-  inside += flame(f.cx, f.base - 8, lw * 0.5, fh, C.flameA, 1)
-  inside += flame(f.cx - lw * 0.16, f.base - 8, lw * 0.26, fh * 0.52, C.flameB, -2)
-  inside += flame(f.cx + lw * 0.14, f.base - 8, lw * 0.3, fh * 0.66, C.flameB, 3)
-  inside += flame(f.cx + 1, f.base - 8, lw * 0.32, fh * 0.74, C.flameB, 0)
-  inside += flame(f.cx, f.base - 8, lw * 0.19, fh * 0.48, C.flameC, 1)
-  inside += flame(f.cx, f.base - 8, lw * 0.1, fh * 0.28, C.flameD, 0)
-  inside += rect(f.cx - lw / 2 - 2, f.base - 6, lw + 6, 7, '#4a2a1e', { rx: 3.5 })
-  inside += ell(f.cx, f.base - 5, lw * 0.36, 2.4, C.flameB, { opacity: '.8' })
-  s += g(inside, { 'clip-path': 'url(#cz-arch)' })
-  // Hearth slab.
-  s += rect(x0 - 14, f.base - 1, f.w + 28, f.hearthH, C.stoneLight, { rx: 2 })
-  s += rect(x0 - 14, f.base + f.hearthH * 0.55, f.w + 28, f.hearthH * 0.5, C.stoneShade, { rx: 2 })
+  s += g(fireParts(f).bed, { 'clip-path': 'url(#cz-arch)' })
   // Mantel shelf.
   s += rect(x0 - 12, f.mantel, f.w + 24, 9, C.stoneLight, { rx: 2 })
   s += rect(x0 - 8, f.mantel + 8, f.w + 16, 5, C.stoneShade)
@@ -729,6 +762,27 @@ function fireplace(L) {
   }
   if (f.wreath) s += wreath(f.cx, f.wreath.y, f.wreath.r, r)
   return s
+}
+
+// The logs and the flames, painted over the room's lighting so the fire is the brightest
+// thing in the room and not washed out by its own glow. These flames are still: the fire
+// overlay covers them with ones that move, and the painting alone (the scenery picker, the
+// cart banner, a visitor who asked for less motion) still shows a lit fire.
+function hearthFire(L) {
+  const fire = fireParts(L.fire)
+  return g(fire.logs + fire.tongues.map((tongue) => flame(...tongue)).join('') + fire.front, {
+    'clip-path': 'url(#cz-hearth)',
+  })
+}
+
+// The stone slab in front of the fire. It lies on the floor, so it is painted after it.
+function hearthSlab(L) {
+  const f = L.fire
+  const x0 = f.cx - f.w / 2
+  return (
+    rect(x0 - 14, f.base - 1, f.w + 28, f.hearthH, C.stoneLight, { rx: 2 }) +
+    rect(x0 - 14, f.base + f.hearthH * 0.55, f.w + 28, f.hearthH * 0.5, C.stoneShade, { rx: 2 })
+  )
 }
 
 function frames(L) {
@@ -837,14 +891,21 @@ function armchair(L) {
   return s
 }
 
-function lighting(L) {
+// The fire's steady light on the wall and the floor.
+function firelight(L) {
   const f = L.fire
-  let s = ''
-  // The fire's light on the wall and the floor, and a faint pink wash under the window.
-  s += circ(f.cx, f.base - (f.base - f.openTop) * 0.5, L.glowR, 'url(#cz-fireglow)')
-  s += ell(f.cx, f.base + L.poolDY, L.poolRX, L.poolRY, 'url(#cz-pool)')
-  s += ell(L.win.x + L.win.w / 2, L.winPoolY, L.win.w * 0.62, L.winPoolRY, 'url(#cz-winpool)')
-  return s
+  return (
+    circ(f.cx, f.base - (f.base - f.openTop) * 0.5, L.glowR, 'url(#cz-fireglow)') +
+    ell(f.cx, f.base + L.poolDY, L.poolRX, L.poolRY, 'url(#cz-pool)')
+  )
+}
+
+function lighting(L) {
+  // The fire's light, and a faint pink wash under the window.
+  return (
+    firelight(L) +
+    ell(L.win.x + L.win.w / 2, L.winPoolY, L.win.w * 0.62, L.winPoolRY, 'url(#cz-winpool)')
+  )
 }
 
 function build(L) {
@@ -857,11 +918,14 @@ function build(L) {
     stringLights(L),
     curtains(L),
     frames(L),
-    fireplace(L),
+    // The fireplace stands in front of the skirting board, so its logs can be seen.
     baseboard(L),
+    fireplace(L),
     bookcase(L),
     floor(L),
+    hearthSlab(L),
     lighting(L),
+    hearthFire(L),
     rug(L),
     couch(L),
     armchair(L),
@@ -910,6 +974,8 @@ const desktop = {
     openW: 92,
     openTop: 318,
     hearthH: 13,
+    // How far the fire's moving light reaches: across, above its base and below it.
+    light: { down: 57, up: 173, w: 260 },
     courses: 6,
     stockings: [869, 1003],
     garlandDrop: 5,
@@ -969,6 +1035,7 @@ const mobile = {
     openW: 76,
     openTop: 536,
     hearthH: 13,
+    light: { down: 53, up: 147, w: 200 },
     courses: 6,
     stockings: [298, 398],
     garlandDrop: 5,
@@ -992,6 +1059,203 @@ const mobile = {
   winPoolRY: 60,
 }
 
+// ---------------------------------------------------------------- the moving parts
+
+const overlay = (box, css, inner) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="${n(box.w)}" height="${n(box.h)}" viewBox="${n(box.x)} ${n(box.y)} ${n(box.w)} ${n(box.h)}"><style>${css}@media (prefers-reduced-motion:reduce){*{animation:none!important}}</style>${inner}</svg>`
+
+/** What the stylesheet needs to put an overlay where its patch of the painting is. */
+const placing = (name, L, box) =>
+  `--cozy-${name}-left: ${n(box.x - L.W / 2)}; --cozy-${name}-bottom: ${n(L.H - box.y - box.h)}; --cozy-${name}-width: ${n(box.w)}; --cozy-${name}-height: ${n(box.h)};`
+
+// The mantel candles. The painting keeps its still flames (the scenery picker and the cart
+// banner show the painting alone), so each moving flame is a touch bigger than the painted one
+// and hides it; the halo is laid over the painted halo and only ever adds light. The three
+// burn out of step.
+function candleFlames(L) {
+  const f = L.fire
+  const reach = 17
+  const xs = f.candles.map(([x]) => x)
+  const tall = Math.max(...f.candles.map(([, h]) => h))
+  const short = Math.min(...f.candles.map(([, h]) => h))
+  const box = {
+    h: Math.ceil(tall - short + reach * 2),
+    w: Math.ceil(Math.max(...xs) - Math.min(...xs) + reach * 2),
+    x: Math.floor(Math.min(...xs) - reach),
+    y: Math.floor(f.mantel - tall - 8 - reach),
+  }
+  const beats = [
+    [0.83, 0],
+    [1.07, -0.4],
+    [0.94, -0.7],
+  ]
+  let css =
+    '.f,.h{transform-box:fill-box}.f{transform-origin:50% 100%}.h{transform-origin:50% 50%}' +
+    '@keyframes f{0%,100%{transform:scale(1,1) rotate(0)}19%{transform:scale(.93,1.12) rotate(-4deg)}37%{transform:scale(1.05,.95) rotate(3deg)}58%{transform:scale(.95,1.16) rotate(5deg)}79%{transform:scale(1.04,.98) rotate(-3deg)}}' +
+    '@keyframes h{0%,100%{opacity:.18;transform:scale(.94)}30%{opacity:.6;transform:scale(1.08)}64%{opacity:.3;transform:scale(1)}}'
+  let inner =
+    '<defs><radialGradient id="h"><stop offset="0" stop-color="#fff0c0" stop-opacity=".95"/><stop offset=".3" stop-color="#ffd98a" stop-opacity=".45"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>'
+
+  f.candles.forEach(([x, h], index) => {
+    const [beat, delay] = beats[index % beats.length]
+    const base = f.mantel - h - 2.6
+
+    css += `.f${index}{animation:f ${beat}s ease-in-out ${delay}s infinite}.h${index}{animation:h ${n(beat * 2.2)}s ease-in-out ${delay}s infinite}`
+    inner += circ(x, f.mantel - h - 8, 15, 'url(#h)', { class: `h h${index}`, opacity: '.3' })
+    inner += g(flame(x, base, 5.6, 11.6, C.flameB) + flame(x, base, 3.1, 7.2, C.flameD), {
+      class: `f f${index}`,
+    })
+  })
+
+  return { box, svg: overlay(box, css, inner) }
+}
+
+// The fire. The overlay repaints the inside of the firebox exactly as the painting has it,
+// with the still flames left out, and puts moving ones in their place: each tongue sways,
+// stretches and changes height on its own beat (the outer ones slowly, the bright core fast),
+// small licks of flame come off the top, and sparks drift up and fade. The fire's light on the
+// hearth and the floor is in the same picture so that it keeps time with the flames: it
+// brightens and dims with the tallest tongue and shimmers with the core.
+function fireOverlay(L) {
+  const f = L.fire
+  const fire = fireParts(f)
+  const r = rng(L.seed + 3)
+  const between = (a, b) => a + (b - a) * r()
+  const n2 = (v) => (Math.round(v * 100) / 100).toString()
+  const box = {
+    h: f.light.up + f.light.down,
+    w: f.light.w,
+    x: f.cx - f.light.w / 2,
+    y: f.base - f.light.up,
+  }
+  const open = f.base - f.openTop
+  const arch = hearthPath(f)
+  // One row per tongue of `fireParts`: seconds for a round, how far it sways (degrees) and how
+  // much it stretches. The third is the tallest tongue, which the light follows.
+  const moves = [
+    [2.3, 6, 0.15],
+    [1.9, 6, 0.16],
+    [1.6, 5, 0.14],
+    [1.3, 7, 0.19],
+    [1.1, 7, 0.19],
+    [0.9, 6, 0.2],
+    [0.55, 4, 0.2],
+    [0.43, 3, 0.22],
+  ]
+  const lead = 2
+  let css =
+    '.t,.l,.g{transform-box:fill-box}.t,.l{transform-origin:50% 100%}.g{transform-origin:50% 76%}'
+  let tongues = ''
+  let glowSteps = ''
+  let leadTiming = ''
+
+  fire.tongues.forEach((tongue, index) => {
+    const [seconds, sway, stretch] = moves[index]
+    const delay = -between(0, seconds)
+    // Five poses a round, alternately tall and short, a little different each time.
+    const at = [0, 21, 42, 62, 81].map((p, k) => (k ? Math.round(p + between(-5, 5)) : 0))
+    const poses = at.map((_, k) => {
+      const tall = 1 + (k % 2 ? 1 : -1) * stretch * between(0.45, 1)
+      return { lean: between(-sway, sway), tall, wide: 1 - (tall - 1) * 0.45 }
+    })
+    const steps = at
+      .map((p, k) => {
+        const pose = poses[k]
+        return `${k ? `${p}%` : '0%,100%'}{transform:skewX(${n(pose.lean)}deg) scale(${n2(pose.wide)},${n2(pose.tall)})}`
+      })
+      .join('')
+
+    css += `@keyframes t${index}{${steps}}.t${index}{animation:t${index} ${seconds}s ease-in-out ${n2(delay)}s infinite}`
+    tongues += g(flame(...tongue), { class: `t t${index}` })
+
+    if (index === lead) {
+      // The light is brightest when this tongue is tallest.
+      const lows = Math.min(...poses.map((pose) => pose.tall))
+      const highs = Math.max(...poses.map((pose) => pose.tall))
+
+      glowSteps = at
+        .map((p, k) => {
+          const share = (poses[k].tall - lows) / (highs - lows)
+          return `${k ? `${p}%` : '0%,100%'}{opacity:${n2(0.42 + share * 0.58)};transform:scale(${n2(0.96 + share * 0.06)})}`
+        })
+        .join('')
+      leadTiming = `${seconds}s ease-in-out ${n2(delay)}s infinite`
+    }
+  })
+
+  const shimmer = moves[moves.length - 2][0]
+
+  css += `@keyframes g{${glowSteps}}.g{animation:g ${leadTiming}}`
+  css += `@keyframes q{0%,100%{opacity:1}50%{opacity:.84}}.q{animation:q ${shimmer}s ease-in-out infinite}`
+  css += `@keyframes b{0%,100%{opacity:.15}50%{opacity:.8}}.b{animation:b ${shimmer}s ease-in-out infinite}`
+
+  // Licks of flame that come away from the top and are gone.
+  let licks = ''
+  ;[
+    [-0.13, 0.5, 1.3, -3],
+    [0.12, 0.56, 1.7, 4],
+    [0.01, 0.7, 1.1, 1],
+  ].forEach(([across, up, seconds, drift], index) => {
+    css += `@keyframes l${index}{0%{transform:translate(0,0) scale(1);opacity:0}18%{opacity:.9}100%{transform:translate(${n(drift)}px,${n(-fire.height * 0.34)}px) scale(.3);opacity:0}}.l${index}{animation:l${index} ${seconds}s ease-in ${n2(-between(0, seconds))}s infinite}`
+    licks += g(
+      flame(
+        f.cx + fire.width * across,
+        f.base - fire.height * up,
+        fire.width * 0.11,
+        fire.height * 0.17,
+        index === 2 ? C.flameC : C.flameB,
+      ),
+      { class: `l l${index}` },
+    )
+  })
+
+  // Sparks: up from the flames, sideways a little, and out before they reach the arch.
+  let sparks = ''
+
+  for (let index = 0; index < 7; index += 1) {
+    const seconds = between(2, 3.6)
+    const rise = open * between(0.34, 0.56)
+    const drift = f.openW * between(-0.14, 0.14)
+
+    css += `@keyframes e${index}{0%{transform:translate(0,0);opacity:0}12%{opacity:1}65%{opacity:.85}100%{transform:translate(${n(drift)}px,${n(-rise)}px);opacity:0}}.e${index}{animation:e${index} ${n2(seconds)}s ease-out ${n2(-between(0, seconds))}s infinite}`
+    sparks += circ(
+      f.cx + fire.width * between(-0.3, 0.3),
+      f.base - fire.height * between(0.3, 0.62),
+      between(0.9, 1.5),
+      index % 3 ? C.flameC : C.flameD,
+      { class: `e${index}` },
+    )
+  }
+
+  const inner =
+    `<defs>${fireLight}${emberBed}` +
+    '<radialGradient id="w" fy="68%"><stop offset="0" stop-color="#ffe28c" stop-opacity=".52"/><stop offset=".42" stop-color="#ffa452" stop-opacity=".25"/><stop offset="1" stop-color="#ff8c46" stop-opacity="0"/></radialGradient>' +
+    '<radialGradient id="p"><stop offset="0" stop-color="#ffd27a" stop-opacity=".6"/><stop offset=".6" stop-color="#ffa860" stop-opacity=".22"/><stop offset="1" stop-color="#ffa860" stop-opacity="0"/></radialGradient>' +
+    `<clipPath id="a"><path d="${arch}"/></clipPath></defs>` +
+    // The firebox as the painting has it, covering the painting's still flames.
+    g(path(arch, C.firebox) + fire.bed + firelight(L), { 'clip-path': 'url(#a)' }) +
+    // The light, under the fire so the flames stay the brightest thing in the room.
+    g(
+      g(
+        ell(f.cx, box.y + box.h * 0.5, box.w * 0.5, box.h * 0.5, 'url(#w)') +
+          ell(f.cx, box.y + box.h * 0.82, box.w * 0.425, box.h * 0.157, 'url(#p)'),
+        { class: 'q' },
+      ),
+      { class: 'g' },
+    ) +
+    g(
+      fire.logs +
+        tongues +
+        licks +
+        fire.front +
+        ell(f.cx, f.base - 5, fire.width * 0.36, 2.4, C.flameC, { class: 'b' }) +
+        sparks,
+      { 'clip-path': 'url(#a)' },
+    )
+
+  return { box, svg: overlay(box, css, inner) }
+}
+
 const out = nodePath.join(
   nodePath.dirname(fileURLToPath(import.meta.url)),
   '..',
@@ -1007,4 +1271,16 @@ for (const [file, layout] of [
 
   fs.writeFileSync(nodePath.join(out, file), picture)
   console.log(`wrote public/sceneries/${file} (${Math.round(picture.length / 1024)} KB)`)
+
+  const candles = candleFlames(layout)
+  const candlesFile = file.replace('cozy-christmas', 'cozy-christmas-candles')
+
+  fs.writeFileSync(nodePath.join(out, candlesFile), candles.svg)
+  console.log(`wrote public/sceneries/${candlesFile}\n  ${placing('candles', layout, candles.box)}`)
+
+  const fire = fireOverlay(layout)
+  const fireFile = file.replace('cozy-christmas', 'cozy-christmas-fire')
+
+  fs.writeFileSync(nodePath.join(out, fireFile), fire.svg)
+  console.log(`wrote public/sceneries/${fireFile}\n  ${placing('fire', layout, fire.box)}`)
 }
