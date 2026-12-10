@@ -45,7 +45,7 @@ test.describe('Frontend', () => {
 
     const heading = page.locator('h1').first()
 
-    await expect(heading).toHaveText('Baked with Blessings')
+    await expect(heading).toHaveText(/^Baked with Blessings/)
   })
 
   test('can sign up and subsequently login', async ({ page }) => {

@@ -10,6 +10,10 @@ export const siteTagline = `Small-batch cookies in ${businessCity}, ${businessSt
 // "<its name> | Baked with Blessings".
 export const homeTitle = `${siteName} | ${siteTagline}`
 
+// The home page's main heading. The page is a scene with no words of its own, so the heading
+// is there for screen readers and search engines and is not drawn.
+export const homeHeading = `${siteName}: ${siteTagline}`
+
 // The two lines under the title in a search result, and the text of a shared link. It is
 // the description of any page that does not give its own, so it says what the whole
 // business is. Search results cut it off at about 160 characters.
