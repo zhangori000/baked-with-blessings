@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { businessCity, businessState } from '@/utilities/businessInfo'
 import { defaultSocialImage, homeTitle, siteDescription } from '@/utilities/siteMetadata'
+import { siteVerificationMetadata } from '@/utilities/siteVerification'
 
 describe('default social image', () => {
   it('meets LinkedIn Open Graph minimums', () => {
@@ -38,5 +39,13 @@ describe('what a search result shows for the home page', () => {
     expect(siteDescription).toMatch(/cookies/i)
     expect(siteDescription).toContain(where)
     expect(siteDescription.length).toBeLessThanOrEqual(160)
+  })
+})
+
+describe('the Google Search Console ownership tag', () => {
+  it('is printed only when the owner has set a code', () => {
+    expect(siteVerificationMetadata(' abc123 ')).toEqual({ verification: { google: 'abc123' } })
+    expect(siteVerificationMetadata('   ')).toEqual({})
+    expect(siteVerificationMetadata(undefined)).toEqual({})
   })
 })

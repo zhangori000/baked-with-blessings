@@ -9,6 +9,7 @@ import { ViewportFlowers } from '@/components/ViewportFlowers'
 import { Providers } from '@/providers'
 import { getServerSideURL } from '@/utilities/getURL'
 import { defaultSocialImage, siteDescription, siteName } from '@/utilities/siteMetadata'
+import { siteVerificationMetadata } from '@/utilities/siteVerification'
 import { Patrick_Hand, Rubik } from 'next/font/google'
 import './globals.css'
 
@@ -51,6 +52,7 @@ export const metadata: Metadata = {
     images: [defaultSocialImage.url],
     title: siteName,
   },
+  ...siteVerificationMetadata(),
 }
 
 const rubik = Rubik({
