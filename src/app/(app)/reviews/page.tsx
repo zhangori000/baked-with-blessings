@@ -13,6 +13,8 @@ import { ReviewsClient } from './ReviewsClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './reviews.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
+import { reviewsHref } from '@/utilities/routes'
 
 const reviewSerif = Cormorant_Garamond({
   display: 'swap',
@@ -32,10 +34,11 @@ type PageProps = {
   searchParams: Promise<ReviewsSearchParams>
 }
 
-export const metadata = {
+export const metadata = buildStaticMetadata({
   description: 'Reviews from Baked with Blessings customers, with our replies.',
+  path: reviewsHref,
   title: 'Reviews',
-}
+})
 
 async function ReviewsPageContent({ searchParams }: PageProps) {
   const sitePages = await getSitePages()

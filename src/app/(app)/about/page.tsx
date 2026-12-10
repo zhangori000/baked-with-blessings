@@ -1,5 +1,3 @@
-import type { Metadata } from 'next'
-
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { BakeryAction } from '@/design-system/bakery'
 import { BakeryStructuredData } from '@/components/StructuredData/BakeryStructuredData'
@@ -9,7 +7,7 @@ import {
   cottageFoodDisclosure,
   serviceAreaCities,
 } from '@/utilities/businessInfo'
-import { contactHref, menuHref } from '@/utilities/routes'
+import { aboutHref, contactHref, menuHref } from '@/utilities/routes'
 import { getSitePages } from '@/utilities/getSitePages'
 import { siteName } from '@/utilities/siteMetadata'
 import { MessageCircle, ShoppingBag } from 'lucide-react'
@@ -21,6 +19,7 @@ import { AboutComic } from './AboutComic'
 import { AboutSceneryHero } from './AboutSceneryHero.client'
 import '../menu/_components/catering-menu-hero.css'
 import './about.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
 
 const aboutSerif = Cormorant_Garamond({
   display: 'swap',
@@ -29,10 +28,11 @@ const aboutSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata: Metadata = {
+export const metadata = buildStaticMetadata({
   description: `${siteName} is a home-based cookie bakery in ${businessCity}, ${businessState}. You order, we bake a small batch, and we meet up for a local pickup or hand-off.`,
+  path: aboutHref,
   title: 'About & how it works',
-}
+})
 
 export default async function AboutPage() {
   const sitePages = await getSitePages()

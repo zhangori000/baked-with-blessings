@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import type { ReactNode } from 'react'
 
 import '../menu/_components/catering-menu-hero.css'
@@ -9,7 +10,13 @@ import { getPayload } from 'payload'
 import { RenderParams } from '@/components/RenderParams'
 import { AccountNav } from '@/components/AccountNav'
 import { AccountSceneryBanner } from '@/components/scenery/AccountSceneryBanner'
+import { privatePageRobots } from '@/utilities/buildStaticMetadata'
 import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
+
+// Account, addresses and orders: every page under here belongs to one customer.
+export const metadata: Metadata = {
+  robots: privatePageRobots,
+}
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const headers = await getHeaders()

@@ -15,6 +15,8 @@ import { CommunityClient } from './CommunityClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './community.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
+import { communityHref } from '@/utilities/routes'
 
 const communitySerif = Cormorant_Garamond({
   display: 'swap',
@@ -23,11 +25,12 @@ const communitySerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata = {
+export const metadata = buildStaticMetadata({
   description:
     'Tiny letters from people who just ordered with us. After every order, we ask if they want to leave a note for the world — what they got, what they were thinking.',
+  path: communityHref,
   title: 'Community Post-it Wall',
-}
+})
 
 type Props = {
   searchParams?: Promise<{
