@@ -89,9 +89,10 @@
     background-image: url('/sceneries/cozy-christmas-fire-mobile.svg');
   }
 
+  /* The phone's window runs off the top of the painting, and so does the snow. */
   .ecoLayer--back[data-scene='cozy-christmas']::after {
     bottom: calc(490 * var(--cozy-px));
-    height: calc(210 * var(--cozy-px));
+    height: calc(370 * var(--cozy-px));
     left: calc(50% - 116 * var(--cozy-px));
     width: calc(232 * var(--cozy-px));
   }

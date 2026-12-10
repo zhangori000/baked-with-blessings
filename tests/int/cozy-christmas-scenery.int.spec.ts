@@ -579,6 +579,65 @@ describe('Cozy Christmas scenery', () => {
     }
   })
 
+  // The phone painting keeps its bottom edge, so a short phone (Safari with its toolbars
+  // showing) cuts the top off it, and the site's header can land anywhere in its top 280
+  // pixels. A curtain rod up there was once drawn straight through the logo.
+  it('keeps the top of the phone painting clear of anything that would cross the header', () => {
+    const svg = readFileSync(
+      path.resolve(process.cwd(), 'public/sceneries/cozy-christmas-mobile.svg'),
+      'utf8',
+    )
+    const shapes = [...svg.matchAll(/<(rect|circle|ellipse|path)\b([^>]*)>/g)].map((match) => {
+      const read = (name: string) => match[2]?.match(new RegExp(`(?:^| )${name}="([^"]*)"`))?.[1]
+      const number = (name: string) => Number(read(name) ?? Number.NaN)
+      const ys = [...(read('d') ?? '').matchAll(/[ML](-?[\d.]+) (-?[\d.]+)/g)].map((point) =>
+        Number(point[2]),
+      )
+
+      return {
+        fill: read('fill') === 'none' ? read('stroke') : read('fill'),
+        // The top edge of the shape.
+        top:
+          match[1] === 'rect'
+            ? number('y')
+            : match[1] === 'path'
+              ? Math.min(...ys)
+              : number('cy') - number(match[1] === 'circle' ? 'r' : 'ry'),
+      }
+    })
+    const hardLines = {
+      // Brass: a curtain rod and its finials. (The tie-backs and the candle dishes are lower.)
+      '#d1a04a': 'brass',
+      '#f0cf86': 'brass highlight',
+      // The window's bars and their shaded edges.
+      '#c9ad9b': 'window bar shade',
+      '#ecd9c6': 'window bar',
+      // Snow lying along the rooftops, and the lit windows under it.
+      '#e9c3d6': 'far rooftop snow',
+      '#fbe6ee': 'rooftop snow',
+      '#ffd27a': 'lit windows',
+      // The wire the string of lights hangs from.
+      '#3a2233': 'light wire',
+    }
+
+    for (const [fill, name] of Object.entries(hardLines)) {
+      const tops = shapes
+        .filter((shape) => shape.fill === fill && shape.top > 0)
+        .map((shape) => shape.top)
+
+      expect(tops.length, name).toBeGreaterThan(0)
+      expect(Math.min(...tops), name).toBeGreaterThan(280)
+    }
+
+    // The window's frame and the curtains start above the picture: they run off the top.
+    for (const fill of ['#ecd9c6', '#8f2f3b']) {
+      expect(
+        Math.min(...shapes.filter((shape) => shape.fill === fill).map((shape) => shape.top)),
+        fill,
+      ).toBeLessThan(0)
+    }
+  })
+
   it('still reaches the windowsill and the fire in the phone room, which has no couch', () => {
     // 0.78rem a unit on a phone (see cozy-christmas.css).
     const room = openRoom(390, 780, 12.48)
