@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { RotationsShowcase } from '@/app/(app)/RotationsShowcase'
+import { BakeryStructuredData } from '@/components/StructuredData/BakeryStructuredData'
 import { defaultSocialImage, homeTitle, siteDescription, siteName } from '@/utilities/siteMetadata'
 
 export const metadata: Metadata = {
@@ -29,5 +30,10 @@ export const metadata: Metadata = {
 }
 
 export default function HomePage() {
-  return <RotationsShowcase />
+  return (
+    <>
+      <RotationsShowcase />
+      <BakeryStructuredData />
+    </>
+  )
 }
