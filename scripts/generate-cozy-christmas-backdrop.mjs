@@ -1,7 +1,13 @@
 // Paints the Cozy Christmas backdrops: public/sceneries/cozy-christmas.svg (1200x600) and
 // cozy-christmas-mobile.svg (430x860). Both rooms are built from the same parts (window,
 // curtains, fireplace, rug, table); the phone room is a different arrangement, not a crop,
-// and has no couch. After changing a part or a layout below, run:
+// and has no couch.
+//
+// The phone painting keeps its bottom edge, so a shorter phone cuts more off the top, and the
+// site's header (logo and icons, with nothing behind them) can land anywhere in its top 300
+// pixels. Nothing thin and bright may cross there: see the note on the `mobile` layout.
+//
+// After changing a part or a layout below, run:
 //
 //   node scripts/generate-cozy-christmas-backdrop.mjs
 //
@@ -94,6 +100,7 @@ const C = {
   flameB: '#ff9a3c',
   flameC: '#ffd66b',
   flameD: '#fff3c4',
+  night: '#2c2a5e',
   snow: '#fbe6ee',
   snowShade: '#e9c3d6',
   cityFar: '#a2648f',
@@ -117,7 +124,7 @@ function defs(L) {
   return `<defs>
 <linearGradient id="cz-wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.wallTop}"/><stop offset=".55" stop-color="${C.wallMid}"/><stop offset="1" stop-color="${C.wallLow}"/></linearGradient>
 <linearGradient id="cz-floor" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.floorA}"/><stop offset="1" stop-color="${C.floorB}"/></linearGradient>
-<linearGradient id="cz-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2a5e"/><stop offset=".3" stop-color="#5a3c7d"/><stop offset=".58" stop-color="#b05a82"/><stop offset=".8" stop-color="#ee8d70"/><stop offset="1" stop-color="#ffc38a"/></linearGradient>
+<linearGradient id="cz-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${C.night}"/><stop offset=".3" stop-color="#5a3c7d"/><stop offset=".58" stop-color="#b05a82"/><stop offset=".8" stop-color="#ee8d70"/><stop offset="1" stop-color="#ffc38a"/></linearGradient>
 <radialGradient id="cz-sun" cx="50%" cy="100%" r="70%"><stop offset="0" stop-color="#ffe2a8" stop-opacity=".9"/><stop offset=".5" stop-color="#ffb07a" stop-opacity=".35"/><stop offset="1" stop-color="#ff9a7a" stop-opacity="0"/></radialGradient>
 ${fireLight}
 <radialGradient id="cz-winpool"><stop offset="0" stop-color="#ffb3b8" stop-opacity=".2"/><stop offset="1" stop-color="#ffb3b8" stop-opacity="0"/></radialGradient>
@@ -264,16 +271,21 @@ function windowView(L) {
   const w = L.win
   const r = rng(L.seed)
   const bottom = w.y + w.h
-  let s = rect(w.x, w.y, w.w, w.h, 'url(#cz-sky)')
-  s += rect(w.x, w.y, w.w, w.h, 'url(#cz-sun)')
+  // The view is the sunset and the city under it, `view` tall up from the sill. A window
+  // that runs higher than that has plain night sky above it.
+  const view = w.view ?? w.h
+  const viewY = bottom - view
+  let s = rect(w.x, viewY, w.w, view, 'url(#cz-sky)')
+  if (viewY > w.y) s += rect(w.x, w.y, w.w, viewY - w.y + 0.5, C.night)
+  s += rect(w.x, viewY, w.w, view, 'url(#cz-sun)')
   // Three depths of city, paler the further off.
   s += g(
     skyline(r, {
       x0: w.x,
       x1: w.x + w.w,
       baseY: bottom,
-      minH: w.h * L.city[0][0],
-      maxH: w.h * L.city[0][1],
+      minH: view * L.city[0][0],
+      maxH: view * L.city[0][1],
       minW: 16,
       maxW: 34,
       fill: C.cityFar,
@@ -284,8 +296,8 @@ function windowView(L) {
     x0: w.x,
     x1: w.x + w.w,
     baseY: bottom,
-    minH: w.h * L.city[1][0],
-    maxH: w.h * L.city[1][1],
+    minH: view * L.city[1][0],
+    maxH: view * L.city[1][1],
     minW: 20,
     maxW: 42,
     fill: C.cityMid,
@@ -298,8 +310,8 @@ function windowView(L) {
     x0: w.x,
     x1: w.x + w.w,
     baseY: bottom,
-    minH: w.h * L.city[2][0],
-    maxH: w.h * L.city[2][1],
+    minH: view * L.city[2][0],
+    maxH: view * L.city[2][1],
     minW: 26,
     maxW: 54,
     fill: C.cityNear,
@@ -341,13 +353,19 @@ function windowFrame(L) {
   const t = L.frameT
   const m = L.mullion
   let s = ''
-  // Mullions.
+  // Mullions. A window with a transom has one rail across at that height, upright bars below
+  // it only, and a single big pane above.
+  const barsFrom = w.transom ?? w.y
+  const barsTall = w.y + w.h - barsFrom
   for (let i = 1; i < w.cols; i += 1) {
     const x = w.x + (w.w / w.cols) * i
-    s += rect(x - m / 2, w.y, m, w.h, C.frame) + rect(x + m / 2 - 1.2, w.y, 1.2, w.h, C.frameShade)
+    s +=
+      rect(x - m / 2, barsFrom, m, barsTall, C.frame) +
+      rect(x + m / 2 - 1.2, barsFrom, 1.2, barsTall, C.frameShade)
   }
-  for (let j = 1; j < w.rows; j += 1) {
-    const y = w.y + (w.h / w.rows) * j
+  for (const y of w.transom
+    ? [w.transom]
+    : Array.from({ length: w.rows - 1 }, (_, j) => w.y + (w.h / w.rows) * (j + 1))) {
     s += rect(w.x, y - m / 2, w.w, m, C.frame) + rect(w.x, y + m / 2 - 1.2, w.w, 1.2, C.frameShade)
   }
   // Outer frame.
@@ -366,7 +384,8 @@ function windowFrame(L) {
 
 function stringLights(L) {
   const w = L.win
-  const y0 = w.y + 3
+  // Along the top of the window, or under its transom.
+  const y0 = (L.lightsY ?? w.y) + 3
   const sag = L.lightSag
   const spans = L.lightSpans
   const x0 = w.x + 6
@@ -426,7 +445,8 @@ function curtains(L) {
   let s = ''
   s += curtain(k.left, k.top, k.bottom, 1, k.W, L)
   s += curtain(k.right, k.top, k.bottom, -1, k.W, L)
-  // Rod and finials.
+  // Rod and finials, unless the curtains run off the top of the picture.
+  if (k.rod === false) return s
   s += rect(k.left - 16, k.top - 6, k.right - k.left + 32, 4.6, C.brass, { rx: 2.3 })
   s += rect(k.left - 16, k.top - 6, k.right - k.left + 32, 1.5, '#f0cf86', { rx: 0.7 })
   s += circ(k.left - 17, k.top - 3.7, 4.6, C.brass) + circ(k.right + 17, k.top - 3.7, 4.6, C.brass)
@@ -1008,20 +1028,38 @@ const mobile = {
   plank: 15,
   stripe: 20,
   topShade: 190,
-  win: { x: 75, y: 150, w: 280, h: 235, cols: 3, rows: 3 },
+  // The top of this painting is kept plain on purpose. A phone that is short for its width
+  // (Safari with its toolbars showing) cuts up to about 230 pixels off the top, so the header
+  // can sit anywhere in the top 300, and a curtain rod, the top of a window frame or a
+  // glazing bar there ends up drawn through the logo or the icons. So the window and the
+  // curtains run off the top with no rod, the upper window is one big pane of night sky, and
+  // the first line across it is a transom at 318 with the small panes and the string of
+  // lights under it. tests/int/cozy-christmas-scenery.int.spec.ts holds this.
+  win: { x: 75, y: -12, w: 280, h: 397, cols: 3, transom: 318, view: 235 },
+  // The snowy roofs stay under 296, so they are clear of the header on a 600-tall phone too.
+  // The far towers stand taller, and they are only soft shapes.
   city: [
     [0.4, 0.62],
-    [0.24, 0.46],
-    [0.12, 0.3],
+    [0.2, 0.38],
+    [0.1, 0.27],
   ],
   frameT: 8,
   mullion: 5,
   sill: { x: 58, y: 385, w: 314, h: 13 },
-  lightSag: 7,
-  lightSpans: 2,
-  bulbsPerSpan: 5,
-  tieAt: 0.66,
-  curtain: { left: 42, right: 388, top: 138, bottom: 432, W: { top: 56, tie: 30, bot: 46 } },
+  lightsY: 320.5,
+  lightSag: 6,
+  lightSpans: 3,
+  bulbsPerSpan: 4,
+  // Where the tie-backs are: 332, as they were when the curtains started at a rod.
+  tieAt: 0.7758,
+  curtain: {
+    left: 42,
+    right: 388,
+    top: -14,
+    bottom: 432,
+    rod: false,
+    W: { top: 56, tie: 30, bot: 46 },
+  },
   couch: null,
   table: { x0: 176, x1: 290, top: 676, feet: 712 },
   rug: { cx: 215, cy: 748, rx: 204, ry: 62 },
