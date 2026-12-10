@@ -67,7 +67,7 @@ export const originalSceneTones = [
   'undersea',
 ] as const satisfies readonly SceneTone[]
 
-// The first one is the scenery a new visitor lands on.
+// The snowy sceneries, in picker order.
 export const winterSceneTones = [
   'santa-village',
   'snowy-park',
@@ -76,24 +76,48 @@ export const winterSceneTones = [
   'arctic',
 ] as const satisfies readonly SceneTone[]
 
-const [winterDefaultTone, snowDayTone, ...laterWinterTones] = winterSceneTones
-
-// What is in season: the winter set, with Cozy Christmas slotted in after Snow Day. Cozy
-// Christmas is a room, so it is deliberately not in `winterSceneTones`: it gets no falling
-// snow and no Snow cloud tile. Its only snow is painted outside its window.
+// What is in season: Cozy Christmas, then the winter set. Cozy Christmas is a room, so it is
+// deliberately not in `winterSceneTones`: it gets no falling snow and no Snow cloud tile.
+// Its only snow is painted outside its window.
 export const seasonalSceneTones = [
-  winterDefaultTone,
-  snowDayTone,
   'cozy-christmas',
-  ...laterWinterTones,
+  ...winterSceneTones,
 ] as const satisfies readonly SceneTone[]
 
-// The sceneries visitors can pick right now, in picker order. The first one is the default.
-// To bring the originals back, add `...originalSceneTones` to this list (before or after the
-// seasonal set). A visitor whose saved scenery is not in this list gets the default instead.
+// The sceneries visitors can pick right now, in picker order. The first one is the default:
+// what everyone sees who has not picked a scenery themselves. To bring the originals back,
+// add `...originalSceneTones` to this list (before or after the seasonal set). A visitor
+// whose picked scenery is not in this list gets the default instead.
 export const menuSceneTones: SceneTone[] = [...seasonalSceneTones]
 
 export const defaultMenuScene: SceneTone = menuSceneTones[0] ?? 'dawn'
+
+// A visitor's scenery is remembered only once they pick one, under this name in the
+// browser's storage and in a cookie (the cookie is how the server draws the right one).
+export const persistentMenuSceneStorageKey = 'baked-with-blessings-menu-scene'
+// Saved next to it, as '1', when the visitor did the picking.
+export const pickedMenuSceneStorageKey = `${persistentMenuSceneStorageKey}-picked`
+
+// Until December 2026 the site saved a scenery for every visitor on their first visit, picked
+// or not, and that winter the one it saved was Santa's Village. So a saved Santa's Village
+// with no "picked" mark says nothing about what the visitor wants, and they get the default.
+// Any other scenery saved without the mark can only have been picked.
+const sceneSavedWithoutAsking: SceneTone = 'santa-village'
+
+/** The scenery this visitor picked, or null when they should be given the default. */
+export const pickedMenuScene = (
+  saved: null | string | undefined,
+  picked: boolean,
+): null | SceneTone =>
+  saved &&
+  menuSceneTones.includes(saved as SceneTone) &&
+  (picked || saved !== sceneSavedWithoutAsking)
+    ? (saved as SceneTone)
+    : null
+
+/** The same answer read from cookies, which is all the server has to go on. */
+export const pickedMenuSceneFromCookies = (cookie: (name: string) => string | undefined) =>
+  pickedMenuScene(cookie(persistentMenuSceneStorageKey), cookie(pickedMenuSceneStorageKey) === '1')
 
 const winterSceneToneSet: ReadonlySet<SceneTone> = new Set(winterSceneTones)
 
@@ -104,7 +128,6 @@ export const isWinterScene = (sceneTone: SceneTone) => winterSceneToneSet.has(sc
 // needs a shadow to be seen at all.
 export const snowfallToneOf = (sceneTone: SceneTone): 'day' | 'night' =>
   sceneTone === 'santa-village' || sceneTone === 'snowy-park' ? 'night' : 'day'
-export const persistentMenuSceneStorageKey = 'baked-with-blessings-menu-scene'
 
 export const menuHeroSkyByScene: Record<SceneTone, string> = {
   dawn: '/sceneries/brown-anime-gradient-sky.svg',

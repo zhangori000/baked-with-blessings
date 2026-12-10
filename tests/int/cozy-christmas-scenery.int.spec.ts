@@ -117,8 +117,8 @@ describe('Cozy Christmas scenery', () => {
     vi.restoreAllMocks()
   })
 
-  it('is third in the picker and never snows indoors', () => {
-    expect(menuSceneTones.slice(0, 3)).toEqual(['santa-village', 'snowy-park', scene])
+  it('is first in the picker and never snows indoors', () => {
+    expect(menuSceneTones.slice(0, 3)).toEqual([scene, 'santa-village', 'snowy-park'])
     // No falling snow, no cloud to spawn, and no Snow cloud tile.
     expect(isWinterScene(scene)).toBe(false)
     expect(ecosystemSpecies(scene)).not.toHaveProperty('cloud')
