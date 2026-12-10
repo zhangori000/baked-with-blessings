@@ -9,7 +9,13 @@ import {
   type SetStateAction,
 } from 'react'
 
-import { menuSceneTones, persistentMenuSceneStorageKey, type SceneTone } from './menuHeroScenery'
+import {
+  menuSceneTones,
+  persistentMenuSceneStorageKey,
+  pickedMenuScene,
+  pickedMenuSceneStorageKey,
+  type SceneTone,
+} from './menuHeroScenery'
 import { defaultMenuScene, menuSceneLoadingTokens } from './menuSceneLoadingTokens'
 
 const isSceneTone = (value: string): value is SceneTone =>
@@ -51,14 +57,25 @@ const applyDocumentSceneTone = (sceneTone: SceneTone) => {
   root.style.setProperty('--route-loading-banner-color', tokens.bannerColor)
 }
 
-const writeSceneToneCookie = (sceneTone: SceneTone) => {
-  if (typeof document === 'undefined') {
-    return
+const writeCookie = (name: string, value: string) => {
+  document.cookie = `${name}=${encodeURIComponent(value)}; Max-Age=${
+    value ? persistentMenuSceneCookieMaxAge : 0
+  }; Path=/; SameSite=Lax`
+}
+
+// Remembers the scenery the visitor picked, in storage and in the cookie the server reads.
+// With null, forgets it: the visitor has not picked one and is shown the default.
+const rememberPickedSceneTone = (sceneTone: null | SceneTone) => {
+  if (sceneTone) {
+    window.localStorage.setItem(persistentMenuSceneStorageKey, sceneTone)
+    window.localStorage.setItem(pickedMenuSceneStorageKey, '1')
+  } else {
+    window.localStorage.removeItem(persistentMenuSceneStorageKey)
+    window.localStorage.removeItem(pickedMenuSceneStorageKey)
   }
 
-  document.cookie = `${persistentMenuSceneStorageKey}=${encodeURIComponent(
-    sceneTone,
-  )}; Max-Age=${persistentMenuSceneCookieMaxAge}; Path=/; SameSite=Lax`
+  writeCookie(persistentMenuSceneStorageKey, sceneTone ?? '')
+  writeCookie(pickedMenuSceneStorageKey, sceneTone ? '1' : '')
 }
 
 export const usePersistentMenuSceneTone = (requestedFallback: SceneTone = defaultMenuScene) => {
@@ -72,9 +89,8 @@ export const usePersistentMenuSceneTone = (requestedFallback: SceneTone = defaul
     }
 
     sceneLinkDismissed = true
-    window.localStorage.setItem(persistentMenuSceneStorageKey, nextTone)
+    rememberPickedSceneTone(nextTone)
     applyDocumentSceneTone(nextTone)
-    writeSceneToneCookie(nextTone)
     setSceneTone(nextTone)
     window.dispatchEvent(
       new CustomEvent(persistentMenuSceneChangeEvent, {
@@ -97,16 +113,16 @@ export const usePersistentMenuSceneTone = (requestedFallback: SceneTone = defaul
         return
       }
 
-      const storedValue = window.localStorage.getItem(persistentMenuSceneStorageKey)
-      const storedTone = storedValue && isSceneTone(storedValue) ? storedValue : null
-      const nextTone = storedTone ?? fallback
+      const pickedTone = pickedMenuScene(
+        window.localStorage.getItem(persistentMenuSceneStorageKey),
+        window.localStorage.getItem(pickedMenuSceneStorageKey) === '1',
+      )
+      const nextTone = pickedTone ?? fallback
 
-      if (!storedTone) {
-        window.localStorage.setItem(persistentMenuSceneStorageKey, nextTone)
-      }
-
+      // The default is shown, never saved: saving it would pin this visitor to today's
+      // default after the default changes.
+      rememberPickedSceneTone(pickedTone)
       applyDocumentSceneTone(nextTone)
-      writeSceneToneCookie(nextTone)
       setSceneTone(nextTone)
     }
 

@@ -1,21 +1,38 @@
 import React from 'react'
 
-import { menuSceneTones, persistentMenuSceneStorageKey } from './menuHeroScenery'
+import {
+  menuSceneTones,
+  persistentMenuSceneStorageKey,
+  pickedMenuScene,
+  pickedMenuSceneStorageKey,
+} from './menuHeroScenery'
 import { defaultMenuScene, menuSceneLoadingTokens } from './menuSceneLoadingTokens'
 
+// Runs before the page is drawn, so the first thing a visitor sees is already their scenery:
+// the one they picked, or the default. It asks `pickedMenuScene` about each scenery ahead of
+// time, so the browser follows the same rule as the server and the hook.
 export const InitMenuScene: React.FC = () => {
+  const pickedOrNot = (picked: boolean) =>
+    Object.fromEntries(
+      menuSceneTones.map((scene) => [scene, Boolean(pickedMenuScene(scene, picked))]),
+    )
+
   return (
     <script
       dangerouslySetInnerHTML={{
         __html: `
   (function () {
     var storageKey = '${persistentMenuSceneStorageKey}';
+    var pickedKey = '${pickedMenuSceneStorageKey}';
     var defaultScene = '${defaultMenuScene}';
     var sceneTokens = ${JSON.stringify(menuSceneLoadingTokens)};
-    var activeScenes = ${JSON.stringify(menuSceneTones)};
+    var honoured = { marked: ${JSON.stringify(pickedOrNot(true))}, unmarked: ${JSON.stringify(pickedOrNot(false))} };
 
-    function sceneIsValid(scene) {
-      return Boolean(scene && sceneTokens[scene] && activeScenes.indexOf(scene) !== -1);
+    // The scenery the visitor picked, or null when they get the default.
+    function pickedScene(scene, mark) {
+      return scene && sceneTokens[scene] && honoured[mark === '1' ? 'marked' : 'unmarked'][scene] === true
+        ? scene
+        : null;
     }
 
     function readCookie(name) {
@@ -37,21 +54,25 @@ export const InitMenuScene: React.FC = () => {
       return null;
     }
 
-    function writeCookie(scene) {
-      document.cookie = storageKey + '=' + encodeURIComponent(scene) + '; Max-Age=31536000; Path=/; SameSite=Lax';
+    function writeCookie(name, value) {
+      document.cookie = name + '=' + encodeURIComponent(value) + '; Max-Age=' + (value ? 31536000 : 0) + '; Path=/; SameSite=Lax';
     }
 
-    function readStorage() {
+    function readStorage(name) {
       try {
-        return window.localStorage.getItem(storageKey);
+        return window.localStorage.getItem(name);
       } catch (error) {
         return null;
       }
     }
 
-    function writeStorage(scene) {
+    function writeStorage(name, value) {
       try {
-        window.localStorage.setItem(storageKey, scene);
+        if (value) {
+          window.localStorage.setItem(name, value);
+        } else {
+          window.localStorage.removeItem(name);
+        }
       } catch (error) {}
     }
 
@@ -92,17 +113,17 @@ export const InitMenuScene: React.FC = () => {
       document.head.appendChild(link);
     }
 
-    var storedScene = readStorage();
-    var cookieScene = readCookie(storageKey);
-    var sceneToSet = sceneIsValid(storedScene)
-      ? storedScene
-      : sceneIsValid(cookieScene)
-        ? cookieScene
-        : defaultScene;
+    var picked =
+      pickedScene(readStorage(storageKey), readStorage(pickedKey)) ||
+      pickedScene(readCookie(storageKey), readCookie(pickedKey));
 
-    writeStorage(sceneToSet);
-    writeCookie(sceneToSet);
-    applyScene(sceneToSet);
+    // Only a picked scenery is kept. Anything else saved here is cleared, so the server
+    // stops drawing a scenery the visitor never asked for.
+    writeStorage(storageKey, picked);
+    writeStorage(pickedKey, picked ? '1' : null);
+    writeCookie(storageKey, picked || '');
+    writeCookie(pickedKey, picked ? '1' : '');
+    applyScene(picked || defaultScene);
   })();
   `,
       }}
