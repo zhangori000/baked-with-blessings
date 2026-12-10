@@ -1,5 +1,3 @@
-import type { Metadata } from 'next'
-
 import { BakeryPageShell, BakeryPageSurface, BakerySectionHeader } from '@/design-system/bakery'
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { Cormorant_Garamond } from 'next/font/google'
@@ -8,6 +6,8 @@ import { ContactEnvelopeForm } from './ContactEnvelopeForm.client'
 import { ContactSceneryHero } from './ContactSceneryHero.client'
 import '../menu/_components/catering-menu-hero.css'
 import './contact.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
+import { contactHref } from '@/utilities/routes'
 
 const contactSerif = Cormorant_Garamond({
   display: 'swap',
@@ -16,11 +16,12 @@ const contactSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata: Metadata = {
+export const metadata = buildStaticMetadata({
   description:
     'Contact Baked with Blessings for custom orders, pickup questions, event notes, and bakery messages.',
+  path: contactHref,
   title: 'Contact',
-}
+})
 
 export default async function ContactPage() {
   const initialSceneryTone = await getMenuSceneToneFromCookies()

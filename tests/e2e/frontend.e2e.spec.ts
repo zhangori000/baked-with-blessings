@@ -37,7 +37,7 @@ test.describe('Frontend', () => {
 
     expect(response?.status()).toBe(200)
     await expect(page).not.toHaveURL(/\/rotations/)
-    await expect(page).toHaveTitle(/^Baked with Blessings$/)
+    await expect(page).toHaveTitle(/^Baked with Blessings \| /)
     await expect(page.locator('meta[property="og:image"]').first()).toHaveAttribute(
       'content',
       /baked-with-blessings-social[\w-]*\.(jpg|png)/,
@@ -45,7 +45,7 @@ test.describe('Frontend', () => {
 
     const heading = page.locator('h1').first()
 
-    await expect(heading).toHaveText('Baked with Blessings')
+    await expect(heading).toHaveText(/^Baked with Blessings/)
   })
 
   test('can sign up and subsequently login', async ({ page }) => {

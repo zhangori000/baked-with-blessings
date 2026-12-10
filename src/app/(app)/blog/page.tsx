@@ -1,5 +1,3 @@
-import type { Metadata } from 'next'
-
 import configPromise from '@payload-config'
 import {
   BakeryCard,
@@ -20,6 +18,8 @@ import { Cormorant_Garamond } from 'next/font/google'
 import { BlogSceneryHero } from './BlogSceneryHero.client'
 import '../menu/_components/catering-menu-hero.css'
 import './blog.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
+import { blogHref } from '@/utilities/routes'
 
 const blogHeroSerif = Cormorant_Garamond({
   display: 'swap',
@@ -28,11 +28,12 @@ const blogHeroSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata: Metadata = {
+export const metadata = buildStaticMetadata({
   description:
     'Read compact essays and notes from Baked with Blessings about school, business, community, and building a bakery/cafe.',
+  path: blogHref,
   title: 'Blog',
-}
+})
 
 const postsSelect = {
   authorName: true,

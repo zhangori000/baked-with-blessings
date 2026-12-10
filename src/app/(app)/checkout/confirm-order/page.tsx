@@ -13,6 +13,7 @@ import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import { buildCustomerLoginHref, menuHref } from '@/utilities/routes'
 import { getStripeServerClient } from '@/utilities/stripeServer'
+import { privatePageRobots } from '@/utilities/buildStaticMetadata'
 
 export const dynamic = 'force-dynamic'
 
@@ -134,5 +135,6 @@ export const metadata: Metadata = {
     title: 'Confirming order',
     url: '/checkout/confirm-order',
   }),
+  robots: privatePageRobots,
   title: 'Confirming order',
 }

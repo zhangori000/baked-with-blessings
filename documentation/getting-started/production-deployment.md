@@ -181,6 +181,26 @@ ALLOW_TEST_STRIPE_IN_PRODUCTION=false
 
 Then redeploy Production.
 
+## Search Engines
+
+What the site tells search engines, and where each piece lives:
+
+- **Titles and descriptions.** The home page's title is the bakery's name plus what it sells and where (`homeTitle` in `src/utilities/siteMetadata.ts`, built from `src/utilities/businessInfo.ts`). `siteDescription` is the description of any page that does not give its own.
+- **Each page's own address.** A public page sets its metadata with `buildStaticMetadata({ description, path, title })`, which names the page's own address as its canonical link and as the link shown when it is shared. A page that leaves `path` out inherits the front page's and tells search engines it is a copy of the front page.
+- **Private pages.** Account, orders, sign-in steps and the like set `robots: privatePageRobots` so they stay out of results.
+- **The sitemap** (`src/app/(app)/sitemap.ts`, served at `/sitemap.xml`) lists a page that can be switched off in the admin's Site pages only while it is on. A new public page goes in its `publicRoutes` list.
+- **The bakery's details** (`buildBakeryStructuredData`, printed on Home and About by `<BakeryStructuredData />`) say it is a bakery in Plymouth, MN and list the towns it serves. Town and state only, never a street address, and no star rating: Google ignores a business's ratings of itself.
+- **Main headings.** Every page has one `<h1>`. Home and Specials are a scene with no title on screen, so theirs is the `heading` passed to `RotationsShowcase` and is not drawn.
+
+Two things only the owner can do, and they matter most for a local bakery:
+
+1. **Google Business Profile.** This is what puts the bakery on Google Maps and in "near me" results. Choose "service-area business" so the home address stays hidden.
+2. **Google Search Console.** Add `bakedwithblessings.com`, choose the "HTML tag" way of proving ownership, and put the code it gives you (the value inside `content="..."`) in Vercel as `GOOGLE_SITE_VERIFICATION` for Production, then redeploy. The site prints the tag only when that setting has a value. Then submit `https://bakedwithblessings.com/sitemap.xml` there.
+
+```txt
+GOOGLE_SITE_VERIFICATION
+```
+
 ## Build Guard
 
 The production environment check is custom repo code:

@@ -1,7 +1,14 @@
 import type { Metadata } from 'next'
 
 import { RotationsShowcase } from '@/app/(app)/RotationsShowcase'
-import { defaultSocialImage, siteDescription, siteName } from '@/utilities/siteMetadata'
+import { BakeryStructuredData } from '@/components/StructuredData/BakeryStructuredData'
+import {
+  defaultSocialImage,
+  homeHeading,
+  homeTitle,
+  siteDescription,
+  siteName,
+} from '@/utilities/siteMetadata'
 
 export const metadata: Metadata = {
   alternates: {
@@ -13,21 +20,26 @@ export const metadata: Metadata = {
     images: [defaultSocialImage],
     locale: 'en_US',
     siteName,
-    title: siteName,
+    title: homeTitle,
     type: 'website',
     url: '/',
   },
   title: {
-    absolute: siteName,
+    absolute: homeTitle,
   },
   twitter: {
     card: 'summary_large_image',
     description: siteDescription,
     images: [defaultSocialImage.url],
-    title: siteName,
+    title: homeTitle,
   },
 }
 
 export default function HomePage() {
-  return <RotationsShowcase />
+  return (
+    <>
+      <RotationsShowcase heading={homeHeading} />
+      <BakeryStructuredData />
+    </>
+  )
 }

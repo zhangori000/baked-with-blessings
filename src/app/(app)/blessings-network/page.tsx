@@ -11,6 +11,8 @@ import { BlessingsNetworkClient } from './BlessingsNetworkClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './blessings-network.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
+import { blessingsNetworkHref } from '@/utilities/routes'
 
 const blessingsNetworkSerif = Cormorant_Garamond({
   display: 'swap',
@@ -19,11 +21,12 @@ const blessingsNetworkSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata = {
+export const metadata = buildStaticMetadata({
   description:
     'Community Advice collects practical guidance, owner posts, and business profiles from experienced food and cafe owners.',
+  path: blessingsNetworkHref,
   title: 'Community Advice',
-}
+})
 
 async function BlessingsNetworkPageContent() {
   const sitePages = await getSitePages()

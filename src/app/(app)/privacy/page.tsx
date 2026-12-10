@@ -1,11 +1,10 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { LegalPage, LegalSection, legalPagesUpdated } from '@/components/LegalPage'
 import { BAKERY_INBOX } from '@/utilities/email/contactChannels'
 import { businessCity, businessState } from '@/utilities/businessInfo'
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
-import { termsHref } from '@/utilities/routes'
+import { privacyHref, termsHref } from '@/utilities/routes'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
 
 export default function PrivacyPage() {
   return (
@@ -114,11 +113,8 @@ export default function PrivacyPage() {
   )
 }
 
-export const metadata: Metadata = {
+export const metadata = buildStaticMetadata({
   description: 'How Baked with Blessings collects, uses, and protects your information.',
-  openGraph: mergeOpenGraph({
-    title: 'Privacy Policy',
-    url: '/privacy',
-  }),
+  path: privacyHref,
   title: 'Privacy Policy',
-}
+})
