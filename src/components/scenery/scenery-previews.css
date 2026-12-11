@@ -1,0 +1,192 @@
+/* Made by scripts/generate-scenery-previews.ts from the backdrop paintings: do not edit.
+   Each scenery's base colour and a copy of its painting a few pixels across, shown
+   blurred by .scenePreview (globals.css) until the painting itself arrives. After
+   repainting a backdrop or adding a scenery, run: pnpm generate:scenery-previews */
+
+/* No preview, because the painting has holes the page colour shows through:
+   fairy-castle */
+
+.homeCookieScene-antarctic,
+.cateringScene-antarctic {
+  --scene-base: #cfe6f2;
+  /* antarctic.svg f664c2229d */
+  --scene-preview: url('data:image/webp;base64,UklGRnwAAABXRUJQVlA4IHAAAACwAwCdASoYAAwAPrVKn0onJCKhsAgA4BaJZgCdAB6PGzkeTU0MMgD+8er7Vlc941WAm3u648mZQSBxRY7JIm/aWrscpBcNdPChPc7K2E63i49SDo3m1mvsy8ACZpyCB6D+ektU5RUymg/MQtIagAAA');
+  --scene-preview-at: center 55%;
+}
+
+.homeCookieScene-arctic,
+.cateringScene-arctic {
+  --scene-base: #f3e2da;
+  /* arctic.svg fc1e7625e8 */
+  --scene-preview: url('data:image/webp;base64,UklGRm4AAABXRUJQVlA4IGIAAAAQBACdASoYAAwAPrVKn0onJCKhsAgA4BaJZACdH8GJ/gPH8lr1TjyefAD+847lVWavVha2UvINQGnAcCmLj430DoJdNxql8DDxdmDRg6WALMOsBsbjOTUbDviQKlAeFoAAAA==');
+  --scene-preview-at: center 55%;
+}
+
+.homeCookieScene-blossom,
+.cateringScene-blossom {
+  --scene-base: #f7edf2;
+  /* blossom-breeze-sky.svg c583a6552b */
+  --scene-preview: url('data:image/webp;base64,UklGRo4AAABXRUJQVlA4IIIAAACwAwCdASoYABAAPrVWoUsnJSMhsAgA4BaJaACdAGlhTB2KrAKi8AD+/BQcrb0bwaio5JXdkh+wD05RqNcqZHoh1+dmx068butcvewc89USPEPPVEk/HLJuK8iCP9l3p81SqkxW/7ogap/Nfc2xxwZQucjXi7mTeJEuWA0k2nB50mAA');
+  --scene-preview-at: center;
+}
+
+.homeCookieScene-classic,
+.cateringScene-classic {
+  --scene-base: #fff8f2;
+  /* classic-sky.svg 52b5b65e6c */
+  --scene-preview: url('data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAACQAwCdASoYAAsAPrVKn0onJCKhsAgA4BaJQBOgBDrsF1UgsswAAP7rKtvfA1fKYO6J17ZfWaGTgnVtt96+YeDHYlSgAA==');
+  --scene-preview-at: center;
+}
+
+.homeCookieScene-cozy-christmas,
+.cateringScene-cozy-christmas {
+  --scene-base: #3a2233;
+  /* cozy-christmas.svg 40df7521b4 */
+  --scene-preview: url('data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAAAQBACdASoYAAwAPrVKnkmnJCKhMAgA4BaJaACsACHXOFMkizBf7QPgAAD+8udjnKt96IejJxsJ/J8VAXYO3FZjUS9zz1rgpEY7kyI0a64CMQe7pU8dgkAPpUC52lw6kl42ufxDqj95W5m+C7JNMkDzHb3jnTsBiqE6L/M8aF9RZceNEkeFUSPLOycHwAAA');
+  --scene-preview-at: center 100%;
+}
+
+.homeCookieScene-dawn,
+.cateringScene-dawn {
+  --scene-base: #fbefe0;
+  /* brown-anime-gradient-sky.svg 2269d5facc */
+  --scene-preview: url('data:image/webp;base64,UklGRk4AAABXRUJQVlA4IEIAAACQAwCdASoYAAoAPrVMnkonJCKhsAgA4BaJQBOgBDv4D7eCctuAAP7ng86cUKXHIL1q4s0f1ATrb9FqT/ERw+gAAAA=');
+  --scene-preview-at: center;
+}
+
+.homeCookieScene-moonlit,
+.cateringScene-moonlit {
+  --scene-base: #17264b;
+  /* moonlit-purple-sky.svg 45a368870f */
+  --scene-preview: url('data:image/webp;base64,UklGRoAAAABXRUJQVlA4IHQAAADwAwCdASoYAA0APrVInkmnJCKhMAgA4BaJZACdMoADTcYqWoLutElYAP70TQqezV79+8/8uv8X4/PBMCGHfTYlPtf3T//ggHvPjNPwv+85UrUiqmKf9XhzZ2cdQ5lQKN7jqWTbR10yILEDDoI2dLzClfWgAA==');
+  --scene-preview-at: center;
+}
+
+.homeCookieScene-prehistoric,
+.cateringScene-prehistoric {
+  --scene-base: #e4efe0;
+  /* prehistoric-valley.svg e1f66e6457 */
+  --scene-preview: url('data:image/webp;base64,UklGRpAAAABXRUJQVlA4IIQAAAAwBACdASoYAAwAPrVKn0onJCKhsAgA4BaJbACdMoMYAEiQb5boliYYbRIA/utwBN/o0cLvzuj1Hw1ok4Xt4LDeoGoZYzaQ2IPSK/4jGmVl6eBGBUtZxvlLtuYOwOoEQAWS36bL2RwHFkuQ3msSguwEQ1aKEAUg2hg1FYUeF0EXBchPoAA=');
+  --scene-preview-at: center;
+}
+
+.homeCookieScene-santa-village,
+.cateringScene-santa-village {
+  --scene-base: #1f3a5f;
+  /* santa-village.svg 612dbe140b */
+  --scene-preview: url('data:image/webp;base64,UklGRrAAAABXRUJQVlA4IKQAAAAQBACdASoYAAwAPrVInkmnJCKhMAgA4BaJQBOmUABqQ0rHyGmlIM+oAAD+8ucqg/Swyk/llmrAkSin8n1GrxKZOe9tNfTMnbiYR1t9eeq3zFSozZFRVatPU5UkXdNXi+je/YYf7L27qwpy1m7nuwyrV9xr7xfoVv4AHhlZfvfnwyyFcsPUdRl1OsqnRQshx5WgzH4OiG7bmn7x1Gwx0IUhYCTAAA==');
+  --scene-preview-at: center 100%;
+}
+
+.homeCookieScene-snowy-park,
+.cateringScene-snowy-park {
+  --scene-base: #1c2452;
+  /* snowy-park.svg faadcafebe */
+  --scene-preview: url('data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAACwAwCdASoYAAwAPrVInkmnJCKhMAgA4BaJQBdgBDmZWiHo/1PAAAD+9E8SyI2db7Fe1HQKL5TBx6pnnn9MN4gEjWNLGZqDL/tZ/ZV+RzvSmIRh8nSYjPuzYqiCs7j/CVt/uqN/YCIEp94aAnugsneGeCmD3MIZe1dwAAAA');
+  --scene-preview-at: center 100%;
+}
+
+.homeCookieScene-timber-forest,
+.cateringScene-timber-forest {
+  --scene-base: #e6eef4;
+  /* timber-forest.svg 0b26a2cd32 */
+  --scene-preview: url('data:image/webp;base64,UklGRpwAAABXRUJQVlA4IJAAAAAwBACdASoYAAwAPrVKn0onJCKhsAgA4BaJZQCsAYwSyX2h55DDUL+XGtAA/ut1YTXoFW7d4oE1LdlXSlOGjFNog0vuXbsKBDDk2sQv1D3uxI8YbSCftZRjvq1sv7R+vPw19V4q+LieuBJNUI5vBtWNplNpDwfplg4eJEeQDFVlPlCpHqDqh4P0RGBWTUNAqAA=');
+  --scene-preview-at: center 100%;
+}
+
+.homeCookieScene-under-tree,
+.cateringScene-under-tree {
+  --scene-base: #e7f0d8;
+  /* girl-under-tree-sky.svg 4016ff799c */
+  --scene-preview: url('data:image/webp;base64,UklGRl4AAABXRUJQVlA4IFIAAAAQBACdASoYAAsAPrVKnkmnJCKhMAgA4BaJZACdMoRwACVtdity7Ev98ADOBdRkfyIIicH059/29blmrM/oUAR+llz84/iEqsJOkVabwojg3AAA');
+  --scene-preview-at: center;
+}
+
+.homeCookieScene-undersea,
+.cateringScene-undersea {
+  --scene-base: #0b5f7d;
+  /* undersea-deep.svg b9ea7b09aa */
+  --scene-preview: url('data:image/webp;base64,UklGRogAAABXRUJQVlA4IHwAAABQBACdASoYAAwAPrVIn0mnJCKhMAgA4BaJagCdMoMYJngAeM56XXwD0NsQAP7nrx6m13ixTR8xgrCoBhnHzmfSscHQnFGx1VFR5l+iw+5a+orWl5j0HI9lefDuOS9t2l6BPFrsnb5ck30Z8wojep0xxzHcM+TU9rOSU4AA');
+  --scene-preview-at: center 0%;
+}
+
+/* Phones are given their own, taller painting. */
+@media (max-width: 767px) {
+  .homeCookieScene-antarctic,
+  .cateringScene-antarctic {
+    /* antarctic-mobile.svg bd95301e3b */
+    --scene-preview: url('data:image/webp;base64,UklGRnoAAABXRUJQVlA4IG4AAACwBACdASoMABgAPrVKn0onJCKhsAgA4BaJYgCdL1GT+gcbMmeFQ0KSNhGWJDgAAP7yAzmYNyomllHzkv2nl8nkf5400xEyN1+5vOwfdXiYaQoIXVdE0XSggQqGjllB4rJKXasxUcgI76D4kEEAAA==');
+  }
+
+  .homeCookieScene-arctic,
+  .cateringScene-arctic {
+    /* arctic-mobile.svg 2587cfeb88 */
+    --scene-preview: url('data:image/webp;base64,UklGRmwAAABXRUJQVlA4IGAAAAAwBACdASoMABgAPrVMn0onJCKhsAgA4BaJQBOmUABp1OALGN3SnbtepQAA/vTpEcceVGklA6esZeNXBioEzgkG562wV83kkeho5i5kIfOVLm1I9B9Yzp65hGN2nHmAAAA=');
+  }
+
+  .homeCookieScene-blossom,
+  .cateringScene-blossom {
+    /* blossom-breeze-sky-mobile-experimental.svg f59a6d9208 */
+    --scene-preview: url('data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAABQBACdASoOABgAPrVWoUsnJSMhsAgA4BaJagCdMoR3AIJG3fgiK4tO4cAAAP77pENPjQXZ2y6q4tIiQT/xB+Se+0Tq/5plXk+Osc4MQrThDfdPpbEGoN3Nv4P1HOtgSw5/pRxrc2ARe9cvKi1N5GGqgcsSgQfqQTqeeMtDkNQIk3BtsCzBZqwQAAA=');
+  }
+
+  .homeCookieScene-classic,
+  .cateringScene-classic {
+    /* classic-sky-mobile-experimental.svg ee1c857fb4 */
+    --scene-preview: url('data:image/webp;base64,UklGRlAAAABXRUJQVlA4IEQAAADQAwCdASoOABgAPrVInkm8JCKhMAgDgBaJZACdMoR3HuAAd3GJkWAA/u+Oz7Vr2Rcgzvfeu5hICFlRsbfnQUy6+jZAAA==');
+  }
+
+  .homeCookieScene-cozy-christmas,
+  .cateringScene-cozy-christmas {
+    /* cozy-christmas-mobile.svg 2206b1ab8b */
+    --scene-preview: url('data:image/webp;base64,UklGRpQAAABXRUJQVlA4IIgAAABwBACdASoMABgAPrVInkmnJCKhMAgA4BaJZACdOUAKi5b49lJ8v0+xkc8mgAD+8RSBc1uU0BKhhPtSVu0zayT8opb1OSHz2gKoPL13UQCZP0MoIiyt17+N6N1P4W8OaPDNn3eoRuLQnfKLwtXLxzEtOvinnV2UMA7a7PAVumCT6FBLVSxnFAAA');
+  }
+
+  .homeCookieScene-dawn,
+  .cateringScene-dawn {
+    /* brown-anime-gradient-sky-mobile-experimental.svg dd6659f394 */
+    --scene-preview: url('data:image/webp;base64,UklGRlIAAABXRUJQVlA4IEYAAADQAwCdASoOABgAPrVKnko/pCKhsAgD8BaJaACdMoR4NuAAd1cQdXAA/u7E/8WN72WsZNU/Xjs3vvSOegAGqNrJvBy+wwAA');
+  }
+
+  .homeCookieScene-moonlit,
+  .cateringScene-moonlit {
+    /* moonlit-purple-sky-mobile-experimental.svg 40bb39a735 */
+    --scene-preview: url('data:image/webp;base64,UklGRmgAAABXRUJQVlA4IFwAAAAwBACdASoOABgAPrVInkmnJCKhMAgA4BaJQBOmUI7gBTkGEM2Vl+tlxAAA/vVo5oJfJqF3iKv5WPa0B6Gi+tyOct1SJx25O/eFMmmE+qayMM5tgB6oHhVobgAAAA==');
+  }
+
+  .homeCookieScene-prehistoric,
+  .cateringScene-prehistoric {
+    /* prehistoric-valley-mobile.svg 8fbb6ce56b */
+    --scene-preview: url('data:image/webp;base64,UklGRpAAAABXRUJQVlA4IIQAAACwBACdASoMABgAPrVInkmnJCKhMAgA4BaJagCdMoR3JoADq5Qh00mOGTZYWu7AAP7nj/sMvVlR6hGbN2mNTWwVARdpNaPdAIqOMe2X+KLywg9dWXcoDfZTahThZM+u6oKx3c+/fFRsXi1YpzSJCZl94ukkx2AoKEkRyfpcngkmtH+kQAA=');
+  }
+
+  .homeCookieScene-santa-village,
+  .cateringScene-santa-village {
+    /* santa-village-mobile.svg 084ba46974 */
+    --scene-preview: url('data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAADQAwCdASoMABgALoVarVaipycnBwCESzAE6ZQjwMKgEEM8dZmqfaAA/vrqy4W3UIs5KGiM225HWX2y1FvhxsN5LEJc4QwwuJuRyEcbdzADxUAktg4wO8g8dIDgdaUAj+Ky1ANXXsckOAbIJCgPQACbDoKaDJ3zD7GzU4fsCPHh03Qe/IvkEXFf5Q94AA==');
+  }
+
+  .homeCookieScene-snowy-park,
+  .cateringScene-snowy-park {
+    /* snowy-park-mobile.svg 6e2339ab9d */
+    --scene-preview: url('data:image/webp;base64,UklGRpYAAABXRUJQVlA4IIoAAADwAwCdASoMABgAPrVKn0onJCKhsAgA4BaJYgCdACHeyxK0gnnXmD/wAP70HZpXLDfKXAVr+nWw8+QzKOaBDJN9LlIo1dKUWzzUQNqzdrWj5bVS1M6lTWiDulZCrOuTm349KJDdZYXn1fP4maRZHC+EaNFaiRdhVXggb0PXShm++HyAkIy0LwfeAAA=');
+  }
+
+  .homeCookieScene-timber-forest,
+  .cateringScene-timber-forest {
+    /* timber-forest-mobile.svg 94a28e5446 */
+    --scene-preview: url('data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAAAwBACdASoMABgAPrVIn0mnJCKhMAgA4BaJZQCsAYuQyWvruKJX1R35AdAA/u5KlZ88SQsAAmpxkCDLgbWyCfQJgdZ7Pg5/lTczOtIlP/HM8SNtYNE8n1/YISgC3RQauk3bYtaaL+f31zdsGv5ff4LWnvrYsO63aFZurfxLGIyKsYCNevaHqYAbomOImAAA');
+  }
+
+  .homeCookieScene-under-tree,
+  .cateringScene-under-tree {
+    /* girl-under-tree-sky-mobile-experimental.svg c1ef31bb61 */
+    --scene-preview: url('data:image/webp;base64,UklGRloAAABXRUJQVlA4IE4AAADQAwCdASoOABgAPrVKn0onJCKhsAgA4BaJZACdMoRIABNAW/K525AA/h8ogafb6HI/+Zo7g6Ida//zYHjXYLtyp6TW0NfmDXZXgXngAAA=');
+  }
+
+  .homeCookieScene-undersea,
+  .cateringScene-undersea {
+    /* undersea-deep-mobile.svg 03ad56066e */
+    --scene-preview: url('data:image/webp;base64,UklGRoYAAABXRUJQVlA4IHoAAACwBACdASoMABgAPrVQoUqnJSMhsAgA4BaJbACdMoR3Hugt/8FyxJxBeyrVhXGwAP7+AW8Ke4i2HKOunY7VbmYA+kotBqXWZqPzMc9H4WqWISQokz0M3/JM//lpM//nrH336fcC63zQKQJgahP918tomLxt3DnAAoAAAA==');
+  }
+}

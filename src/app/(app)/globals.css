@@ -3774,6 +3774,51 @@ body:has(.accountSceneryRoute) .siteHeaderShellRow {
   }
 }
 
+/* What a scenery shows until its painting arrives: its own base colour, then a copy of the
+   painting a few pixels across, stretched and blurred, with a slow sheen across it. The
+   colours and the small picture come from scenery-previews.css, by the scenery's class on
+   the section. The painting is opaque and sits above this, so it covers it when it loads. */
+.scenePreview {
+  background-color: var(--scene-base, transparent);
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+}
+
+.scenePreview::before {
+  background: var(--scene-preview, none) var(--scene-preview-at, center) / cover no-repeat;
+  content: '';
+  filter: blur(22px);
+  /* Wider than the box, so the blur has picture to draw from at the edges. */
+  inset: -8%;
+  position: absolute;
+}
+
+.scenePreview::after {
+  /* A band of light that crosses the picture, moved by transform so it costs nothing to
+     animate. It rests off the left edge, which is also where less motion leaves it. */
+  animation: scenePreviewSheen 1.7s ease-in-out 5;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 16%) 50%, transparent);
+  content: '';
+  inset: 0 auto 0 0;
+  position: absolute;
+  transform: translateX(-110%);
+  width: 45%;
+}
+
+@keyframes scenePreviewSheen {
+  to {
+    transform: translateX(230%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scenePreview::after {
+    animation: none;
+  }
+}
+
 .sceneryLoadingShell {
   background: var(--route-loading-background, #fff8f2);
   color: #172415;
