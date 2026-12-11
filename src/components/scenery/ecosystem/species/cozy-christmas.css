@@ -153,6 +153,30 @@
   animation: cozySpring 0.44s cubic-bezier(0.3, 0.7, 0.4, 1) both;
 }
 
+/* The jump up at the window, in three parts. Gathering: it sinks onto its haunches. */
+.ecoLayer[data-scene='cozy-christmas']
+  .ecoThing:is([data-species='house-cat'], [data-species='kitten'])[data-state='coil']
+  .ecoArt {
+  animation: cozyCoil 0.34s ease-out both;
+  transform-origin: 50% 100%;
+}
+
+/* In the air: long and thin along the way it is going, and itself again as it lands. */
+.ecoLayer[data-scene='cozy-christmas']
+  .ecoThing:is([data-species='house-cat'], [data-species='kitten'])[data-state='spring']
+  .ecoArt {
+  animation: cozyReach 0.6s ease-out both;
+  transform-origin: 50% 100%;
+}
+
+/* Landing: its legs take the weight. */
+.ecoLayer[data-scene='cozy-christmas']
+  .ecoThing:is([data-species='house-cat'], [data-species='kitten'])[data-state='alight']
+  .ecoArt {
+  animation: cozyAlight 0.26s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+  transform-origin: 50% 100%;
+}
+
 /* Scrabbling up the tree, a paw at a time. */
 .ecoLayer[data-scene='cozy-christmas']
   .ecoThing:is([data-species='house-cat'], [data-species='kitten'])[data-state='climb']
@@ -367,6 +391,48 @@
 
   35% {
     transform: scale(0.92, 1.12);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes cozyCoil {
+  from {
+    transform: scale(1, 1);
+  }
+
+  to {
+    transform: scale(1.07, 0.84);
+  }
+}
+
+@keyframes cozyReach {
+  0% {
+    transform: scale(1.07, 0.84);
+  }
+
+  22% {
+    transform: scale(1.15, 0.9);
+  }
+
+  78% {
+    transform: scale(1.05, 0.97);
+  }
+
+  100% {
+    transform: scale(1, 1);
+  }
+}
+
+@keyframes cozyAlight {
+  0% {
+    transform: scale(1.12, 0.8);
+  }
+
+  55% {
+    transform: scale(0.97, 1.05);
   }
 
   100% {

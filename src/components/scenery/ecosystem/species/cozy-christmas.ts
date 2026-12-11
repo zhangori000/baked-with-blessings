@@ -511,7 +511,19 @@ const Then = {
   zoom: 11,
 } as const
 
-const hopStates = new Set(['hopDown', 'hopIn', 'hopOut', 'hopUp', 'leap', 'pounce'])
+const hopStates = new Set(['hopDown', 'hopIn', 'hopOut', 'hopUp', 'leap', 'pounce', 'spring'])
+
+// The jump up at the window. A cat stands this far to one side of its place (in units), so
+// the jump goes up and across and can be read from the side.
+const springRun = 1.3
+// How far above where it is going a springing cat rises before it comes down onto it, in
+// units, and never more than this share of the height it has to gain.
+const springOver = 0.9
+const springOverShare = 0.35
+// How steeply its body points: nose up as it leaves, a little nose down as the front paws
+// land. In degrees.
+const springNoseUp = 58
+const springNoseDown = 14
 
 /** A jump from where it stands to `toX`, ending `toLift` above its floor line. */
 function startHop(
@@ -536,6 +548,44 @@ function startHop(
   faceTo(entity, toX)
   entity.tilt = 0
   enter(entity, world, state, 'run')
+}
+
+/**
+ * A spring up onto something higher (the couch seat, the windowsill). A hop is drawn as a
+ * bump on a straight line, which is fine for a short one, but going up a wall it looks like
+ * a lift. This one is thrown: fast off the ground, slowing as it rises, over the top a
+ * little above where it is going, and down onto it, with the body pointing the way it goes.
+ */
+function startSpring(
+  entity: EcoEntity,
+  world: EcoWorld,
+  toX: number,
+  toLift: number,
+  seconds: number,
+  then: number,
+) {
+  startHop(entity, world, 'spring', toX, toLift, 0, seconds, then)
+}
+
+/** Where a springing cat is, `share` of the way through its jump (0 to 1). */
+function springAt(entity: EcoEntity, world: EcoWorld, share: number) {
+  const data = entity.data
+  const from = data.hopLift ?? 0
+  const rise = Math.max((data.hopToLift ?? 0) - from, 1)
+  const over = Math.min(springOver * world.unit, rise * springOverShare)
+  // A thrown thing's height is `push * share - (pull / 2) * share²`. These are the push and
+  // the pull that put the top of the throw `over` above the landing and end exactly on it.
+  const pull = 2 * (rise + 2 * over) + 4 * Math.sqrt(over * (rise + over))
+  const push = rise + pull / 2
+  // Nose up almost at once, level as it comes over the top, nose down onto its front paws.
+  const levelling = clamp((share - 0.4) / 0.6, 0, 1)
+  const eased = levelling * levelling * (3 - 2 * levelling)
+
+  return {
+    lift: from + push * share - (pull / 2) * share * share,
+    tilt: -(springNoseUp - (springNoseUp + springNoseDown) * eased) * Math.min(1, share / 0.12),
+    x: (data.hopX ?? entity.x) + ((data.hopToX ?? entity.x) - (data.hopX ?? entity.x)) * share,
+  }
 }
 
 // ------------------------------------------------------------------ the tree and its ornaments
@@ -1389,6 +1439,7 @@ const candle: EcoSpecies = {
 // Up on something or inside something: not on the floor. (`paw` and `peer` are usually up on
 // the coffee table, and so is a cat looking at the candle there.)
 const perchStates = new Set([
+  'alight',
   'climb',
   'cling',
   'flinch',
@@ -1496,6 +1547,13 @@ function isCrowded(world: EcoWorld) {
   return places > 0 && world.count((other) => other.species === 'house-cat') > places
 }
 
+/**
+ * Where on the floor to stand to jump up to a place on the sill: a little short of it, on
+ * the side the cat is coming from, so the jump goes up and across.
+ */
+const springFrom = (entity: EcoEntity, world: EcoWorld, placeX: number | undefined) =>
+  placeX === undefined ? entity.x : placeX + (entity.x <= placeX ? -1 : 1) * world.unit * springRun
+
 /** Who has each place on the sill: sitting there, or on the way to it. Index 0 is place 1. */
 function sillSitters(world: EcoWorld, count: number) {
   const sitters: (EcoEntity | undefined)[] = Array.from({ length: count })
@@ -1591,6 +1649,7 @@ function letGo(entity: EcoEntity) {
   entity.tilt = 0
   data.bauble = 0
   data.perch = 0
+  data.seated = 0
   data.spot = 0
   data.tree = 0
   data.zBoost = 0
@@ -1883,7 +1942,7 @@ function decide(entity: EcoEntity, world: EcoWorld) {
     if (sill) {
       const goToWindow = () => {
         data.perch = perch
-        route(entity, world, sill.places[perch - 1] ?? entity.x, sill.depth)
+        route(entity, world, springFrom(entity, world, sill.places[perch - 1]), sill.depth)
         enter(entity, world, 'toSill', 'walk')
       }
 
@@ -1949,7 +2008,7 @@ function decide(entity: EcoEntity, world: EcoWorld) {
           entity,
           world,
           perch
-            ? (sill.places[perch - 1] ?? entity.x)
+            ? springFrom(entity, world, sill.places[perch - 1])
             : pick(watchers).x + pick([-1, 1]) * unit * 0.9,
           sill.depth,
         )
@@ -2280,6 +2339,44 @@ function stillWorthIt(entity: EcoEntity, world: EcoWorld) {
   }
 }
 
+/**
+ * The jump at the window, once the wiggle is done. From the floor it goes to the couch seat
+ * where its place is above the couch, and straight to the sill where it is not; from the
+ * seat it goes on up to the sill. A kitten with no place up there jumps anyway and misses.
+ */
+function springUp(entity: EcoEntity, world: EcoWorld) {
+  const data = entity.data
+  const sill = sillOf(world)
+  const at = sill?.places[(data.perch ?? 0) - 1]
+
+  if (!sill || (data.perch && at === undefined)) {
+    // The window is not there to jump at any more.
+    letGo(entity)
+    sitDown(entity, world)
+    return
+  }
+
+  if (at === undefined) {
+    // Much too high for a kitten. It has a go anyway.
+    data.gaze = 1
+    startHop(entity, world, 'hopUp', entity.x, 0, 3.4, 0.62, Then.flop)
+    return
+  }
+
+  const seat = sill.seat
+  const onSeat = Boolean(data.seated)
+
+  data.seated = 0
+
+  if (!onSeat && seat && at > seat.left && at < seat.right) {
+    // Two bounds: half the way across onto the seat, then the rest of the way up.
+    startSpring(entity, world, entity.x + (at - entity.x) * 0.5, seat.rise, 0.42, Then.seat)
+    return
+  }
+
+  startSpring(entity, world, at, sill.rise, onSeat ? 0.5 : 0.66, Then.sill)
+}
+
 function arrive(entity: EcoEntity, world: EcoWorld) {
   const unit = world.unit
   const data = entity.data
@@ -2387,25 +2484,15 @@ function arrive(entity: EcoEntity, world: EcoWorld) {
         return
       }
       break
-    case 'toSill': {
-      const sill = sillOf(world)
-
-      if (sill) {
-        const seat = sill.seat
-
-        if (!data.perch) {
-          // Much too high for a kitten. It has a go anyway.
-          data.gaze = 1
-          startHop(entity, world, 'hopUp', entity.x, 0, 3.4, 0.62, Then.flop)
-        } else if (seat && entity.x > seat.left && entity.x < seat.right) {
-          startHop(entity, world, 'hopUp', entity.x, seat.rise, 0.8, 0.4, Then.seat)
-        } else {
-          startHop(entity, world, 'hopUp', entity.x, sill.rise, 1.6, 0.74, Then.sill)
-        }
+    case 'toSill':
+      if (sillOf(world)) {
+        // Under the window. Down on its haunches, eyes on the sill, and a wiggle.
+        faceTo(entity, sillOf(world)?.places[(data.perch ?? 0) - 1] ?? entity.x)
+        data.stay = kitten ? between(0.5, 0.8) : between(0.4, 0.58)
+        enter(entity, world, 'coil', 'crouch')
         return
       }
       break
-    }
     case 'toSnug':
       if (target && isAsleep(target)) {
         goCurl(entity, world, Nap.snug)
@@ -2483,20 +2570,16 @@ function land(entity: EcoEntity, world: EcoWorld) {
         return
       }
       break
-    case Then.seat: {
-      const sill = sillOf(world)
-
-      if (sill) {
-        startHop(entity, world, 'hopUp', entity.x, sill.rise, 1.1, 0.46, Then.sill)
-        return
-      }
-      break
-    }
+    case Then.seat:
+      // On the couch for a moment: gathers itself again and goes on up.
+      data.seated = 1
+      data.stay = between(0.14, 0.22)
+      enter(entity, world, 'coil', 'crouch')
+      return
     case Then.sill:
-      // A cat settles in for a good while, and for longer when there are more cats than
-      // places (nobody gives one up). A kitten fidgets and is off again sooner.
-      data.stay = (kitten ? between(12, 22) : between(22, 50)) * (isCrowded(world) ? 2 : 1)
-      enter(entity, world, 'watch', 'back')
+      // Lands on all fours, and only then turns to the window.
+      data.stay = 0.26
+      enter(entity, world, 'alight', 'crouch')
       return
     case Then.table:
       if (target && target.species === 'candle') {
@@ -2567,15 +2650,28 @@ function tickFeline(entity: EcoEntity, world: EcoWorld, dt: number) {
   if (hopStates.has(entity.state)) {
     const share = clamp(entity.t / (data.hopFor ?? 0.5), 0, 1)
 
-    entity.x =
-      (data.hopX ?? entity.x) + ((data.hopToX ?? entity.x) - (data.hopX ?? entity.x)) * share
-    entity.lift =
-      (data.hopLift ?? 0) +
-      ((data.hopToLift ?? 0) - (data.hopLift ?? 0)) * share +
-      (data.hopPeak ?? 0) * 4 * share * (1 - share)
+    if (entity.state === 'spring') {
+      const at = springAt(entity, world, share)
+
+      entity.x = at.x
+      entity.lift = at.lift
+      entity.tilt = at.tilt
+    } else {
+      entity.x =
+        (data.hopX ?? entity.x) + ((data.hopToX ?? entity.x) - (data.hopX ?? entity.x)) * share
+      entity.lift =
+        (data.hopLift ?? 0) +
+        ((data.hopToLift ?? 0) - (data.hopLift ?? 0)) * share +
+        (data.hopPeak ?? 0) * 4 * share * (1 - share)
+    }
 
     if (share >= 1) {
       entity.lift = data.hopToLift ?? 0
+
+      if (entity.state === 'spring') {
+        entity.tilt = 0
+      }
+
       land(entity, world)
     }
     return
@@ -3072,6 +3168,37 @@ function tickFeline(entity: EcoEntity, world: EcoWorld, dt: number) {
         sitDown(entity, world, between(0.4, 1))
       }
       break
+    case 'coil':
+      // Gathered to jump: nose lifting towards the sill, haunches wiggling.
+      entity.tilt = -7 * Math.min(1, entity.t / 0.16) + Math.sin(entity.t * 36) * 1.5
+
+      if (expired(entity, 'stay', dt)) {
+        springUp(entity, world)
+      }
+      break
+    case 'alight': {
+      // Just landed on the sill, low on all four feet.
+      const sill = sillOf(world)
+      const at = sill?.places[(data.perch ?? 0) - 1]
+
+      if (sill && at !== undefined) {
+        entity.x = at
+        data.depth = sill.depth
+        entity.lift = sill.rise
+      }
+
+      if (expired(entity, 'stay', dt)) {
+        // A cat settles in for a good while, and for longer when there are more cats than
+        // places (nobody gives one up). A kitten fidgets and is off again sooner.
+        data.stay = (kitten ? between(12, 22) : between(22, 50)) * (isCrowded(world) ? 2 : 1)
+        enter(entity, world, 'watch', 'back')
+        // Seen from behind, the cat's picture sits a little lower: its tail hangs past the sill.
+        if (sill) {
+          entity.lift = sill.rise - world.heightOf(entity) * backSeat[kindOf(entity)]!
+        }
+      }
+      break
+    }
     case 'watch': {
       // On the sill with its back to the room, watching the snow come down.
       const sill = sillOf(world)

@@ -250,8 +250,9 @@ describe('Cozy Christmas scenery', () => {
     // The count got near the top and was cleared when the tree went.
     expect(most).toBeGreaterThanOrEqual(6)
     expect(room.tallies[milestone?.tally ?? '']).toBeLessThan(8)
-    // Every cat on the floor took fright.
-    expect(fall).toContain('house-cat:startle')
+    // Whoever was on the floor took fright. (Which of them that is depends on the run: the
+    // cats on the sill only flick an ear, and one in a box ducks.)
+    expect([...fall].some((state) => state.endsWith(':startle'))).toBe(true)
     expect(hungOrnaments(room)).toBe(0)
 
     const after = watch(
@@ -287,6 +288,49 @@ describe('Cozy Christmas scenery', () => {
       watch(room, 20)
       expect(onTheSill(room).length, `${width}x${height}`).toBeGreaterThan(0)
     }
+  })
+
+  it('jumps up to the windowsill with a crouch, a spring and a landing on all fours', () => {
+    const room = openRoom(1280, 860, 16)
+    const states: string[] = []
+    let jumper: (typeof room.entities)[number] | undefined
+    let highest = 0
+    let steepest = 0
+    let landedAt = 0
+
+    for (let step = 0; step < 40 / frame && jumper?.state !== 'watch'; step += 1) {
+      room.step(frame)
+      jumper ??= room.entities.find(
+        (entity) => entity.species === 'house-cat' && entity.state === 'toSill',
+      )
+
+      if (!jumper) {
+        continue
+      }
+
+      if (states.at(-1) !== jumper.state) {
+        states.push(jumper.state)
+      }
+
+      if (jumper.state === 'spring') {
+        highest = Math.max(highest, jumper.lift)
+        steepest = Math.min(steepest, jumper.tilt)
+      }
+
+      if (jumper.state === 'alight') {
+        landedAt = jumper.lift
+        expect(jumper.tilt).toBe(0)
+      }
+    }
+
+    // Walks under the window, gathers itself, springs (twice where the couch is in the way,
+    // with a moment on the seat between), lands low, and only then turns to the snow.
+    expect(states.slice(0, 3)).toEqual(['toSill', 'coil', 'spring'])
+    expect(states.slice(-3)).toEqual(['spring', 'alight', 'watch'])
+    // It goes over the top of the sill and comes down onto it, nose up on the way.
+    expect(landedAt).toBeGreaterThan(0)
+    expect(highest).toBeGreaterThan(landedAt + 4)
+    expect(steepest).toBeLessThan(-40)
   })
 
   it('fills the windowsill side by side when the room is full of cats', () => {
