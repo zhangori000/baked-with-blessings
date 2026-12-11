@@ -1230,7 +1230,11 @@ export function HomeCookieCarousel({
       } homeCookieScene-${sceneTone}`}
       style={sectionStyle}
     >
-      <div className="homeCookieBackdrop absolute inset-0" />
+      <div
+        className={`homeCookieBackdrop absolute inset-0${
+          sceneVariant === 'scenery' ? ' scenePreview' : ''
+        }`}
+      />
 
       {sceneVariant === 'grassland' ? (
         <div aria-hidden="true" className="homeCookiePaperStage homeCookiePaperStage--sky">
@@ -1739,9 +1743,14 @@ export function HomeCookieCarousel({
           width: 100vw;
         }
 
-        .homeCookieShowcase--scenery,
-        .homeCookieShowcase--scenery .homeCookieBackdrop {
+        .homeCookieShowcase--scenery {
           background: transparent;
+        }
+
+        /* Until the painting arrives the backdrop shows the scenery's own colours
+           (.scenePreview in globals.css), not the page's pale blue. */
+        .homeCookieShowcase--scenery .homeCookieBackdrop {
+          background: var(--scene-base, transparent);
         }
 
         .homeCookieShowcase--scenery {

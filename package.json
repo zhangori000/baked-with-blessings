@@ -25,6 +25,7 @@
     "dev:payload-hmr": "cross-env NODE_OPTIONS=\"--no-deprecation --max-old-space-size=8000\" next dev --webpack --no-server-fast-refresh",
     "dev:prod": "cross-env NODE_OPTIONS=--no-deprecation rm -rf .next && pnpm build && pnpm start",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
+    "generate:scenery-previews": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/generate-scenery-previews.ts",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
     "ii": "cross-env NODE_OPTIONS=--no-deprecation pnpm --ignore-workspace install",
     "import:cookie-media": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/import-cookie-media.ts",

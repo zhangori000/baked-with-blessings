@@ -11,6 +11,7 @@ import { getServerSideURL } from '@/utilities/getURL'
 import { defaultSocialImage, siteDescription, siteName } from '@/utilities/siteMetadata'
 import { Patrick_Hand, Rubik } from 'next/font/google'
 import './globals.css'
+import '@/components/scenery/scenery-previews.css'
 
 export const metadata: Metadata = {
   description: siteDescription,

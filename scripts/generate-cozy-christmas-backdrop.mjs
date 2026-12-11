@@ -10,6 +10,9 @@
 // After changing a part or a layout below, run:
 //
 //   node scripts/generate-cozy-christmas-backdrop.mjs
+//   pnpm generate:scenery-previews
+//
+// (The second remakes the blurred copy of the room that shows before the painting arrives.)
 //
 // It also writes the pictures that are laid over the paintings to make parts of them move:
 //   - cozy-christmas-candles.svg and -candles-mobile.svg: a flickering flame and a breathing

@@ -58,6 +58,13 @@ const backdropByScene: Partial<Record<SceneTone, Backdrop>> = {
 type Box = { height: number; width: number }
 
 /**
+ * Which part of a scenery's painting is kept when it is cropped top and bottom, as the
+ * `object-position` the pages use: 0 is the top edge, 1 the bottom. A scenery with no entry
+ * here is centred.
+ */
+export const backdropFocus = (scene: SceneTone) => backdropByScene[scene]?.focus ?? 0.5
+
+/**
  * How a scene's backdrop painting sits in a box it fills (`object-fit: cover`, centred
  * sideways): its scale, and where the painting's top-left corner lands, in pixels. A point
  * painted at (x, y) is on screen at (`left + x * scale`, `top + y * scale`). Returns null for

@@ -1765,6 +1765,7 @@ export function MenuHero({
       }
     >
       <div className="cateringHeroBackdrop">
+        <div aria-hidden="true" className="scenePreview" />
         <DecorativeSceneImage
           className="cateringSceneSky cateringHeroSky"
           fit="cover"
