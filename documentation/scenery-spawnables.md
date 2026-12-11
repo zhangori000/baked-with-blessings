@@ -36,6 +36,8 @@ A frozen copy of the repo from just before the winter work is tagged `sceneries-
 - `src/components/scenery/SceneSpawnLayer.tsx`: renders sprites. Ground motions (`gallop`, `sprout`) go in the ground layer; everything else goes in the sky layer.
 - `public/spawnables/*.svg`: the art.
 
+**Browsers keep scene art for five minutes.** A creature changes its picture every time it changes pose, and a file in `/public` is normally sent with "ask the server every time". Chrome does exactly that: a North Pole scene with 138 things sent about 150 requests a minute for pictures it already had, and each pose waited for the answer. So in production `next.config.ts` sends `/spawnables`, `/sceneries`, `/clouds` and `/flowers` with `Cache-Control: public, max-age=300`, and a scene asks for each picture once. The lifetime is short on purpose: a redrawn picture keeps its file name, so a visitor who saw the old one can keep seeing it for up to five minutes after a deploy. Development sends no lifetime, so an edited picture shows on reload.
+
 ## Living ecosystem
 
 Some sceneries have creatures instead of plain sprites. Each one runs a small state machine, reacts to the others, and can die. When one dies, its tray count goes down.
