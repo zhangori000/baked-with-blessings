@@ -1,7 +1,13 @@
+import configPromise from '@payload-config'
 import type { Metadata } from 'next'
+import { ArrowRight, ChefHat, HeartHandshake, MessageCircle, ShoppingBag, Star } from 'lucide-react'
+import Link from 'next/link'
+import { notFound } from 'next/navigation'
+import { getPayload } from 'payload'
 
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
-import { BakeryAction } from '@/design-system/bakery'
+import { getHolidayNotice } from '@/features/holiday/holidaySpecial'
+import type { PaymentCollectionMode } from '@/globals/StoreSettings'
 import {
   businessCity,
   businessState,
@@ -11,30 +17,35 @@ import {
   serviceAreaShort,
   socialProfiles,
 } from '@/utilities/businessInfo'
-import { contactHref, menuHref } from '@/utilities/routes'
-import { getServerSideURL } from '@/utilities/getURL'
 import { getSitePages } from '@/utilities/getSitePages'
+import { getServerSideURL } from '@/utilities/getURL'
+import {
+  blessingBoxesHref,
+  cateringMenuHref,
+  contactHref,
+  flavorVoteHref,
+  menuHref,
+  reviewsHref,
+} from '@/utilities/routes'
 import { siteName } from '@/utilities/siteMetadata'
-import { MessageCircle, ShoppingBag } from 'lucide-react'
-import { Cormorant_Garamond } from 'next/font/google'
-import Link from 'next/link'
-import { notFound } from 'next/navigation'
+import { getPaymentCollectionMode } from '@/utilities/storeSettings'
 
-import { AboutComic } from './AboutComic'
-import { AboutSceneryHero } from './AboutSceneryHero.client'
+import { SceneryPageHero } from '../menu/_components/scenery-page-hero.client'
+import { queryRegularOrderItems } from '../menu/regularOrderQueries'
+import { AboutSteps } from './AboutSteps.client'
+import '@/design-system/bakery/press-button.css'
 import '../menu/_components/catering-menu-hero.css'
 import './about.css'
-
-const aboutSerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-about-serif',
-  weight: ['500', '600', '700'],
-})
 
 export const metadata: Metadata = {
   description: `${siteName} is a home-based cookie bakery in ${businessCity}, ${businessState}. You order, we bake a small batch, and we meet up for a local pickup or hand-off.`,
   title: 'About & how it works',
+}
+
+const payingText: Record<PaymentCollectionMode, string> = {
+  both: 'Pay by card or Venmo now, or pay when you pick them up.',
+  payAtPickup: 'You pay when you pick them up.',
+  payNow: 'Pay by card or Venmo at checkout.',
 }
 
 export default async function AboutPage() {
@@ -43,7 +54,14 @@ export default async function AboutPage() {
     notFound()
   }
 
-  const initialSceneryTone = await getMenuSceneToneFromCookies()
+  const payload = await getPayload({ config: configPromise })
+  const [initialSceneryTone, paymentMode, { items }] = await Promise.all([
+    getMenuSceneToneFromCookies(),
+    getPaymentCollectionMode(payload),
+    queryRegularOrderItems(payload),
+  ])
+  const cookie = items[0]
+  const holiday = getHolidayNotice()
   const siteURL = getServerSideURL()
 
   const structuredData = {
@@ -71,8 +89,32 @@ export default async function AboutPage() {
     sameAs: [socialProfiles.instagram, socialProfiles.tiktok],
   }
 
+  const waysIn = [
+    {
+      enabled: sitePages.blessingBoxesEnabled,
+      href: blessingBoxesHref,
+      Icon: HeartHandshake,
+      text: 'Vote for who gets our next boxes of cookies.',
+      title: 'Blessing Boxes',
+    },
+    {
+      enabled: sitePages.flavorVoteEnabled,
+      href: flavorVoteHref,
+      Icon: ChefHat,
+      text: 'Help decide what we bake next.',
+      title: 'Your flavor ideas',
+    },
+    {
+      enabled: sitePages.reviewsEnabled,
+      href: reviewsHref,
+      Icon: Star,
+      text: 'See what people say about the cookies.',
+      title: 'Reviews',
+    },
+  ].filter((way) => way.enabled)
+
   return (
-    <div className={`aboutTypography ${aboutSerif.variable}`}>
+    <div className="aboutPage">
       <script
         type="application/ld+json"
         // Structured data for local SEO — service-area business, no street address.
@@ -80,73 +122,101 @@ export default async function AboutPage() {
       />
 
       <div className="cateringMenuExperience" style={{ fontFamily: 'var(--font-rounded-body)' }}>
-        <AboutSceneryHero initialSceneryTone={initialSceneryTone} />
+        <SceneryPageHero
+          eyebrow={`${businessCity}, ${businessStateFull}`}
+          initialSceneryTone={initialSceneryTone}
+          summary="No storefront, no fixed hours. You order, we bake a small batch, and we meet up to hand it over."
+          title="How it works"
+        />
 
-        <section className="aboutContent">
-          <div className="container aboutContentInner">
-            <div className="aboutHook">
-              <h2 className="aboutHookLead">
-                Ever get one of those random cravings for a sweet treat?
-              </h2>
-              <p className="aboutHookSub">
-                Same, so we bake the fix. Everything&apos;s homemade from scratch with real
-                ingredients (no preservatives, no factory shortcuts), straight from our kitchen to
-                your hands.
-              </p>
-            </div>
-            <AboutComic />
+        <section className="aboutPaper">
+          <div className="container aboutBody">
+            <h2 className="aboutHeading">From our oven to your hands</h2>
+            <AboutSteps
+              cookie={cookie ? { fallbackSrc: cookie.bodyFallbackSrc, image: cookie.image } : null}
+              payingText={payingText[paymentMode]}
+            />
 
-            <div className="aboutGist">
-              <div className="aboutGistCopy">
-                <h2 className="aboutHeading">We&apos;re just getting started</h2>
-                <p>It&apos;s a real home kitchen, not a factory. Small batches, real ingredients, baked the day they go out.</p>
-                <p>
-                  We&apos;re figuring it out as we grow, with farmers markets and pop-ups on the way.
-                  Thanks for being early.
-                </p>
+            <h2 className="aboutHeading">Good to know</h2>
+            <dl className="aboutAnswers">
+              {holiday ? (
+                <div>
+                  <dt>When are the holiday pickups?</dt>
+                  {holiday.pickupLines.map((pickupLine) => (
+                    <dd key={pickupLine}>{pickupLine}</dd>
+                  ))}
+                </div>
+              ) : null}
+              <div>
+                <dt>Is last minute okay?</dt>
+                <dd>Ask us. Last minute or planned ahead, we&apos;re flexible.</dd>
               </div>
-              <ul className="aboutFacts" aria-label="The basics">
-                <li>Homemade from scratch with real ingredients</li>
-                <li>Home kitchen in {businessCity}, {businessState}</li>
-                <li>Local pickup and meetup, no shipping</li>
-                <li>Last-minute or planned ahead, we&apos;re flexible</li>
-              </ul>
-            </div>
+              <div>
+                <dt>Do you ship?</dt>
+                <dd>No, just local pickup or a meetup.</dd>
+              </div>
+              <div>
+                <dt>Are you feeding a crowd?</dt>
+                <dd>
+                  <Link href={cateringMenuHref}>Catering</Link>
+                  {' comes in any flavor we’ve ever baked.'}
+                </dd>
+              </div>
+              <div>
+                <dt>Any allergies?</dt>
+                <dd>
+                  Tell us before you order. Our home kitchen also handles wheat, eggs, dairy, nuts
+                  and soy. {cottageFoodDisclosure}
+                </dd>
+              </div>
+              <div>
+                <dt>Where can we meet?</dt>
+                <dd>
+                  {serviceAreaShort}, like {serviceAreaCities.slice(1, -1).join(', ')} and{' '}
+                  {serviceAreaCities.at(-1)}.
+                </dd>
+              </div>
+            </dl>
 
-            <div className="aboutWhere">
-              <p className="aboutWhereLabel">Easy to meet around</p>
-              <ul className="aboutChips" aria-label="Hand-off areas">
-                {serviceAreaCities.map((city) => (
-                  <li key={city}>{city}</li>
-                ))}
-              </ul>
-            </div>
+            {waysIn.length ? (
+              <>
+                <h2 className="aboutHeading">You have a say, too</h2>
+                <ul className="aboutWays">
+                  {waysIn.map(({ href, Icon, text, title }) => (
+                    <li key={href}>
+                      <Link className="aboutWay" href={href}>
+                        <Icon aria-hidden="true" size={26} strokeWidth={2.2} />
+                        <span>
+                          <strong>{title}</strong>
+                          <span>{text}</span>
+                        </span>
+                        <ArrowRight aria-hidden="true" size={20} strokeWidth={2.6} />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            ) : null}
 
-            <p className="aboutFinePrint">
-              Baked in a home kitchen that also handles wheat, eggs, dairy, nuts, and soy, so
-              please tell us about any allergies. {cottageFoodDisclosure}
-            </p>
-          </div>
-        </section>
-
-        <section className="aboutCta">
-          <div className="container aboutCtaInner">
-            <h2 className="aboutCtaTitle">Hungry yet?</h2>
-            <p className="aboutCtaSub">Go pick out some cookies and we&apos;ll handle the rest.</p>
-            <div className="aboutActions">
-              <BakeryAction as={Link} href={menuHref} size="lg" variant="primary">
-                <ShoppingBag className="h-4 w-4" />
-                <span>See the menu</span>
-              </BakeryAction>
-              <BakeryAction
-                as={Link}
-                end={<MessageCircle className="h-4 w-4" />}
-                href={contactHref}
-                size="lg"
-                variant="secondary"
-              >
-                Say hi
-              </BakeryAction>
+            <div className="aboutClosing">
+              <div>
+                <h2 className="aboutClosingTitle">Hungry yet?</h2>
+                <p>We&apos;re just getting started. Thanks for being early.</p>
+              </div>
+              <div className="aboutClosingActions">
+                <Link
+                  className="bakeryPressButton aboutClosingAction"
+                  data-tone="sun"
+                  href={menuHref}
+                >
+                  <ShoppingBag aria-hidden="true" size={18} strokeWidth={2.6} />
+                  See the menu
+                </Link>
+                <Link className="bakeryPressButton aboutClosingAction" href={contactHref}>
+                  <MessageCircle aria-hidden="true" size={18} strokeWidth={2.6} />
+                  Say hi
+                </Link>
+              </div>
             </div>
           </div>
         </section>

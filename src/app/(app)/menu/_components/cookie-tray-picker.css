@@ -231,47 +231,6 @@
   grid-template-columns: auto minmax(0, 1fr);
 }
 
-.cookieTrayStep,
-.cookieTraySize,
-.cookieTrayAdd {
-  --edge: 0.26rem;
-  --face: var(--tray-paper);
-
-  align-items: center;
-  background: var(--face);
-  border: 0;
-  border-radius: 999px;
-  box-shadow: 0 var(--edge) 0 color-mix(in srgb, var(--face) 62%, var(--tray-ink));
-  color: var(--tray-ink);
-  cursor: pointer;
-  display: flex;
-  font-family: var(--font-rounded-display);
-  font-weight: 800;
-  justify-content: center;
-  line-height: 1;
-  margin-bottom: 0.26rem;
-  transition:
-    box-shadow 110ms ease,
-    opacity 160ms ease,
-    transform 110ms ease;
-}
-
-.cookieTrayStep:active:not(:disabled),
-.cookieTraySize:active,
-.cookieTraySize[aria-pressed='true'],
-.cookieTrayAdd:active {
-  --edge: 0.06rem;
-
-  transform: translateY(0.2rem);
-}
-
-.cookieTrayStep:focus-visible,
-.cookieTraySize:focus-visible,
-.cookieTrayAdd:focus-visible {
-  outline: 3px solid var(--tray-accent);
-  outline-offset: 3px;
-}
-
 .cookieTrayStepper {
   align-items: center;
   display: flex;
@@ -280,11 +239,6 @@
 .cookieTrayStep {
   height: 3rem;
   width: 3rem;
-}
-
-.cookieTrayStep:disabled {
-  cursor: not-allowed;
-  opacity: 0.4;
 }
 
 .cookieTrayCount {
@@ -317,11 +271,6 @@
   gap: 0.5rem;
   min-height: 2.9rem;
   padding: 0.4rem 0.9rem;
-}
-
-.cookieTraySize[aria-pressed='true'],
-.cookieTrayAdd {
-  --face: var(--tray-accent);
 }
 
 .cookieTrayAdd {
@@ -468,10 +417,7 @@
 @media (prefers-reduced-motion: reduce) {
   .cookieTraySpot,
   .cookieTraySpot .cookieTrayCookie,
-  .cookieTrayCountNumber,
-  .cookieTrayStep,
-  .cookieTraySize,
-  .cookieTrayAdd {
+  .cookieTrayCountNumber {
     animation-delay: 0ms !important;
     animation-duration: 1ms !important;
     transition-duration: 1ms !important;

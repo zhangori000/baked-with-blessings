@@ -1,0 +1,56 @@
+/* A chunky button with a solid edge that presses in. Add `data-tone="sun"` for
+   the main action. The size and the font size come from wherever it is used, and
+   so does `--press-focus` where yellow would not show up as a focus ring. */
+
+.bakeryPressButton {
+  --press-edge: 0.26rem;
+  --press-face: var(--bakery-color-cream-50);
+  --press-ink: var(--route-loading-banner-color, var(--bakery-color-action-bg));
+
+  align-items: center;
+  background: var(--press-face);
+  border: 0;
+  border-radius: 999px;
+  box-shadow: 0 var(--press-edge) 0 color-mix(in srgb, var(--press-face) 62%, var(--press-ink));
+  color: var(--press-ink);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--font-rounded-display);
+  font-weight: 800;
+  justify-content: center;
+  line-height: 1;
+  margin-bottom: 0.26rem;
+  text-decoration: none;
+  transition:
+    box-shadow 110ms ease,
+    opacity 160ms ease,
+    transform 110ms ease;
+}
+
+.bakeryPressButton[data-tone='sun'],
+.bakeryPressButton[aria-pressed='true'] {
+  --press-face: var(--bakery-color-sun-yellow);
+}
+
+.bakeryPressButton:active:not(:disabled),
+.bakeryPressButton[aria-pressed='true'] {
+  --press-edge: 0.06rem;
+
+  transform: translateY(0.2rem);
+}
+
+.bakeryPressButton:focus-visible {
+  outline: 3px solid var(--press-focus, var(--bakery-color-sun-yellow));
+  outline-offset: 3px;
+}
+
+.bakeryPressButton:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bakeryPressButton {
+    transition-duration: 1ms;
+  }
+}

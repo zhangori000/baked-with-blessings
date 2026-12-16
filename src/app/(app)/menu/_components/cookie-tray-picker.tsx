@@ -9,6 +9,7 @@ import { Price } from '@/components/Price'
 
 import type { RegularOrderItem, RegularOrderSize } from './catering-menu-types'
 
+import '@/design-system/bakery/press-button.css'
 import './cookie-tray-picker.css'
 
 const MAX_QUANTITY = 50
@@ -135,7 +136,7 @@ export function CookieTrayPicker({
             {sizes.map((size) => (
               <button
                 aria-pressed={size.value === selectedSize.value}
-                className="cookieTraySize"
+                className="bakeryPressButton cookieTraySize"
                 key={size.value}
                 onClick={() => onSizeChange(size.value)}
                 type="button"
@@ -151,7 +152,7 @@ export function CookieTrayPicker({
           <div className="cookieTrayStepper">
             <button
               aria-label={`One fewer ${item.title}`}
-              className="cookieTrayStep"
+              className="bakeryPressButton cookieTrayStep"
               disabled={quantity <= 1 || phase === 'leaving'}
               onClick={() => changeQuantity(quantity - 1)}
               type="button"
@@ -165,7 +166,7 @@ export function CookieTrayPicker({
             </span>
             <button
               aria-label={`One more ${item.title}`}
-              className="cookieTrayStep"
+              className="bakeryPressButton cookieTrayStep"
               disabled={quantity >= MAX_QUANTITY || phase === 'leaving'}
               onClick={() => changeQuantity(quantity + 1)}
               type="button"
@@ -177,7 +178,8 @@ export function CookieTrayPicker({
           <button
             aria-busy={isPending}
             aria-label={`Add ${quantity} ${sizes.length > 1 ? `${selectedSize.label} ` : ''}${item.title} to cart`}
-            className="cookieTrayAdd"
+            className="bakeryPressButton cookieTrayAdd"
+            data-tone="sun"
             onClick={add}
             type="button"
           >
