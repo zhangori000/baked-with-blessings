@@ -33,6 +33,7 @@ import {
   claimQueuedDeliveries,
   emptyChannelTally,
   failInterruptedDeliveries,
+  finishDelivery,
   type QueuedRecipient,
   queueDeliveries,
   tallyDeliveries,
@@ -306,7 +307,7 @@ type AudienceCustomer = Pick<Customer, 'email' | 'emailOk' | 'id' | 'phone' | 's
 
 /** The address a customer should get this channel at right now, or null if they said no. */
 export const currentAddressFor = (
-  customer: AudienceCustomer | undefined,
+  customer: AudienceCustomer | null,
   channel: BakeryUpdateChannel,
 ): null | string => {
   if (!customer) {
@@ -581,44 +582,34 @@ export const buildBakeryUpdateEmailFor = ({
   to,
 })
 
-const markDelivery = (
-  payload: Payload,
-  id: number,
-  data: {
-    address?: string
-    error?: string
-    providerMessageId?: string
-    status: 'failed' | 'sent' | 'skipped'
-  },
-) =>
-  payload.update({
-    collection: 'bakery-update-deliveries',
-    data,
-    depth: 0,
-    id,
-    overrideAccess: true,
-  })
-
 const deliverOne = async ({
   context,
-  customer,
   delivery,
   payload,
   senders,
 }: {
   context: SendContext
-  customer: AudienceCustomer | undefined
   delivery: ClaimedDelivery
   payload: Payload
   senders: BakeryUpdateSenders
 }) => {
-  // Consent is checked again at send time: a STOP or unsubscribe after the
-  // owner pressed Send still wins.
+  // Looked up again right before each send: a STOP, an unsubscribe or a deleted
+  // customer after the owner pressed Send still wins.
+  const customer = await payload.findByID({
+    collection: 'customers',
+    depth: 0,
+    disableErrors: true,
+    id: delivery.customerID,
+    overrideAccess: true,
+    select: { email: true, emailOk: true, phone: true, smsOk: true },
+  })
   const address = currentAddressFor(customer, delivery.channel)
 
-  if (!address || !customer) {
-    await markDelivery(payload, delivery.id, {
+  if (!address) {
+    await finishDelivery({
       error: 'Turned off before this was sent.',
+      id: delivery.id,
+      payload,
       status: 'skipped',
     })
     return
@@ -634,33 +625,21 @@ const deliverOne = async ({
             buildBakeryUpdateEmailFor({
               context,
               to: address,
-              unsubscribeURL: `${context.serverURL}/api/customer-auth/email-unsubscribe?token=${createEmailUnsubscribeToken(customer.id)}`,
+              unsubscribeURL: `${context.serverURL}/api/customer-auth/email-unsubscribe?token=${createEmailUnsubscribeToken(delivery.customerID)}`,
             }),
           )
   } catch (error) {
     outcome = { error: errorMessage(error), ok: false }
   }
 
-  await markDelivery(
+  await finishDelivery({
+    address,
+    id: delivery.id,
     payload,
-    delivery.id,
-    outcome.ok
-      ? { address, providerMessageId: outcome.providerMessageId, status: 'sent' }
-      : { address, error: outcome.error.slice(0, 300), status: 'failed' },
-  )
-}
-
-const loadCustomers = async (payload: Payload, ids: number[]) => {
-  const result = await payload.find({
-    collection: 'customers',
-    depth: 0,
-    overrideAccess: true,
-    pagination: false,
-    select: { email: true, emailOk: true, phone: true, smsOk: true },
-    where: { id: { in: ids } },
+    ...(outcome.ok
+      ? { providerMessageId: outcome.providerMessageId, status: 'sent' }
+      : { error: outcome.error.slice(0, 300), status: 'failed' }),
   })
-
-  return new Map(result.docs.map((customer) => [customer.id, customer as AudienceCustomer]))
 }
 
 /**
@@ -714,19 +693,8 @@ export const continueBakeryUpdate = async ({
       break
     }
 
-    const customers = await loadCustomers(
-      payload,
-      claimed.map((delivery) => delivery.customerID),
-    )
-
     for (const delivery of claimed) {
-      await deliverOne({
-        context,
-        customer: customers.get(delivery.customerID),
-        delivery,
-        payload,
-        senders,
-      })
+      await deliverOne({ context, delivery, payload, senders })
     }
   }
 

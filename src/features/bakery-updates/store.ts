@@ -5,9 +5,12 @@ import type { Payload } from 'payload'
 import type { BakeryUpdateChannel } from './content'
 
 /*
- * The three queries here need guarantees the Payload Local API does not give:
- * "insert unless it already exists" and "claim rows no other request has
- * claimed". Everything else goes through Payload.
+ * The queries here need guarantees the Payload Local API does not give:
+ * "insert unless it already exists", "claim rows no other request has claimed",
+ * and "update it if it is still there". Everything else goes through Payload.
+ *
+ * Deleting a customer deletes their rows too, and that can happen at any moment
+ * during a send. It must never stop the messages to everyone else.
  */
 
 export type DeliveryStatus = 'failed' | 'queued' | 'sending' | 'sent' | 'skipped'
@@ -39,7 +42,11 @@ export const emptyChannelTally = (): ChannelTally => ({
   total: 0,
 })
 
-/** Safe to call again for the same update: existing rows are left alone. */
+/**
+ * Safe to call again for the same update: existing rows are left alone. Anyone
+ * deleted since the recipients were looked up is left out, and the lock keeps
+ * the rest from being deleted until their rows are saved.
+ */
 export const queueDeliveries = async ({
   channel,
   payload,
@@ -56,17 +63,23 @@ export const queueDeliveries = async ({
   for (let index = 0; index < recipients.length; index += insertChunkSize) {
     const chunk = recipients.slice(index, index + insertChunkSize)
     const values = sql.join(
-      chunk.map(
-        (recipient) =>
-          sql`(${updateID}, ${recipient.customerID}, ${channel}, ${recipient.address}, 'queued')`,
-      ),
+      chunk.map((recipient) => sql`(${recipient.customerID}::int, ${recipient.address}::varchar)`),
       sql`, `,
     )
 
     await drizzle.execute(sql`
       INSERT INTO "bakery_update_deliveries"
         ("bakery_update_id", "customer_id", "channel", "address", "status")
-      VALUES ${values}
+      SELECT
+        ${updateID}::int,
+        "customers"."id",
+        ${channel}::"enum_bakery_update_deliveries_channel",
+        "recipients"."address",
+        'queued'::"enum_bakery_update_deliveries_status"
+      FROM (VALUES ${values}) AS "recipients" ("customer_id", "address")
+      JOIN "customers" ON "customers"."id" = "recipients"."customer_id"
+      ORDER BY "customers"."id"
+      FOR KEY SHARE OF "customers"
       ON CONFLICT ("bakery_update_id", "customer_id", "channel") DO NOTHING
     `)
   }
@@ -107,6 +120,34 @@ export const claimQueuedDeliveries = async ({
       id: Number(row.id),
     }))
     .sort((a, b) => a.id - b.id)
+}
+
+/** Records how one message ended. Does nothing if its customer was deleted meanwhile. */
+export const finishDelivery = async ({
+  address,
+  error,
+  id,
+  payload,
+  providerMessageId,
+  status,
+}: {
+  address?: string
+  error?: string
+  id: number
+  payload: Payload
+  providerMessageId?: string
+  status: 'failed' | 'sent' | 'skipped'
+}) => {
+  await getDrizzle(payload).execute(sql`
+    UPDATE "bakery_update_deliveries"
+    SET
+      "address" = COALESCE(${address ?? null}, "address"),
+      "error" = ${error ?? null},
+      "provider_message_id" = ${providerMessageId ?? null},
+      "status" = ${status},
+      "updated_at" = now()
+    WHERE "id" = ${id}
+  `)
 }
 
 export const interruptedDeliveryError = 'Sending stopped partway. This one may not have gone out.'

@@ -24,7 +24,11 @@ import {
   startBakeryUpdate,
 } from '@/features/bakery-updates/service'
 import type { Media } from '@/payload-types'
-import { claimQueuedDeliveries, interruptedDeliveryError } from '@/features/bakery-updates/store'
+import {
+  claimQueuedDeliveries,
+  interruptedDeliveryError,
+  queueDeliveries,
+} from '@/features/bakery-updates/store'
 import { POST as oneClickUnsubscribe } from '@/app/api/customer-auth/email-unsubscribe/route'
 import config from '@/payload.config'
 import { createEmailUnsubscribeToken } from '@/utilities/email/emailUnsubscribeToken'
@@ -386,6 +390,49 @@ describe('sending a bakery update', () => {
     return customer
   }
 
+  const createEmailCustomer = async (email: string) => {
+    const customer = await createCustomer({ email })
+    await setCustomerMessageConsent({
+      channel: 'email',
+      customerID: customer.id,
+      ok: true,
+      payload,
+      source: 'signup_email',
+    })
+    return customer
+  }
+
+  const deleteCustomer = async (id: number) => {
+    await payload.delete({
+      collection: 'message-consent-events',
+      overrideAccess: true,
+      where: { customer: { equals: id } },
+    })
+    await payload.delete({ collection: 'customers', id, overrideAccess: true })
+    createdCustomerIDs.splice(createdCustomerIDs.indexOf(id), 1)
+  }
+
+  // Test files run side by side on one database, so an update also reaches
+  // customers that other files made and may delete at any moment. Only the ones
+  // made here are kept.
+  const startForOwnCustomers = async (
+    options: Omit<Parameters<typeof startBakeryUpdate>[0], 'payload'>,
+  ) => {
+    const progress = await startBakeryUpdate({ ...options, payload })
+    createdUpdateIDs.push(progress.id)
+
+    await (payload.db as unknown as PostgresAdapter).drizzle.execute(sql`
+      DELETE FROM "bakery_update_deliveries"
+      WHERE "bakery_update_id" = ${progress.id}
+        AND "customer_id" NOT IN (${sql.join(
+          createdCustomerIDs.map((id) => sql`${id}`),
+          sql`, `,
+        )})
+    `)
+
+    return progress
+  }
+
   // Records every address a message was handed to, with a small delay so two
   // overlapping continue calls really do overlap.
   const recordingSenders = () => {
@@ -451,14 +498,7 @@ describe('sending a bakery update', () => {
     })
 
     for (const email of [emailOnly, optsOut]) {
-      const customer = await createCustomer({ email })
-      await setCustomerMessageConsent({
-        channel: 'email',
-        customerID: customer.id,
-        ok: true,
-        payload,
-        source: 'signup_email',
-      })
+      await createEmailCustomer(email)
     }
 
     await createCustomer({ email: neither })
@@ -503,8 +543,7 @@ describe('sending a bakery update', () => {
       subject: 'Lemon drop is back',
     }
 
-    const first = await startBakeryUpdate({ draft, payload, requestKey })
-    createdUpdateIDs.push(first.id)
+    const first = await startForOwnCustomers({ draft, requestKey })
 
     const retried = await startBakeryUpdate({ draft, payload, requestKey })
     expect(retried.id).toBe(first.id)
@@ -557,17 +596,15 @@ describe('sending a bakery update', () => {
   })
 
   it('records a failed send without stopping the rest', async () => {
-    const progress = await startBakeryUpdate({
+    const progress = await startForOwnCustomers({
       draft: {
         message: 'Market moved to Sunday.',
         sendEmail: true,
         sendText: false,
         subject: 'Market',
       },
-      payload,
       requestKey: `test-fail-${stamp}`,
     })
-    createdUpdateIDs.push(progress.id)
 
     const sent: string[] = []
     const result = await continueBakeryUpdate({
@@ -596,18 +633,84 @@ describe('sending a bakery update', () => {
     })
   })
 
+  it('carries on when customers are deleted while their messages go out', async () => {
+    const addressFor = (name: string) => `bakery-update-${name}-${stamp}@example.test`
+    const during = await createEmailCustomer(addressFor('during'))
+    const waiting = await createEmailCustomer(addressFor('waiting'))
+    await createEmailCustomer(addressFor('last'))
+
+    const progress = await startForOwnCustomers({
+      draft: { message: 'Still going.', sendEmail: true, sendText: false, subject: 'Going' },
+      requestKey: `test-deleted-${stamp}`,
+    })
+
+    const sent: string[] = []
+    const result = await continueBakeryUpdate({
+      batchSize: 1_000,
+      payload,
+      senders: {
+        email: async ({ to }) => {
+          sent.push(to)
+          if (to === addressFor('during')) {
+            await deleteCustomer(during.id)
+            await deleteCustomer(waiting.id)
+          }
+          return { ok: true }
+        },
+        sms: async () => ({ error: 'not used', ok: false }),
+      },
+      updateID: progress.id,
+    })
+
+    expect(result.done).toBe(true)
+    expect(sent.filter((to) => to === addressFor('during'))).toHaveLength(1)
+    expect(sent).not.toContain(addressFor('waiting'))
+    expect(sent.filter((to) => to === addressFor('last'))).toHaveLength(1)
+
+    const deliveries = await deliveriesFor(progress.id)
+    expect(deliveries.find(({ address }) => address === addressFor('last'))?.status).toBe('sent')
+  })
+
+  it('queues everyone else when a customer is deleted just before the list is saved', async () => {
+    const gone = await createEmailCustomer(`bakery-update-gone-${stamp}@example.test`)
+    const stays = await createEmailCustomer(`bakery-update-stays-${stamp}@example.test`)
+    await deleteCustomer(gone.id)
+
+    const update = await payload.create({
+      collection: 'bakery-updates',
+      data: {
+        message: 'Hi',
+        requestKey: `test-gone-${stamp}`,
+        sendEmail: true,
+        status: 'preparing',
+        subject: 'Hi',
+        template: 'note',
+      },
+      depth: 0,
+      overrideAccess: true,
+    })
+    createdUpdateIDs.push(update.id)
+
+    await queueDeliveries({
+      channel: 'email',
+      payload,
+      recipients: [gone, stays].map(({ email, id }) => ({ address: email!, customerID: id })),
+      updateID: update.id,
+    })
+
+    expect(await deliveriesFor(update.id)).toMatchObject([{ customer: stays.id, status: 'queued' }])
+  })
+
   it('never resends a message that a crashed request may already have sent', async () => {
-    const progress = await startBakeryUpdate({
+    const progress = await startForOwnCustomers({
       draft: {
         message: 'Pickup window moved.',
         sendEmail: true,
         sendText: false,
         subject: 'Pickup',
       },
-      payload,
       requestKey: `test-crash-${stamp}`,
     })
-    createdUpdateIDs.push(progress.id)
 
     // A request claims everything, then dies before sending.
     const claimed = await claimQueuedDeliveries({ limit: 10_000, payload, updateID: progress.id })
@@ -670,12 +773,10 @@ describe('sending a bakery update', () => {
       ).rejects.toThrow(/mailing address in Store Settings/)
 
       await setMailingAddress(testMailingAddress)
-      const progress = await startBakeryUpdate({
+      const progress = await startForOwnCustomers({
         draft: { message: 'Address test', sendEmail: true, sendText: false, subject: 'News' },
-        payload,
         requestKey: `test-address-cleared-${stamp}`,
       })
-      createdUpdateIDs.push(progress.id)
 
       // The owner clears the address after pressing Send: nothing goes out,
       // and the queue waits for "Finish sending".
@@ -753,7 +854,7 @@ describe('sending a bakery update', () => {
       hours: '9 AM to 1 PM',
       place: ' Mill City Farmers Market ',
     }
-    const progress = await startBakeryUpdate({
+    const progress = await startForOwnCustomers({
       draft: {
         market,
         message: 'Come say hi!',
@@ -763,10 +864,8 @@ describe('sending a bakery update', () => {
         subject: 'Find us Saturday',
         template: 'market',
       },
-      payload,
       requestKey: `test-market-${stamp}`,
     })
-    createdUpdateIDs.push(progress.id)
 
     const stored = await payload.findByID({
       collection: 'bakery-updates',
