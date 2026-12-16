@@ -97,6 +97,8 @@ export interface Config {
     'flavor-polls': FlavorPoll;
     'flavor-poll-votes': FlavorPollVote;
     'flavor-nudges': FlavorNudge;
+    'blessing-box-votes': BlessingBoxVote;
+    'blessing-box-deliveries': BlessingBoxDelivery;
     categories: Category;
     'community-notes': CommunityNote;
     'feature-requests': FeatureRequest;
@@ -153,6 +155,8 @@ export interface Config {
     'flavor-polls': FlavorPollsSelect<false> | FlavorPollsSelect<true>;
     'flavor-poll-votes': FlavorPollVotesSelect<false> | FlavorPollVotesSelect<true>;
     'flavor-nudges': FlavorNudgesSelect<false> | FlavorNudgesSelect<true>;
+    'blessing-box-votes': BlessingBoxVotesSelect<false> | BlessingBoxVotesSelect<true>;
+    'blessing-box-deliveries': BlessingBoxDeliveriesSelect<false> | BlessingBoxDeliveriesSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     'community-notes': CommunityNotesSelect<false> | CommunityNotesSelect<true>;
     'feature-requests': FeatureRequestsSelect<false> | FeatureRequestsSelect<true>;
@@ -2220,6 +2224,40 @@ export interface FlavorNudge {
   createdAt: string;
 }
 /**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blessing-box-votes".
+ */
+export interface BlessingBoxVote {
+  id: number;
+  choice: string;
+  other?: string | null;
+  email?: string | null;
+  voterKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Add one entry each time boxes are dropped off. The public page lists every entry, newest first, and adds up the boxes for you.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blessing-box-deliveries".
+ */
+export interface BlessingBoxDelivery {
+  id: number;
+  /**
+   * Everyone can see this, for example the name of the food shelf.
+   */
+  place: string;
+  boxCount: number;
+  deliveredOn: string;
+  /**
+   * A sentence or two for the public page. Leave out names of people who got a box.
+   */
+  note?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Customer-written post-it notes shown on the Community Post-it Wall. Toggle "isHidden" to take a note off the public wall without deleting it.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2490,6 +2528,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'flavor-nudges';
         value: number | FlavorNudge;
+      } | null)
+    | ({
+        relationTo: 'blessing-box-votes';
+        value: number | BlessingBoxVote;
+      } | null)
+    | ({
+        relationTo: 'blessing-box-deliveries';
+        value: number | BlessingBoxDelivery;
       } | null)
     | ({
         relationTo: 'categories';
@@ -3225,6 +3271,30 @@ export interface FlavorNudgesSelect<T extends boolean = true> {
   product?: T;
   voterKey?: T;
   email?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blessing-box-votes_select".
+ */
+export interface BlessingBoxVotesSelect<T extends boolean = true> {
+  choice?: T;
+  other?: T;
+  email?: T;
+  voterKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "blessing-box-deliveries_select".
+ */
+export interface BlessingBoxDeliveriesSelect<T extends boolean = true> {
+  place?: T;
+  boxCount?: T;
+  deliveredOn?: T;
+  note?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4104,6 +4174,10 @@ export interface SitePage {
    * Untick to hide Flavor Vote from the Other Pages menu and 404 the /vote route.
    */
   flavorVoteEnabled?: boolean | null;
+  /**
+   * Untick to close the Blessing Boxes vote and hide it from the Other Pages menu. The QR code and the page showing where boxes went stop working too.
+   */
+  blessingBoxesEnabled?: boolean | null;
   updatedAt?: string | null;
   createdAt?: string | null;
 }
@@ -4260,6 +4334,7 @@ export interface SitePagesSelect<T extends boolean = true> {
   blessingsNetworkEnabled?: T;
   featureRequestsEnabled?: T;
   flavorVoteEnabled?: T;
+  blessingBoxesEnabled?: T;
   updatedAt?: T;
   createdAt?: T;
   globalType?: T;

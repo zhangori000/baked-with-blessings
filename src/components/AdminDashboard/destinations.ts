@@ -1,3 +1,4 @@
+import { BLESSING_BOXES_ADMIN_HREF } from '@/features/blessing-boxes/constants'
 import { BRING_BACK_ADMIN_HREF } from '@/features/flavor-nudges/constants'
 
 export type AdminDestination = {
@@ -49,6 +50,12 @@ export const dailyDestinations: AdminDestination[] = [
     label: 'Bring-back requests',
     description: 'See which old flavors customers want back, most wanted first.',
     href: BRING_BACK_ADMIN_HREF,
+  },
+  {
+    key: 'blessing-boxes',
+    label: 'Blessing Boxes',
+    description: 'Count the votes for who gets the next boxes, and post where boxes went.',
+    href: BLESSING_BOXES_ADMIN_HREF,
   },
 ]
 

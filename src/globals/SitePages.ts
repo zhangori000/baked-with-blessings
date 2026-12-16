@@ -4,6 +4,7 @@ import { adminOnly } from '@/access/adminOnly'
 
 export const SITE_PAGES_DEFAULTS = {
   aboutEnabled: true,
+  blessingBoxesEnabled: true,
   blessingsNetworkEnabled: false,
   blogEnabled: false,
   communityEnabled: true,
@@ -103,6 +104,16 @@ export const SitePages: GlobalConfig = {
       admin: {
         description:
           'Untick to hide Flavor Vote from the Other Pages menu and 404 the /vote route.',
+      },
+    },
+    {
+      name: 'blessingBoxesEnabled',
+      type: 'checkbox',
+      defaultValue: true,
+      label: 'Blessing Boxes (/blessing-boxes)',
+      admin: {
+        description:
+          'Untick to close the Blessing Boxes vote and hide it from the Other Pages menu. The QR code and the page showing where boxes went stop working too.',
       },
     },
   ],

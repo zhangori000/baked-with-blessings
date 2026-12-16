@@ -9,6 +9,7 @@ import type { SitePagesFlags } from '@/utilities/getSitePages'
 
 const sitePagesWithDraftAppsDisabled: SitePagesFlags = {
   aboutEnabled: false,
+  blessingBoxesEnabled: false,
   blessingsNetworkEnabled: false,
   blogEnabled: false,
   communityEnabled: true,
@@ -20,6 +21,7 @@ const sitePagesWithDraftAppsDisabled: SitePagesFlags = {
 
 const sitePagesWithAllAppsDisabled: SitePagesFlags = {
   aboutEnabled: false,
+  blessingBoxesEnabled: false,
   blessingsNetworkEnabled: false,
   blogEnabled: false,
   communityEnabled: false,
@@ -87,6 +89,18 @@ describe('header navigation', () => {
 
     expect(hrefs({ ...sitePagesWithAllAppsDisabled, aboutEnabled: true })).toContain('/about')
     expect(hrefs({ ...sitePagesWithAllAppsDisabled, aboutEnabled: false })).not.toContain('/about')
+  })
+
+  it('shows the Blessing Boxes card only when its Site Pages toggle is on', () => {
+    const hrefs = (flags: SitePagesFlags) =>
+      buildHeaderNavigation([], flags)
+        .find((item) => item.kind === 'apps')
+        ?.panel.cards.map((card) => card.href)
+
+    expect(hrefs({ ...sitePagesWithAllAppsDisabled, blessingBoxesEnabled: true })).toContain(
+      '/blessing-boxes',
+    )
+    expect(hrefs(sitePagesWithAllAppsDisabled)).not.toContain('/blessing-boxes')
   })
 
   it('shows the Flavor Vote card only when its Site Pages toggle is on', () => {

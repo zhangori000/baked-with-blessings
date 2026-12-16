@@ -1,0 +1,162 @@
+/* The survey card. Its three faces share one grid cell, so the card keeps the
+   height of the tallest one and the page never moves. */
+
+.boxSurveyFaces {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.boxSurveyFace {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.boxSurveyFace[inert] {
+  visibility: hidden;
+}
+
+.boxSurveyHint {
+  color: var(--bakery-color-fg-muted);
+  font-size: 0.88rem;
+  line-height: 1.3;
+  margin: 0;
+  min-height: 1.3em;
+}
+
+.boxSurveyHint[role='alert'] {
+  color: var(--bakery-color-fg);
+  font-weight: 700;
+}
+
+.boxSurveyFace > .boxSurveyHint {
+  padding: 0.35rem 0.7rem;
+}
+
+.boxSurveyChoice {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-height: 2.95rem;
+}
+
+.boxSurveyChoice:disabled {
+  cursor: progress;
+}
+
+.boxSurveyChoice[aria-pressed='true'] {
+  background: var(--bakery-color-bg-secondary);
+}
+
+.boxSurveyMore {
+  height: 1.2rem;
+  width: 1.2rem;
+}
+
+.boxSurveyForm {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.6rem 0.7rem;
+}
+
+.boxSurveyThanks {
+  font-family: var(--font-rounded-display);
+  font-size: 1.7rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  margin: 0;
+  outline: none;
+}
+
+.boxSurveyPick {
+  line-height: 1.4;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.boxSurveyChange {
+  background: transparent;
+  border: 0;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  padding: 0.3rem;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.boxSurveyEmail {
+  border-top: 1px solid var(--bakery-color-panel-border);
+  padding: 0.9rem 0 0.3rem;
+}
+
+/* Room for a two-line message, so the menu button below stays put. */
+.boxSurveyEmail .boxSurveyHint {
+  min-height: 2.6em;
+}
+
+.boxSurveyEmailRow {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.boxSurveyGiven {
+  border-radius: 0;
+  border-top: 1px solid var(--bakery-color-panel-border);
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+/* Where the boxes went */
+
+.boxTotal {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.6rem;
+  margin: 0;
+  padding: 0.5rem 0.7rem 0.8rem;
+}
+
+.boxTotalNumber {
+  font-family: var(--font-rounded-display);
+  font-size: 3rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.boxDeliveries {
+  border-top: 1px solid var(--bakery-color-panel-border);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.boxDelivery {
+  display: grid;
+  gap: 0.15rem 0.8rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding: 0.75rem 0.7rem;
+}
+
+.boxDelivery + .boxDelivery {
+  border-top: 1px solid var(--bakery-color-panel-border);
+}
+
+.boxDeliveryNote {
+  grid-column: 1 / -1;
+  line-height: 1.45;
+  margin: 0.2rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.boxDeliveriesEmpty {
+  line-height: 1.5;
+  margin: 0;
+  padding: 0.6rem 0.7rem;
+}
+
+.boxDeliveriesVote {
+  padding: 0.7rem;
+}

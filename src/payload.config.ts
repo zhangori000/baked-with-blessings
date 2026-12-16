@@ -25,6 +25,9 @@ import { FeatureRequests } from '@/collections/FeatureRequests'
 import { FlavorPolls } from '@/collections/FlavorPolls'
 import { FlavorNudges } from '@/collections/FlavorNudges'
 import { BRING_BACK_ADMIN_VIEW_PATH } from '@/features/flavor-nudges/constants'
+import { BLESSING_BOXES_ADMIN_VIEW_PATH } from '@/features/blessing-boxes/constants'
+import { BlessingBoxDeliveries } from '@/collections/BlessingBoxDeliveries'
+import { BlessingBoxVotes } from '@/collections/BlessingBoxVotes'
 import { FlavorPollVotes } from '@/collections/FlavorPollVotes'
 import { FlavorRotations } from '@/collections/FlavorRotations'
 import { Media } from '@/collections/Media'
@@ -107,6 +110,11 @@ export default buildConfig({
           exact: true,
           path: '/bakery-updates',
         },
+        blessingBoxes: {
+          Component: '@/components/admin/BlessingBoxes#BlessingBoxesView',
+          exact: true,
+          path: BLESSING_BOXES_ADMIN_VIEW_PATH,
+        },
         bringBack: {
           Component: '@/components/admin/BringBackRequests#BringBackRequestsView',
           exact: true,
@@ -145,6 +153,8 @@ export default buildConfig({
     FlavorPolls,
     FlavorPollVotes,
     FlavorNudges,
+    BlessingBoxVotes,
+    BlessingBoxDeliveries,
     Categories,
     CommunityNotes,
     FeatureRequests,

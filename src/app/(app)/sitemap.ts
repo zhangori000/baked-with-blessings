@@ -2,6 +2,7 @@ import type { MetadataRoute } from 'next'
 
 import configPromise from '@payload-config'
 import {
+  blessingBoxesHref,
   blogHref,
   contactHref,
   discussionBoardHref,
@@ -23,6 +24,7 @@ const staticPublicRoutes = [
   menuHref,
   oldFlavorsHref,
   flavorVoteHref,
+  blessingBoxesHref,
   contactHref,
   blogHref,
   discussionBoardHref,

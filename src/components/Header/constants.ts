@@ -9,6 +9,7 @@ import {
   contactHref,
   discussionBoardHref,
   featureRequestsHref,
+  blessingBoxesHref,
   flavorVoteHref,
   isContactLinkHint,
   menuHref,
@@ -109,6 +110,17 @@ export const headerAppPages: HeaderAppPage[] = [
     mobileDescription: 'Vote for next week’s cookies before the countdown runs out.',
     mobileTitle: 'Flavor vote',
     title: 'Pick next week’s flavors!',
+    tone: 'light',
+  },
+  {
+    description: 'Vote for who should get our next Blessing Boxes. One tap and you are done.',
+    enabledFlag: 'blessingBoxesEnabled',
+    eyebrow: 'One tap to vote',
+    href: blessingBoxesHref,
+    icon: 'handshake',
+    id: 'blessing-boxes',
+    mobileTitle: 'Blessing Boxes',
+    title: 'Blessing Boxes',
     tone: 'light',
   },
   {
@@ -497,6 +509,10 @@ export const isHeaderNavigationItemActive = (
   }
 
   if (isRouteActive(pathname, flavorVoteHref)) {
+    return item.id === 'more'
+  }
+
+  if (isRouteActive(pathname, blessingBoxesHref)) {
     return item.id === 'more'
   }
 

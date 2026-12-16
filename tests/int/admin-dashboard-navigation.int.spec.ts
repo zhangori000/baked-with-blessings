@@ -11,6 +11,8 @@ describe('admin dashboard navigation', () => {
   it('keeps the everyday owner workflows one direct admin link away', () => {
     expect(Object.fromEntries(dailyDestinations.map(({ href, key }) => [key, href]))).toEqual({
       announcements: '/admin/globals/announcements',
+      'blessing-boxes': '/admin/blessing-boxes',
+      'bring-back': '/admin/bring-back',
       'flavor-rotations': '/admin/collections/flavor-rotations',
       orders: '/admin/collections/orders',
       products: '/admin/collections/products',
@@ -26,7 +28,7 @@ describe('admin dashboard navigation', () => {
     expect(new Set(destinations.map(({ label }) => label)).size).toBe(destinations.length)
 
     for (const destination of destinations) {
-      expect(destination.href).toMatch(/^\/admin\/(collections|globals)\/[a-z0-9-]+$/)
+      expect(destination.href).toMatch(/^\/admin\/((collections|globals)\/)?[a-z0-9-]+$/)
     }
   })
 
