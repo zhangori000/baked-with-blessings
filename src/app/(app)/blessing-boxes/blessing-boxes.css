@@ -1,19 +1,4 @@
-/* The survey card. Its three faces share one grid cell, so the card keeps the
-   height of the tallest one and the page never moves. */
-
-.boxSurveyFaces {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-
-.boxSurveyFace {
-  grid-area: 1 / 1;
-  min-width: 0;
-}
-
-.boxSurveyFace[inert] {
-  visibility: hidden;
-}
+/* The survey card */
 
 .boxSurveyHint {
   color: var(--bakery-color-fg-muted);
@@ -28,12 +13,11 @@
   font-weight: 700;
 }
 
-.boxSurveyFace > .boxSurveyHint {
+.heroCardFace > .boxSurveyHint {
   padding: 0.35rem 0.7rem;
 }
 
 .boxSurveyChoice {
-  grid-template-columns: auto minmax(0, 1fr) auto;
   min-height: 2.95rem;
 }
 
@@ -43,11 +27,6 @@
 
 .boxSurveyChoice[aria-pressed='true'] {
   background: var(--bakery-color-bg-secondary);
-}
-
-.boxSurveyMore {
-  height: 1.2rem;
-  width: 1.2rem;
 }
 
 .boxSurveyForm {

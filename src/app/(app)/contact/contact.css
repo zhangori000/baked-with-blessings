@@ -1059,3 +1059,45 @@
     transition-duration: 1ms !important;
   }
 }
+
+/* The contact box, and its list of email apps */
+
+.contactBox {
+  /* A link to the box lands at the very top of the page, title included. */
+  scroll-margin-top: 100vh;
+}
+
+.contactEmailHead {
+  align-items: center;
+  display: grid;
+  gap: 0.1rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 3.25rem;
+}
+
+.contactEmailBack {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--bakery-radius-md);
+  color: inherit;
+  cursor: pointer;
+  display: flex;
+  height: 2.8rem;
+  justify-content: center;
+  width: 2.8rem;
+}
+
+.contactEmailBack:hover {
+  background: var(--bakery-color-bg-secondary);
+}
+
+.contactEmailBack:focus-visible {
+  outline: 3px solid var(--bakery-color-action-bg);
+  outline-offset: -3px;
+}
+
+.contactEmailAddress {
+  margin: 0;
+  user-select: text;
+}

@@ -4,7 +4,7 @@ import { BakeryPageShell, BakeryPageSurface, BakerySectionHeader } from '@/desig
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { Cormorant_Garamond } from 'next/font/google'
 
-import { ContactBox } from './ContactBox'
+import { ContactBox } from './ContactBox.client'
 import { ContactEnvelopeForm } from './ContactEnvelopeForm.client'
 import { ContactSceneryHero } from './ContactSceneryHero.client'
 import '../menu/_components/catering-menu-hero.css'

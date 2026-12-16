@@ -82,7 +82,23 @@
   width: 100%;
 }
 
-.heroCardList > li + li {
+/* Faces share one grid cell, so a card with several keeps the height of the
+   tallest one and the page never moves when one replaces another. */
+.heroCardFaces {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.heroCardFace {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.heroCardFace[inert] {
+  visibility: hidden;
+}
+
+.heroCardList > * + :not(.sr-only) {
   border-top: 1px solid var(--bakery-color-panel-border);
 }
 
@@ -93,6 +109,15 @@
 .heroCardRow:focus-visible {
   outline: 3px solid var(--bakery-color-action-bg);
   outline-offset: -3px;
+}
+
+.heroCardRow--more {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.heroCardRowMore {
+  height: 1.2rem;
+  width: 1.2rem;
 }
 
 .heroCardRowIcon {

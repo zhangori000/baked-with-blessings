@@ -17,7 +17,7 @@ import {
   skyByScenery,
 } from '../menu/_components/catering-menu-scenery'
 import type { MenuSceneryTone } from '../menu/_components/catering-menu-types'
-import { contactNoteHash, contactNoteID } from './contactNote'
+import { clearHash, contactNoteHash, contactNoteID } from './contactHashes'
 
 type ContactMode = 'cards' | 'form' | 'sent'
 
@@ -99,19 +99,10 @@ export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnve
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [])
 
-  const clearNoteHash = () => {
-    if (window.location.hash !== contactNoteHash) return
-    window.history.replaceState(
-      window.history.state,
-      '',
-      window.location.pathname + window.location.search,
-    )
-  }
-
   const closeForm = () => {
     if (isSubmitting) return
 
-    clearNoteHash()
+    clearHash(contactNoteHash)
     setSubmitError(null)
     setMode('cards')
     announce('Contact form closed. Draft saved.')
@@ -135,7 +126,7 @@ export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnve
   }
 
   const closeSuccess = () => {
-    clearNoteHash()
+    clearHash(contactNoteHash)
     setSubmitError(null)
     setMode('cards')
     announce('Message confirmation closed.')

@@ -109,7 +109,7 @@ export function BoxSurvey({ boxesGiven, initialVote, menuLabel }: BoxSurveyProps
   }
 
   const faceProps = (name: Face) => ({
-    className: 'boxSurveyFace',
+    className: 'heroCardFace',
     inert: face !== name,
     ref: (element: HTMLElement | null) => {
       faceRefs.current[name] = element
@@ -123,7 +123,7 @@ export function BoxSurvey({ boxesGiven, initialVote, menuLabel }: BoxSurveyProps
 
   return (
     <div className="heroCard">
-      <div className="boxSurveyFaces">
+      <div className="heroCardFaces">
         <section aria-label="Choices" {...faceProps('choices')}>
           {hintFor('choices', 'One tap to vote.')}
           <ul className="heroCardList">
@@ -135,7 +135,7 @@ export function BoxSurvey({ boxesGiven, initialVote, menuLabel }: BoxSurveyProps
                   <button
                     aria-busy={saving === id || undefined}
                     aria-pressed={id === 'other' ? undefined : vote?.choice === id}
-                    className="heroCardRow boxSurveyChoice"
+                    className="heroCardRow heroCardRow--more boxSurveyChoice"
                     data-face-start={index === 0 || undefined}
                     disabled={saving !== null}
                     onClick={() =>
@@ -149,7 +149,7 @@ export function BoxSurvey({ boxesGiven, initialVote, menuLabel }: BoxSurveyProps
                     />
                     <span className="heroCardRowLabel">{label}</span>
                     {id === 'other' ? (
-                      <ChevronRight aria-hidden="true" className="boxSurveyMore" />
+                      <ChevronRight aria-hidden="true" className="heroCardRowMore" />
                     ) : null}
                   </button>
                 </li>
@@ -242,7 +242,7 @@ export function BoxSurvey({ boxesGiven, initialVote, menuLabel }: BoxSurveyProps
       {boxesGiven > 0 ? (
         <Link className="heroCardRow boxSurveyGiven" href={blessingBoxDeliveriesHref}>
           <span className="heroCardRowLabel">See where boxes have gone</span>
-          <ChevronRight aria-hidden="true" className="boxSurveyMore" />
+          <ChevronRight aria-hidden="true" className="heroCardRowMore" />
         </Link>
       ) : null}
     </div>

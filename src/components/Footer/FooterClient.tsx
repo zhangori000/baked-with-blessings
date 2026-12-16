@@ -1,15 +1,11 @@
 'use client'
 
+import { contactEmailHash } from '@/app/(app)/contact/contactHashes'
 import { CMSLink } from '@/components/Link'
 import { TikTokIcon } from '@/components/icons/TikTokIcon'
 import { CartSceneShell } from '@/components/scenery/CartSceneShell'
 import { BakeryAction, BakeryCard, SceneSurface } from '@/design-system/bakery'
-import {
-  bakeryEmail,
-  cottageFoodDisclosure,
-  locationTagline,
-  socialProfiles,
-} from '@/utilities/businessInfo'
+import { cottageFoodDisclosure, locationTagline, socialProfiles } from '@/utilities/businessInfo'
 import {
   aboutHref,
   contactHref,
@@ -101,7 +97,7 @@ export function FooterClient({ brand, copyrightName, currentYear, navItems }: Fo
 
   const socialLinks = [
     {
-      href: `mailto:${bakeryEmail}`,
+      href: `${contactHref}${contactEmailHash}`,
       icon: Mail,
       label: 'Email',
     },
@@ -251,7 +247,7 @@ export function FooterClient({ brand, copyrightName, currentYear, navItems }: Fo
                       key={label}
                       rel="noreferrer"
                       size="sm"
-                      target={href.startsWith('mailto:') ? undefined : '_blank'}
+                      target={href.startsWith('/') ? undefined : '_blank'}
                       variant="secondary"
                     >
                       <Icon className="h-4 w-4" />
