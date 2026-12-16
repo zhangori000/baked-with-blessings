@@ -55,6 +55,7 @@
   background: #fff;
   border: 3px solid var(--about-ink);
   border-radius: var(--bakery-radius-lg);
+  cursor: pointer;
   display: grid;
   gap: 0.4rem;
   justify-items: center;
@@ -125,11 +126,181 @@
   stroke: currentcolor;
   stroke-linecap: round;
   stroke-width: 2.2;
-  transition: opacity 400ms 500ms ease;
+}
+
+/* What the people do. Each part turns around its own joint, so the numbers are
+   places in the drawing. They wait for the cookie to land first. */
+
+.aboutDrawing {
+  overflow: visible;
+}
+
+.aboutDrawing :is(.aboutPerson, .aboutPhone, .aboutHat, [class$='Arm']) {
+  transform-box: view-box;
+}
+
+.aboutStep[data-here] .aboutPerson {
+  animation: aboutHop 460ms 620ms ease-in-out 2;
+}
+
+.aboutStep[data-here] .aboutPersonGlad {
+  animation-delay: 850ms;
+}
+
+/* A little stretch up from the hips, so nobody comes off their legs. */
+.aboutPerson {
+  transform-origin: var(--hips, 46px) 74px;
+}
+
+@keyframes aboutHop {
+  20% {
+    transform: scale(1.06, 0.93);
+  }
+
+  60% {
+    transform: scale(0.96, 1.08);
+  }
+}
+
+.aboutTapArm {
+  transform-origin: 46px 50px;
+}
+
+.aboutStep[data-here] .aboutTapArm {
+  animation: aboutTap 1500ms 240ms ease-in-out;
+}
+
+@keyframes aboutTap {
+  22%,
+  38%,
+  54%,
+  72% {
+    transform: rotate(-112deg);
+  }
+
+  30%,
+  46%,
+  62% {
+    transform: rotate(-98deg);
+  }
+}
+
+.aboutPhone {
+  transform-origin: 73px 54px;
+}
+
+.aboutStep[data-here] .aboutPhone {
+  animation: aboutBuzz 900ms 560ms ease-in-out;
+}
+
+@keyframes aboutBuzz {
+  15%,
+  45%,
+  75% {
+    transform: rotate(-5deg);
+  }
+
+  30%,
+  60%,
+  90% {
+    transform: rotate(5deg);
+  }
+}
+
+.aboutStep[data-here] .aboutDots {
+  animation: aboutSend 700ms linear infinite;
+}
+
+@keyframes aboutSend {
+  to {
+    stroke-dashoffset: -5.1;
+  }
+}
+
+.aboutHat {
+  transform-origin: 46px 20px;
+}
+
+.aboutStep[data-here] .aboutHat {
+  animation: aboutHatHop 700ms 700ms var(--bakery-motion-easeEnter);
+}
+
+@keyframes aboutHatHop {
+  35% {
+    transform: translateY(-4px) rotate(-12deg);
+  }
+}
+
+.aboutCheerArm {
+  transform-origin: 46px 53px;
+}
+
+.aboutStep[data-here] .aboutCheerArm {
+  animation: aboutCheer 1300ms 640ms ease-in-out;
+}
+
+@keyframes aboutCheer {
+  25%,
+  55% {
+    transform: rotate(88deg);
+  }
+
+  40%,
+  72% {
+    transform: rotate(64deg);
+  }
 }
 
 .aboutStep[data-here] .aboutSteam {
-  opacity: 0.75;
+  animation: aboutSteamRise 2400ms 620ms ease-in-out infinite;
+}
+
+.aboutStep[data-here] .aboutSteam:nth-of-type(odd) {
+  animation-delay: 1150ms;
+}
+
+@keyframes aboutSteamRise {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  40% {
+    opacity: 0.8;
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-7px);
+  }
+}
+
+.aboutGiveArm {
+  transform-origin: 28px 53px;
+}
+
+.aboutTakeArm {
+  transform-origin: 132px 53px;
+}
+
+.aboutStep[data-here] .aboutGiveArm {
+  animation: aboutGive 900ms 560ms ease-in-out;
+}
+
+.aboutStep[data-here] .aboutTakeArm {
+  animation: aboutTake 900ms 760ms ease-in-out;
+}
+
+@keyframes aboutGive {
+  40% {
+    transform: rotate(-18deg);
+  }
+}
+
+@keyframes aboutTake {
+  40% {
+    transform: rotate(18deg);
+  }
 }
 
 .aboutHeart {
@@ -173,9 +344,9 @@
 
 .aboutHopper {
   aspect-ratio: 1;
+  cursor: grab;
   left: 0;
   opacity: 0;
-  pointer-events: none;
   position: absolute;
   top: 0;
   width: 4rem;
@@ -186,18 +357,38 @@
   opacity: 1;
 }
 
+.aboutHopper[data-held] {
+  cursor: grabbing;
+}
+
 .aboutHopperCookie {
   display: block;
   height: 100%;
   position: relative;
   transform-origin: 50% 70%;
+  transition:
+    rotate 220ms var(--bakery-motion-easeEnter),
+    scale 220ms var(--bakery-motion-easeEnter);
   width: 100%;
+}
+
+/* Perks up under the cursor, so it reads as something to pick up. */
+.aboutHopper:hover .aboutHopperCookie {
+  rotate: -8deg;
+  scale: 1.14;
+}
+
+.aboutHopper[data-held] .aboutHopperCookie {
+  rotate: 10deg;
+  scale: 1.24;
 }
 
 .aboutHopperImage {
   filter: drop-shadow(0 0.2rem 0.2rem color-mix(in srgb, var(--about-ink) 30%, transparent));
   object-fit: cover;
+  pointer-events: none;
   scale: 1.2;
+  user-select: none;
 }
 
 @media (min-width: 820px) {
@@ -356,11 +547,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aboutStep[data-here] .aboutBubble {
+  .aboutStep[data-here] .aboutBubble,
+  .aboutStep[data-here] .aboutDrawing * {
     animation: none;
   }
 
-  .aboutSteam,
+  .aboutHopperCookie,
   .aboutHeart,
   .aboutWay > svg:last-child {
     transition: none;

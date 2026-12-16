@@ -27,11 +27,15 @@ const Ground = () => <line className="aboutGround" x1={6} x2={154} y1={101} y2={
 
 const OrderDrawing = () => (
   <>
-    <g {...line}>
-      <circle cx={46} cy={30} r={11} />
-      <path d="M46 41 V73 M46 73 L36 100 M46 73 L56 100 M46 50 L32 64 M46 50 L66 55" />
+    <path {...line} d="M46 73 L36 100 M46 73 L56 100" />
+    <g className="aboutPerson">
+      <g {...line}>
+        <circle cx={46} cy={30} r={11} />
+        <path d="M46 41 V73 M46 50 L66 55" />
+      </g>
+      <rect className="aboutPaperFill aboutPhone" height={21} rx={3.5} width={14} x={66} y={44} />
+      <path {...line} className="aboutTapArm" d="M46 50 L32 64" />
     </g>
-    <rect className="aboutPaperFill" height={21} rx={3.5} width={14} x={66} y={44} />
     <path className="aboutDots" d="M85 52 H96" />
     <Spot x={118} y={50} />
   </>
@@ -39,12 +43,17 @@ const OrderDrawing = () => (
 
 const BakeDrawing = () => (
   <>
-    <ellipse className="aboutPaperFill" cx={46} cy={12} rx={14} ry={8} />
-    <rect className="aboutPaperFill" height={7} rx={2} width={26} x={33} y={16} />
-    <g {...line}>
-      <circle cx={46} cy={33} r={11} />
-      <path d="M46 44 V74 M46 74 L36 100 M46 74 L56 100 M46 53 L32 66 M46 53 L78 74" />
-      <path d="M78 76 H154" />
+    <path {...line} d="M46 74 L36 100 M46 74 L56 100 M46 53 L78 74 M78 76 H154" />
+    <g className="aboutPerson">
+      <g className="aboutHat">
+        <ellipse className="aboutPaperFill" cx={46} cy={12} rx={14} ry={8} />
+        <rect className="aboutPaperFill" height={7} rx={2} width={26} x={33} y={16} />
+      </g>
+      <g {...line}>
+        <circle cx={46} cy={33} r={11} />
+        <path d="M46 44 V74" />
+      </g>
+      <path {...line} className="aboutCheerArm" d="M46 53 L32 66" />
     </g>
     <path className="aboutSteam" d="M106 24 q-4 -5 0 -10 q4 -5 0 -10" />
     <path className="aboutSteam" d="M118 26 q-4 -5 0 -10 q4 -5 0 -10" />
@@ -56,10 +65,17 @@ const BakeDrawing = () => (
 const MeetDrawing = () => (
   <>
     <g {...line}>
-      <circle cx={28} cy={32} r={11} />
-      <path d="M28 43 V74 M28 74 L18 100 M28 74 L38 100 M28 53 L56 62" />
-      <circle cx={132} cy={32} r={11} />
-      <path d="M132 43 V74 M132 74 L122 100 M132 74 L142 100 M132 53 L104 62" />
+      <path d="M28 74 L18 100 M28 74 L38 100 M132 74 L122 100 M132 74 L142 100" />
+      <g className="aboutPerson" style={{ ['--hips' as string]: '28px' }}>
+        <circle cx={28} cy={32} r={11} />
+        <path d="M28 43 V74" />
+        <path className="aboutGiveArm" d="M28 53 L56 62" />
+      </g>
+      <g className="aboutPerson aboutPersonGlad" style={{ ['--hips' as string]: '132px' }}>
+        <circle cx={132} cy={32} r={11} />
+        <path d="M132 43 V74" />
+        <path className="aboutTakeArm" d="M132 53 L104 62" />
+      </g>
     </g>
     <path
       className="aboutHeart"
@@ -78,13 +94,19 @@ type AboutStepsProps = {
 /**
  * Order, bake, meet up. One real cookie from the menu hops through the three
  * drawings: down the page as a phone scrolls, or across once on a wide screen.
+ * The people in each drawing do their part once the cookie reaches them.
  */
 export function AboutSteps({ cookie, payingText }: AboutStepsProps) {
   const trailRef = useRef<HTMLDivElement>(null)
   const hopperRef = useRef<HTMLDivElement>(null)
   const landedRef = useRef(false)
   const tourRef = useRef<number[]>([])
-  const [step, setStep] = useState(0)
+  const grabRef = useRef<{ x: number; y: number } | null>(null)
+  const carriedRef = useRef(false)
+  const [stop, setStop] = useState({ step: 0 })
+  const { step } = stop
+  const setStep = (next: number) =>
+    setStop((current) => (current.step === next ? current : { step: next }))
 
   const steps = [
     {
@@ -110,6 +132,62 @@ export function AboutSteps({ cookie, payingText }: AboutStepsProps) {
   const endTour = () => {
     tourRef.current.forEach((timer) => window.clearTimeout(timer))
     tourRef.current = []
+  }
+
+  // With a mouse the cookie can be picked up and dropped on any of the steps.
+  const pickUp = (event: React.PointerEvent<HTMLDivElement>) => {
+    carriedRef.current = false
+    if (event.pointerType === 'touch' || event.button !== 0) return
+    endTour()
+    const box = event.currentTarget.getBoundingClientRect()
+    grabRef.current = { x: event.clientX - box.left, y: event.clientY - box.top }
+    event.currentTarget.getAnimations().forEach((animation) => animation.cancel())
+    event.currentTarget.setPointerCapture(event.pointerId)
+    event.currentTarget.dataset.held = ''
+  }
+
+  const carry = (event: React.PointerEvent<HTMLDivElement>) => {
+    const trail = trailRef.current
+    const grab = grabRef.current
+    if (!trail || !grab) return
+
+    const box = trail.getBoundingClientRect()
+    carriedRef.current = true
+    event.currentTarget.style.transform = `translate(${event.clientX - grab.x - box.left}px, ${
+      event.clientY - grab.y - box.top
+    }px)`
+  }
+
+  const letGo = (event: React.PointerEvent<HTMLDivElement>) => {
+    const trail = trailRef.current
+    const grab = grabRef.current
+    if (!trail || !grab) return
+
+    grabRef.current = null
+    delete event.currentTarget.dataset.held
+    if (!carriedRef.current) return
+
+    const cookieBox = event.currentTarget.getBoundingClientRect()
+    const distances = Array.from(trail.querySelectorAll('[data-spot]'), (spot) => {
+      const box = spot.getBoundingClientRect()
+      return Math.hypot(box.left - cookieBox.left, box.top - cookieBox.top)
+    })
+    setStop({ step: distances.indexOf(Math.min(...distances)) })
+  }
+
+  const boing = () => {
+    if (carriedRef.current || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    hopperRef.current?.firstElementChild?.animate(
+      [
+        { easing: 'ease-out', transform: 'none' },
+        { easing: 'ease-out', offset: 0.18, transform: 'translateY(8%) scale(1.2, 0.78)' },
+        { easing: 'ease-in', offset: 0.48, transform: 'translateY(-70%) scale(0.92, 1.1)' },
+        { offset: 0.76, transform: 'translateY(6%) scale(1.18, 0.82)' },
+        { offset: 0.9, transform: 'translateY(-6%) scale(0.96, 1.05)' },
+        { transform: 'none' },
+      ],
+      { duration: 620 },
+    )
   }
 
   useEffect(() => {
@@ -154,7 +232,7 @@ export function AboutSteps({ cookie, payingText }: AboutStepsProps) {
     if (!trail || !hopper) return
 
     const place = (hops: boolean) => {
-      const spot = trail.querySelectorAll('[data-spot]')[step]
+      const spot = trail.querySelectorAll('[data-spot]')[stop.step]
       const cookieElement = hopper.firstElementChild
       if (!spot || !cookieElement) return
 
@@ -197,7 +275,7 @@ export function AboutSteps({ cookie, payingText }: AboutStepsProps) {
     })
     observer.observe(trail)
     return () => observer.disconnect()
-  }, [step])
+  }, [stop])
 
   return (
     <div className="aboutTrail" ref={trailRef}>
@@ -213,7 +291,7 @@ export function AboutSteps({ cookie, payingText }: AboutStepsProps) {
               setStep(index)
             }}
           >
-            <div aria-hidden="true" className="aboutStepStage">
+            <div aria-hidden="true" className="aboutStepStage" onClick={() => setStep(index)}>
               <p className="aboutBubble">{bubble}</p>
               <svg className="aboutDrawing" viewBox="0 0 160 104">
                 <Ground />
@@ -228,7 +306,15 @@ export function AboutSteps({ cookie, payingText }: AboutStepsProps) {
         ))}
       </ol>
       {cookie ? (
-        <div aria-hidden="true" className="aboutHopper" ref={hopperRef}>
+        <div
+          aria-hidden="true"
+          className="aboutHopper"
+          onClick={boing}
+          onLostPointerCapture={letGo}
+          onPointerDown={pickUp}
+          onPointerMove={carry}
+          ref={hopperRef}
+        >
           <span className="aboutHopperCookie">
             {cookie.image ? (
               <Media
