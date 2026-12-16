@@ -1,0 +1,374 @@
+/* The box builder on the menu: the one-flavor tray's counter and doily, with a
+   spot for every cookie in the box and a row for every flavor. */
+
+/* The counter stands on its own, without the panel's paper card around it. */
+.cateringPanelBare.cateringPanelPaper.cateringPersuasionPanel {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+}
+
+.cateringPanelBareFrame.cateringPanelBareFrame {
+  border-radius: 0;
+}
+
+.boxTrayGarden.boxTrayGarden {
+  background: var(--tray-paper);
+  border: 0;
+  box-shadow: none;
+  /* Room above the bar for the flowers to grow. */
+  padding: 0.7rem 1.1rem 0.95rem;
+}
+
+.boxTrayPaper {
+  container-type: inline-size;
+  gap: 0.7rem;
+  padding: 1.2rem 1.1rem 0.9rem;
+}
+
+.boxTraySpots {
+  --columns: var(--columns-narrow);
+  --gap: 0.55rem;
+  --tray-cookie: min(
+    var(--cookie-cap, 5.6rem),
+    calc((100cqw - (var(--columns) - 1) * var(--gap)) / var(--columns))
+  );
+
+  display: grid;
+  gap: var(--gap);
+  grid-template-columns: repeat(var(--columns), var(--tray-cookie));
+  justify-content: center;
+}
+
+.boxTraySpot {
+  background: none;
+  border: 0;
+  cursor: default;
+  height: var(--tray-cookie);
+  padding: 0;
+  position: relative;
+  touch-action: manipulation;
+  width: var(--tray-cookie);
+}
+
+.boxTraySpot[data-in] {
+  cursor: pointer;
+}
+
+.boxTraySpot::before {
+  border: 2px dashed color-mix(in srgb, var(--tray-ink) 36%, transparent);
+  border-radius: 999px;
+  content: '';
+  inset: 7%;
+  position: absolute;
+}
+
+.boxTraySpot:nth-child(3n + 2) {
+  --turn: 38deg;
+}
+
+.boxTraySpot:nth-child(3n) {
+  --turn: -52deg;
+}
+
+@media (hover: hover) {
+  .boxTraySpot[data-in]:hover .trayCookieBody {
+    rotate: -7deg;
+    scale: 1.06;
+  }
+}
+
+.trayCookieBody {
+  transition:
+    rotate 180ms var(--bakery-motion-easeEnter),
+    scale 180ms var(--bakery-motion-easeEnter);
+}
+
+/* A full box does a little wave once the last cookie has landed. */
+.boxTray[data-full][data-phase='picking'] .boxTraySpot {
+  animation: boxTrayWave 460ms calc(780ms + var(--spot) * 60ms) ease-in-out;
+}
+
+@keyframes boxTrayWave {
+  25% {
+    transform: scale(1.06, 0.92);
+  }
+
+  60% {
+    transform: translateY(-0.5rem) scale(0.97, 1.05);
+  }
+}
+
+/* How many cookies one spot stands for. */
+.boxTraySet {
+  background: var(--tray-ink);
+  border-radius: 999px;
+  bottom: -2%;
+  color: var(--tray-paper);
+  font-family: var(--font-rounded-display);
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  opacity: 0;
+  padding: 0.3rem 0.45rem;
+  position: absolute;
+  right: -2%;
+  scale: 0.6;
+  transition:
+    opacity 140ms ease,
+    scale 220ms var(--bakery-motion-easeEnter);
+}
+
+.boxTray:not([data-phase='leaving']) .boxTraySpot[data-in] .boxTraySet {
+  opacity: 1;
+  scale: 1;
+  transition-delay: 300ms;
+}
+
+.boxTrayHint {
+  color: color-mix(in srgb, var(--tray-ink) 78%, transparent);
+  font-size: 0.82rem;
+  line-height: 1.2;
+}
+
+/* The flavors */
+
+.boxTrayFlavors {
+  display: grid;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.boxTrayFlavor {
+  align-items: center;
+  display: grid;
+  gap: 0 0.65rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  min-width: 0;
+  padding-block: 0.42rem;
+}
+
+.boxTrayFlavor + .boxTrayFlavor {
+  border-top: 1px solid color-mix(in srgb, var(--tray-paper) 20%, transparent);
+}
+
+.boxTrayFlavorCookie {
+  --tray-cookie: 2.9rem;
+
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+  touch-action: manipulation;
+}
+
+.boxTrayFlavorName {
+  background: none;
+  border: 0;
+  border-radius: var(--bakery-radius-sm);
+  color: inherit;
+  display: grid;
+  font-family: var(--font-rounded-display);
+  font-size: 1rem;
+  font-weight: 800;
+  gap: 0.15rem;
+  justify-items: start;
+  letter-spacing: -0.015em;
+  line-height: 1.1;
+  min-height: 2.75rem;
+  padding: 0.2rem 0;
+  place-content: center start;
+  text-align: left;
+}
+
+button.boxTrayFlavorName {
+  cursor: pointer;
+}
+
+.boxTrayFlavorMore {
+  align-items: center;
+  color: color-mix(in srgb, var(--tray-paper) 82%, transparent);
+  display: inline-flex;
+  font-family: var(--font-rounded-body);
+  font-size: 0.82rem;
+  font-weight: 600;
+  gap: 0.15rem;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.boxTrayFlavorMore svg {
+  transition: rotate 180ms var(--bakery-motion-easeEnter);
+}
+
+[aria-expanded='true'] .boxTrayFlavorMore svg {
+  rotate: 180deg;
+}
+
+button.boxTrayFlavorName:hover .boxTrayFlavorMore {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+button.boxTrayFlavorName:focus-visible {
+  outline: 3px solid var(--tray-accent);
+  outline-offset: 2px;
+}
+
+.boxTrayFlavor .cookieTrayStep {
+  height: 2.75rem;
+  width: 2.75rem;
+}
+
+.boxTrayFlavor .cookieTrayCount {
+  font-size: 1.25rem;
+  width: 2rem;
+}
+
+.boxTray[data-many] .boxTrayFlavor .cookieTrayCount {
+  font-size: 1.1rem;
+  width: 2.2rem;
+}
+
+.boxTrayFlavor:not([data-picked]) .cookieTrayCount {
+  opacity: 0.6;
+}
+
+.boxTrayBar {
+  align-items: center;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+
+.boxTrayBar .cookieTrayInfo {
+  grid-column: auto;
+}
+
+.boxTrayBar .cookieTrayInfo:disabled {
+  cursor: default;
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+/* Not full yet: it says what is missing instead of looking like a faded button. */
+.boxTrayBar .cookieTrayAdd:disabled {
+  --press-edge: 0rem;
+
+  background: none;
+  border: 2px dashed color-mix(in srgb, var(--tray-paper) 60%, transparent);
+  color: var(--tray-paper);
+  justify-content: center;
+  opacity: 1;
+}
+
+/* Catering offers every flavor there is. On a phone they swipe sideways, four
+   at a time, so the box stays in sight. */
+.boxTray[data-many] .boxTrayFlavors {
+  align-items: start;
+  grid-auto-columns: min(88%, 20rem);
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+  column-gap: 1.1rem;
+  margin-inline: -0.3rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding: 0 0.3rem 0.35rem;
+  scroll-padding-inline: 0.3rem;
+  scroll-snap-type: x proximity;
+  scrollbar-color: color-mix(in srgb, var(--tray-paper) 45%, transparent) transparent;
+  scrollbar-width: thin;
+}
+
+.boxTray[data-many] .boxTrayFlavor {
+  border-top: 0;
+  min-height: 5.1rem;
+  scroll-snap-align: start;
+}
+
+.boxTray[data-many] .boxTrayFlavorName {
+  font-size: 0.92rem;
+  letter-spacing: -0.025em;
+}
+
+.boxTray[data-many] .boxTraySet {
+  font-size: 0.7rem;
+  padding: 0.22rem 0.36rem;
+}
+
+/* Room for the piles, which stand a little taller than one cookie. */
+.boxTray[data-many] {
+  --cookie-cap: 4.9rem;
+}
+
+.boxTray[data-many] .boxTrayPaper {
+  padding-top: 1.6rem;
+}
+
+@media (min-width: 768px) {
+  .boxTray {
+    --cookie-cap: 8.4rem;
+
+    align-items: start;
+    gap: 1rem 1.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(20rem, 23rem);
+  }
+
+  .boxTrayGarden.boxTrayGarden {
+    grid-column: 1 / -1;
+  }
+
+  .boxTrayPaper {
+    align-self: stretch;
+    align-content: center;
+    padding-block: 1.6rem 1.1rem;
+  }
+
+  .boxTraySpots {
+    --columns: var(--columns-wide);
+    --gap: 0.9rem;
+  }
+
+  .boxTray[data-many] {
+    --cookie-cap: 6.4rem;
+
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .boxTray[data-many] .boxTrayFlavor {
+    min-height: 0;
+  }
+
+  .boxTray[data-many] .boxTraySet {
+    font-size: 0.78rem;
+    padding: 0.3rem 0.45rem;
+  }
+
+  .boxTray[data-many] .boxTrayFlavors {
+    column-gap: 2rem;
+    grid-auto-flow: row;
+    grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+    grid-template-rows: none;
+    overflow: visible;
+  }
+
+  .boxTray[data-many] .boxTrayBar {
+    justify-self: end;
+    width: min(100%, 23rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .boxTray[data-full][data-phase='picking'] .boxTraySpot {
+    animation: none;
+  }
+
+  .boxTraySet,
+  .boxTrayFlavorMore svg,
+  .trayCookieBody {
+    transition: none;
+  }
+}

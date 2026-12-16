@@ -23,6 +23,7 @@ import Image from 'next/image'
 import React, { startTransition, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
+import { BoxTrayBuilder } from './box-tray-builder'
 import { BatchBuilderPanel, MiniBoxBuilderPanel, SimpleItemPanel } from './catering-menu-panels'
 import {
   DecorativeSceneImage,
@@ -87,6 +88,9 @@ const MENU_TABS_ID_BASE = 'menu-section'
  * Flip to 'scenery' to restore the old look; the scene code is intact.
  */
 const CATERING_PANEL_BACKDROP: MenuPanelBackdrop = 'tinted'
+
+/** 'tray' drops cookies into a box. 'sheep' is the archived one with a scenery card per flavor. */
+const BOX_BUILDER_DESIGN = 'tray' as 'sheep' | 'tray'
 
 type SceneryPickerAnchor = 'hero' | 'panel'
 
@@ -404,14 +408,15 @@ function CateringMenuRow({
 
   const handleClearBox = () => setBoxCounts({})
 
+  /** Resolves to true once the box is in the cart. The builder empties the box afterwards. */
   const handleAddBox = async () => {
     if (!product.id || isCartPending) {
-      return
+      return false
     }
 
     if (requiredSelectionCount <= 0 || boxTotal !== requiredSelectionCount) {
       toast.info(`Fill the box with ${requiredSelectionCount} cookies first.`)
-      return
+      return false
     }
 
     const batchSelections = Object.entries(boxCounts).map(([flavorID, quantity]) => ({
@@ -429,9 +434,10 @@ function CateringMenuRow({
       toast.success(
         anyFlavor ? `${product.title ?? 'Catering'} added to cart.` : 'Box added — build another?',
       )
-      setBoxCounts({})
+      return true
     } catch {
       toast.error('Unable to add the box to cart right now.')
+      return false
     } finally {
       setIsSubmittingToCart(false)
     }
@@ -539,10 +545,13 @@ function CateringMenuRow({
     }
   }
 
-  const renderPersuasionPanel = (children: React.ReactNode) => (
+  const renderPersuasionPanel = (
+    children: React.ReactNode,
+    classNames: PersuasionGardenPanelClassNames = menuPersuasionPanelClassNames,
+  ) => (
     <PersuasionGardenPanel
       backdrop={CATERING_PANEL_BACKDROP}
-      classNames={menuPersuasionPanelClassNames}
+      classNames={classNames}
       isSceneryPickerOpen={isSceneryPickerOpen}
       isSceneChanging={isSceneChanging}
       onSelectScenery={onSelectScenery}
@@ -603,7 +612,30 @@ function CateringMenuRow({
       </AccordionTrigger>
 
       <AccordionContent className="cateringMenuAccordionContent pt-1 pb-9" motion="none">
-        {isMixAndMatch ? (
+        {isMixAndMatch && BOX_BUILDER_DESIGN === 'tray' ? (
+          renderPersuasionPanel(
+            <BoxTrayBuilder
+              addLabel={anyFlavor ? 'Add' : undefined}
+              boxCounts={boxCounts}
+              capacity={requiredSelectionCount}
+              flavors={offeredFlavors}
+              isPending={isCartPending}
+              onAddBox={handleAddBox}
+              onClearBox={handleClearBox}
+              onDecrement={handleBoxDecrement}
+              onIncrement={handleBoxIncrement}
+              priceInUSD={product.priceInUSD}
+              progressLabel={anyFlavor ? 'Choose your flavors' : undefined}
+              rareLabel={anyFlavor ? 'Past flavor' : undefined}
+              step={flavorStep}
+            />,
+            {
+              ...menuPersuasionPanelClassNames,
+              detailFace: 'cateringPanelBare',
+              viewport: 'cateringPanelBareFrame',
+            },
+          )
+        ) : isMixAndMatch ? (
           <MiniBoxBuilderPanel
             addLabel={anyFlavor ? 'Add catering to cart' : undefined}
             boxCounts={boxCounts}
@@ -614,7 +646,9 @@ function CateringMenuRow({
             flavorCardMobileSkyForScenery={flavorCardMobileSkyForScenery}
             flavorCardSkyForScenery={flavorCardSkyForScenery}
             isBoxPending={isCartPending}
-            onAddBox={handleAddBox}
+            onAddBox={async () => {
+              if (await handleAddBox()) handleClearBox()
+            }}
             onClearBox={handleClearBox}
             onDecrement={handleBoxDecrement}
             onIncrement={handleBoxIncrement}

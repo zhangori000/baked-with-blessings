@@ -4,12 +4,12 @@ import { Price } from '@/components/Price'
 import { ProgressGarden } from '@/components/ProgressGarden'
 import { FlowerSprite } from '@/components/flowers/FlowerSprite'
 import { BakeryCard, BakeryPressable, SceneButton } from '@/design-system/bakery'
-import { holidaySpecial, isHolidaySpecialActive } from '@/features/holiday/holidaySpecial'
 import type { Product } from '@/payload-types'
 import { cn } from '@/utilities/cn'
 import { Minus, Plus } from 'lucide-react'
 import React from 'react'
 
+import { opensWithOneOfEach } from './box-slots'
 import { CookieInfoNote } from './CookieInfoNote'
 import { CookieSheepRig } from './cookie-sheep-rig'
 import type { MenuSceneryTone, SelectableFlavor } from './catering-menu-types'
@@ -623,6 +623,11 @@ type MiniBoxBuilderPanelProps = {
   step?: number
 }
 
+/**
+ * Archived: the box builder with a sheep in its own scenery for every flavor.
+ * The menu now uses `BoxTrayBuilder`; set `BOX_BUILDER_DESIGN` in
+ * catering-menu-section.client.tsx to 'sheep' to bring this one back.
+ */
 export function MiniBoxBuilderPanel({
   addLabel = 'Add box to cart',
   boxCounts,
@@ -651,20 +656,10 @@ export function MiniBoxBuilderPanel({
   const remaining = Math.max(0, capacity - boxTotal)
   const canAddStep = remaining >= step
 
-  // Holiday boxes hold one of each holiday flavor, so they open already filled
-  // that way. The customer can still change the mix with the steppers. This
-  // only applies while the holiday run is on and the box offers exactly the
-  // holiday flavors, one slot each; every other box (and every box after the
-  // run) starts empty as before. See src/features/holiday/holidaySpecial.ts.
-  const startsWithOneOfEach = React.useMemo(() => {
-    if (step !== 1 || capacity !== selectableFlavors.length || !isHolidaySpecialActive()) {
-      return false
-    }
-
-    const offeredTitles = new Set(selectableFlavors.map((flavor) => flavor.title))
-
-    return holidaySpecial.flavors.every((flavor) => offeredTitles.has(flavor.title))
-  }, [capacity, selectableFlavors, step])
+  const startsWithOneOfEach = React.useMemo(
+    () => opensWithOneOfEach({ capacity, flavors: selectableFlavors, step }),
+    [capacity, selectableFlavors, step],
+  )
   const hasStartedBoxRef = React.useRef(false)
   const previousBoxTotalRef = React.useRef(boxTotal)
   const clearedByCustomerRef = React.useRef(false)
