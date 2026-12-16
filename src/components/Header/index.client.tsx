@@ -23,6 +23,8 @@ import type { Header, Product, Variant } from '@/payload-types'
 import { cn } from '@/utilities/cn'
 import type { SitePagesFlags } from '@/utilities/getSitePages'
 import {
+  blessingBoxDeliveriesHref,
+  blessingBoxesHref,
   blessingsNetworkHref,
   blogHref,
   communityHref,
@@ -60,6 +62,17 @@ import { useHeaderVisibility } from './useHeaderVisibility'
 type ActivePanel = 'account' | 'announcements' | 'bag' | 'more' | null
 const announcementsSeenStorageKey = 'bwb-announcements-seen-at'
 const announcementsAutoOpenStorageKey = 'bwb-announcements-auto-opened'
+
+/** Pages the announcements never open over by themselves. */
+const pagesWithoutAutoOpen: string[] = [
+  // Carrier reviewers screenshot these; keep the opt-in and policy text uncovered.
+  privacyHref,
+  termsHref,
+  // People come here to do one thing, often straight from a QR code on a first visit.
+  contactHref,
+  blessingBoxesHref,
+  blessingBoxDeliveriesHref,
+]
 
 export type HeaderAnnouncementItem = {
   id?: null | string
@@ -504,8 +517,7 @@ export function HeaderClient({ announcements, brand, header, sitePages, textsOff
 
   useEffect(() => {
     if (!portalReady) return
-    // Carrier reviewers screenshot these pages; keep the opt-in and policy text uncovered.
-    if ([privacyHref, termsHref].includes(pathname)) return
+    if (pagesWithoutAutoOpen.includes(pathname)) return
     if (new URLSearchParams(window.location.search).get('account')) return
 
     try {
