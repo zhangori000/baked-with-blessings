@@ -11,13 +11,16 @@ import {
 import type { MenuSceneryTone } from './catering-menu-types'
 
 type SceneryPageHeroProps = {
+  /** A paper card shown on the first screen in place of the summary. */
+  children?: React.ReactNode
   eyebrow: string
   initialSceneryTone?: MenuSceneryTone
-  summary: string
+  summary?: string
   title: string
 }
 
 export function SceneryPageHero({
+  children,
   eyebrow,
   initialSceneryTone = 'dawn',
   summary,
@@ -52,6 +55,8 @@ export function SceneryPageHero({
       sceneryTone={sceneryTone}
       summary={summary}
       title={title}
-    />
+    >
+      {children}
+    </MenuHero>
   )
 }

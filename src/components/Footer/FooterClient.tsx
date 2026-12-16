@@ -1,9 +1,15 @@
 'use client'
 
 import { CMSLink } from '@/components/Link'
+import { TikTokIcon } from '@/components/icons/TikTokIcon'
 import { CartSceneShell } from '@/components/scenery/CartSceneShell'
 import { BakeryAction, BakeryCard, SceneSurface } from '@/design-system/bakery'
-import { cottageFoodDisclosure, locationTagline } from '@/utilities/businessInfo'
+import {
+  bakeryEmail,
+  cottageFoodDisclosure,
+  locationTagline,
+  socialProfiles,
+} from '@/utilities/businessInfo'
 import {
   aboutHref,
   contactHref,
@@ -11,7 +17,7 @@ import {
   privacyHref,
   termsHref,
 } from '@/utilities/routes'
-import { Instagram, Linkedin, MapPin } from 'lucide-react'
+import { Facebook, Instagram, Linkedin, Mail, MapPin } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import React from 'react'
@@ -33,9 +39,6 @@ type FooterClientProps = {
   currentYear: number
   navItems: FooterLinkItem[]
 }
-
-const instagramHref = 'https://www.instagram.com/_bakedwithblessings/'
-const tiktokHref = 'https://www.tiktok.com/@bakedwithblessings'
 
 const linkedInLinks = [
   {
@@ -89,17 +92,6 @@ const isContactFooterLink = (linkProps: Record<string, unknown>) => {
   })
 }
 
-function TikTokIcon(props: React.ComponentProps<'svg'>) {
-  return (
-    <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" {...props}>
-      <path
-        d="M14.75 3c.45 2.34 1.8 4 4.25 4.33v2.74c-1.7.05-3.17-.44-4.49-1.35v5.89c0 3.55-2.08 6.39-6.21 6.39A5.8 5.8 0 0 1 2.5 15.2c0-3.12 2.3-5.83 5.95-5.83.57 0 1.02.05 1.48.2v2.96a3.42 3.42 0 0 0-1.4-.28c-1.67 0-2.92 1.18-2.92 2.82 0 1.77 1.1 3.02 2.77 3.02 2.03 0 2.88-1.35 2.88-3.29V3h3.49Z"
-        fill="currentColor"
-      />
-    </svg>
-  )
-}
-
 export function FooterClient({ brand, copyrightName, currentYear, navItems }: FooterClientProps) {
   const footerPillClassName =
     'min-h-[2.6rem] shrink-0 border-[var(--bakery-footer-link-border)] bg-[var(--bakery-footer-link-bg)] px-3.5 py-2.5 whitespace-nowrap text-[0.92rem] tracking-[0.01em] text-[var(--bakery-footer-link-color)]'
@@ -109,12 +101,22 @@ export function FooterClient({ brand, copyrightName, currentYear, navItems }: Fo
 
   const socialLinks = [
     {
-      href: instagramHref,
+      href: `mailto:${bakeryEmail}`,
+      icon: Mail,
+      label: 'Email',
+    },
+    {
+      href: socialProfiles.facebook,
+      icon: Facebook,
+      label: 'Facebook',
+    },
+    {
+      href: socialProfiles.instagram,
       icon: Instagram,
       label: 'Instagram',
     },
     {
-      href: tiktokHref,
+      href: socialProfiles.tiktok,
       icon: TikTokIcon,
       label: 'TikTok',
     },
@@ -181,35 +183,36 @@ export function FooterClient({ brand, copyrightName, currentYear, navItems }: Fo
               <section className="mt-auto flex max-w-[34rem] flex-col gap-4 md:items-end">
                 <nav aria-label="Footer links">
                   <ul className="flex flex-wrap gap-2.5 md:justify-end">
+                    <li>
+                      <BakeryAction
+                        as={Link}
+                        className={footerPillClassName}
+                        href={contactHref}
+                        size="sm"
+                        variant="secondary"
+                      >
+                        Contact us
+                      </BakeryAction>
+                    </li>
                     {navItems.map((item, index) => {
                       const linkProps =
                         item.link && typeof item.link === 'object'
                           ? (item.link as Record<string, unknown>)
                           : {}
 
-                      if (isUnavailableFooterLink(linkProps)) return null
+                      if (isUnavailableFooterLink(linkProps) || isContactFooterLink(linkProps)) {
+                        return null
+                      }
 
                       const footerLinkProps = linkProps as React.ComponentProps<typeof CMSLink>
 
                       return (
                         <li key={item.id ?? `footer-link-${index}`}>
-                          {isContactFooterLink(linkProps) ? (
-                            <BakeryAction
-                              as={Link}
-                              className={footerPillClassName}
-                              href={contactHref}
-                              size="sm"
-                              variant="secondary"
-                            >
-                              {getFooterLinkLabel(linkProps) || 'Contact'}
-                            </BakeryAction>
-                          ) : (
-                            <CMSLink
-                              appearance="link"
-                              className={`bakeryAction bakeryAction-secondary bakeryAction-sm ${footerPillClassName}`}
-                              {...footerLinkProps}
-                            />
-                          )}
+                          <CMSLink
+                            appearance="link"
+                            className={`bakeryAction bakeryAction-secondary bakeryAction-sm ${footerPillClassName}`}
+                            {...footerLinkProps}
+                          />
                         </li>
                       )
                     })}
@@ -248,7 +251,7 @@ export function FooterClient({ brand, copyrightName, currentYear, navItems }: Fo
                       key={label}
                       rel="noreferrer"
                       size="sm"
-                      target="_blank"
+                      target={href.startsWith('mailto:') ? undefined : '_blank'}
                       variant="secondary"
                     >
                       <Icon className="h-4 w-4" />

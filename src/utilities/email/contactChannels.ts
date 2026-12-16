@@ -1,3 +1,4 @@
+import { bakeryEmail } from '@/utilities/businessInfo'
 import { isProductionDeployment } from '@/utilities/deploymentEnvironment'
 import {
   getFirstConfiguredEmailRecipients,
@@ -11,7 +12,7 @@ import {
  * customer Reply-To and to BCC a copy of customer mail to. It is the main way
  * customers reach a human until there is a paid business mailbox.
  */
-export const BAKERY_INBOX = 'bakedwithblessings@gmail.com'
+export const BAKERY_INBOX = bakeryEmail
 
 /**
  * Developer/owner monitoring inbox. Always included on owner alerts alongside

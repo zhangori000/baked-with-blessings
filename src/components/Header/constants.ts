@@ -113,17 +113,6 @@ export const headerAppPages: HeaderAppPage[] = [
   },
   {
     description:
-      'Send a note to the bakery owner for custom orders, pickup questions, event details, or anything that needs a real reply.',
-    eyebrow: 'Direct message',
-    href: contactHref,
-    icon: 'message-square-text',
-    id: 'contact',
-    mobileTitle: 'Contact',
-    title: 'Contact',
-    tone: 'light',
-  },
-  {
-    description:
       'Tiny letters from people who just ordered with us - react, scroll, and leave one of your own after you order.',
     enabledFlag: 'communityEnabled',
     eyebrow: 'Community',
@@ -283,6 +272,18 @@ const fallbackHeaderNavigation: HeaderNavigationItem[] = [
     },
   },
   {
+    href: contactHref,
+    id: 'contact',
+    label: 'Contact us',
+    panel: {
+      eyebrow: 'Talk to a person',
+      description:
+        'Email, Facebook, Instagram, TikTok, or a quick note. Ask about custom orders, pickup, or anything else.',
+      cards: [],
+      links: [],
+    },
+  },
+  {
     href: '#announcements',
     id: 'announcements',
     kind: 'announcements',
@@ -319,6 +320,7 @@ const fallbackItemById = new Map(fallbackHeaderNavigation.map((item) => [item.id
 const navItemPriority: Array<HeaderNavigationItem['id']> = [
   'cookies-of-the-month',
   'menu',
+  'contact',
   'announcements',
   'more',
 ]
@@ -416,11 +418,8 @@ const resolveHeaderNavigation = (menu: Header['navItems'], sitePages?: SitePages
       const label = item.link.label?.trim()
       if (!label) return null
 
-      // Contact moved out of the main nav into the Other pages panel, so a
-      // header-global nav item labeled "Contact" maps to the announcements
-      // slot that replaced it.
       const fallbackItem = isContactLinkHint({ label })
-        ? fallbackItemById.get('announcements')
+        ? fallbackItemById.get('contact')
         : labelToFallbackItem.get(label.toLowerCase())
       if (!fallbackItem) return null
 
@@ -486,10 +485,6 @@ export const isHeaderNavigationItemActive = (
   }
 
   if (isRouteActive(pathname, featureRequestsHref)) {
-    return item.id === 'more'
-  }
-
-  if (isRouteActive(pathname, contactHref)) {
     return item.id === 'more'
   }
 

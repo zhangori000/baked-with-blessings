@@ -96,6 +96,8 @@ export type DecorativeSceneImageProps = {
 }
 
 type MenuHeroProps = {
+  /** A paper card shown on the first screen in place of the summary. */
+  children?: React.ReactNode
   eyebrow?: string
   isSceneryPickerOpen: boolean
   isSceneChanging: boolean
@@ -1645,6 +1647,7 @@ function SceneryChooserPopover({
 }
 
 export function MenuHero({
+  children,
   eyebrow = 'Baked with Blessings',
   isSceneryPickerOpen,
   isSceneChanging,
@@ -1890,11 +1893,11 @@ export function MenuHero({
         <SnowfallLayer className="cateringHeroSnowfall" depth="front" scene={sceneryTone} />
       ) : null}
       <div className="cateringHeroContent container relative z-[3]">
-        <div className="cateringHeroCopy space-y-4">
+        <div className={cn('cateringHeroCopy space-y-4', children && 'cateringHeroCopy--card')}>
           <div className="space-y-4">
             <p className="cateringMenuEyebrow cateringHeroEyebrow">{eyebrow}</p>
             <h1 className="cateringMenuHeroDisplay">{title}</h1>
-            <p className="cateringHeroSummary">{summary}</p>
+            {children ?? <p className="cateringHeroSummary">{summary}</p>}
             <BakeryPopoverPanel
               block
               className="pt-2"

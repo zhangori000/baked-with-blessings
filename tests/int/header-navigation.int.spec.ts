@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildHeaderNavigation, getEnabledHeaderAppPages } from '@/components/Header/constants'
+import {
+  buildHeaderNavigation,
+  getEnabledHeaderAppPages,
+  isHeaderNavigationItemActive,
+} from '@/components/Header/constants'
 import type { SitePagesFlags } from '@/utilities/getSitePages'
 
 const sitePagesWithDraftAppsDisabled: SitePagesFlags = {
@@ -33,7 +37,6 @@ describe('header navigation', () => {
     expect(appsItem?.panel.cards.map((card) => card.href)).toEqual([
       '/old-flavors',
       '/vote',
-      '/contact',
       '/community',
       '/reviews',
       '/feature-requests',
@@ -54,9 +57,26 @@ describe('header navigation', () => {
     const navigationItems = buildHeaderNavigation([], sitePagesWithAllAppsDisabled)
     const appsItem = navigationItems.find((item) => item.kind === 'apps')
 
-    // Old Flavors and Contact have no Site Pages toggle, so they must
-    // survive even when every other app is off.
-    expect(appsItem?.panel.cards.map((card) => card.href)).toEqual(['/old-flavors', '/contact'])
+    // Old Flavors has no Site Pages toggle, so it must survive even when
+    // every other app is off.
+    expect(appsItem?.panel.cards.map((card) => card.href)).toEqual(['/old-flavors'])
+  })
+
+  it('keeps Contact us in the main menu, whatever the admin menu says', () => {
+    const labelled = (label: string) =>
+      [{ id: '1', link: { label, type: 'custom', url: '/contact' } }] as Parameters<
+        typeof buildHeaderNavigation
+      >[0]
+
+    for (const navItems of [[], labelled('Contact'), labelled('Menu')]) {
+      const items = buildHeaderNavigation(navItems, sitePagesWithAllAppsDisabled)
+      const contact = items.filter((item) => item.id === 'contact')
+
+      expect(contact).toHaveLength(1)
+      expect(items.map((item) => item.id)).toContain('announcements')
+      expect(contact[0]).toMatchObject({ href: '/contact', label: 'Contact us' })
+      expect(isHeaderNavigationItemActive('/contact', contact[0]!)).toBe(true)
+    }
   })
 
   it('shows the About card only when its Site Pages toggle is on', () => {

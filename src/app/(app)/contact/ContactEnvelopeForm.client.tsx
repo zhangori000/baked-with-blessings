@@ -7,8 +7,8 @@ import {
 import { usePersistentMenuSceneTone } from '@/components/scenery/usePersistentMenuSceneTone'
 import { BakeryAction, BakeryPressable, useBakeryAnnouncer } from '@/design-system/bakery'
 import { cn } from '@/utilities/cn'
-import { ExternalLink, Instagram, Linkedin, Mail, MailCheck, Send, Trash2, X } from 'lucide-react'
-import React, { useRef, useState } from 'react'
+import { ExternalLink, Linkedin, Mail, MailCheck, Send, Trash2, X } from 'lucide-react'
+import React, { useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import {
   DecorativeSceneImage,
@@ -17,6 +17,7 @@ import {
   skyByScenery,
 } from '../menu/_components/catering-menu-scenery'
 import type { MenuSceneryTone } from '../menu/_components/catering-menu-types'
+import { contactNoteHash, contactNoteID } from './contactNote'
 
 type ContactMode = 'cards' | 'form' | 'sent'
 
@@ -42,9 +43,6 @@ const emptyFormValues: ContactFormValues = {
   subject: '',
 }
 
-const instagramHref = 'https://www.instagram.com/_bakedwithblessings/'
-const tiktokHref = 'https://www.tiktok.com/@bakedwithblessings'
-
 const linkedInLinks = [
   {
     href: 'https://www.linkedin.com/in/kayla-luo338/',
@@ -62,17 +60,6 @@ const linkedInLinks = [
     meta: 'Developer',
   },
 ]
-
-function TikTokIcon(props: React.ComponentProps<'svg'>) {
-  return (
-    <svg aria-hidden="true" fill="none" viewBox="0 0 24 24" {...props}>
-      <path
-        d="M14.75 3c.45 2.34 1.8 4 4.25 4.33v2.74c-1.7.05-3.17-.44-4.49-1.35v5.89c0 3.55-2.08 6.39-6.21 6.39A5.8 5.8 0 0 1 2.5 15.2c0-3.12 2.3-5.83 5.95-5.83.57 0 1.02.05 1.48.2v2.96a3.42 3.42 0 0 0-1.4-.28c-1.67 0-2.92 1.18-2.92 2.82 0 1.77 1.1 3.02 2.77 3.02 2.03 0 2.88-1.35 2.88-3.29V3h3.49Z"
-        fill="currentColor"
-      />
-    </svg>
-  )
-}
 
 export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnvelopeFormProps) {
   const { announce } = useBakeryAnnouncer()
@@ -98,9 +85,33 @@ export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnve
     announce(hasDraft ? 'Saved contact draft opened.' : 'Contact form opened.')
   }
 
+  // The contact box links here with a hash. Following it opens the form, and
+  // closing the form clears the hash so the same link works again.
+  const openFormFromHash = useEffectEvent(() => {
+    if (window.location.hash === contactNoteHash) openForm()
+  })
+
+  useEffect(() => {
+    const onHashChange = () => openFormFromHash()
+
+    onHashChange()
+    window.addEventListener('hashchange', onHashChange)
+    return () => window.removeEventListener('hashchange', onHashChange)
+  }, [])
+
+  const clearNoteHash = () => {
+    if (window.location.hash !== contactNoteHash) return
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search,
+    )
+  }
+
   const closeForm = () => {
     if (isSubmitting) return
 
+    clearNoteHash()
     setSubmitError(null)
     setMode('cards')
     announce('Contact form closed. Draft saved.')
@@ -124,6 +135,7 @@ export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnve
   }
 
   const closeSuccess = () => {
+    clearNoteHash()
     setSubmitError(null)
     setMode('cards')
     announce('Message confirmation closed.')
@@ -209,7 +221,12 @@ export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnve
   }
 
   return (
-    <section aria-label="Contact options" className="contactEnvelopeShell" data-state={mode}>
+    <section
+      aria-label="Write to the bakery"
+      className="contactEnvelopeShell"
+      data-state={mode}
+      id={contactNoteID}
+    >
       <div
         className={cn('contactEnvelopeStage', `cateringScene-${sceneryTone}`)}
         data-scene={sceneryTone}
@@ -233,42 +250,6 @@ export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnve
 
         {mode === 'cards' ? (
           <div className="contactSceneCardGrid" aria-label="Contact options">
-            <a
-              className="contactOptionCard contactOptionCard-instagram"
-              href={instagramHref}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <span className="contactOptionIcon" aria-hidden="true">
-                <Instagram size={22} />
-              </span>
-              <span className="contactOptionCopy">
-                <span className="contactOptionLabel">Instagram</span>
-                <span className="contactOptionMeta">@_bakedwithblessings</span>
-              </span>
-              <span className="contactOptionAction" aria-hidden="true">
-                <ExternalLink size={15} />
-              </span>
-            </a>
-
-            <a
-              className="contactOptionCard contactOptionCard-tiktok"
-              href={tiktokHref}
-              rel="noreferrer"
-              target="_blank"
-            >
-              <span className="contactOptionIcon" aria-hidden="true">
-                <TikTokIcon className="contactOptionSvgIcon" />
-              </span>
-              <span className="contactOptionCopy">
-                <span className="contactOptionLabel">TikTok</span>
-                <span className="contactOptionMeta">@bakedwithblessings</span>
-              </span>
-              <span className="contactOptionAction" aria-hidden="true">
-                <ExternalLink size={15} />
-              </span>
-            </a>
-
             {linkedInLinks.map(({ href, label, meta }) => (
               <a
                 className="contactOptionCard contactOptionCard-linkedin"

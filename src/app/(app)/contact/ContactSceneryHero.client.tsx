@@ -11,10 +11,14 @@ import {
 import type { MenuSceneryTone } from '../menu/_components/catering-menu-types'
 
 type ContactSceneryHeroProps = {
+  children?: React.ReactNode
   initialSceneryTone?: MenuSceneryTone
 }
 
-export function ContactSceneryHero({ initialSceneryTone = 'dawn' }: ContactSceneryHeroProps) {
+export function ContactSceneryHero({
+  children,
+  initialSceneryTone = 'dawn',
+}: ContactSceneryHeroProps) {
   const [sceneryTone, setSceneryTone] = usePersistentMenuSceneTone(initialSceneryTone)
   const [isSceneryPickerOpen, setIsSceneryPickerOpen] = useState(false)
   const isSceneChanging = false
@@ -43,8 +47,9 @@ export function ContactSceneryHero({ initialSceneryTone = 'dawn' }: ContactScene
       onSelectScenery={handleSelectScenery}
       onToggleSceneryPicker={() => setIsSceneryPickerOpen((current) => !current)}
       sceneryTone={sceneryTone}
-      summary="Questions, pickup notes, custom order ideas, and event details can all go here."
-      title="Contact"
-    />
+      title="Contact us"
+    >
+      {children}
+    </MenuHero>
   )
 }

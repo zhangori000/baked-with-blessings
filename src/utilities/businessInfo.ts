@@ -94,8 +94,12 @@ export const serviceAreaCities = [
   'Blaine',
 ] as const
 
-/** Social profiles, used for the LocalBusiness `sameAs` structured data. */
+/** The bakery's real, monitored inbox, and the one address customers see. */
+export const bakeryEmail = 'bakedwithblessings@gmail.com'
+
+/** Social profiles, used for contact links and the LocalBusiness `sameAs` structured data. */
 export const socialProfiles = {
+  facebook: 'https://www.facebook.com/p/Kayla-Luo-61597281471757/',
   instagram: 'https://www.instagram.com/_bakedwithblessings/',
   tiktok: 'https://www.tiktok.com/@bakedwithblessings',
 }

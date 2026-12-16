@@ -4,9 +4,11 @@ import { BakeryPageShell, BakeryPageSurface, BakerySectionHeader } from '@/desig
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { Cormorant_Garamond } from 'next/font/google'
 
+import { ContactBox } from './ContactBox'
 import { ContactEnvelopeForm } from './ContactEnvelopeForm.client'
 import { ContactSceneryHero } from './ContactSceneryHero.client'
 import '../menu/_components/catering-menu-hero.css'
+import '../menu/_components/hero-card.css'
 import './contact.css'
 
 const contactSerif = Cormorant_Garamond({
@@ -28,7 +30,9 @@ export default async function ContactPage() {
   return (
     <div className={`contactTypography ${contactSerif.variable}`}>
       <div className="cateringMenuExperience" style={{ fontFamily: 'var(--font-rounded-body)' }}>
-        <ContactSceneryHero initialSceneryTone={initialSceneryTone} />
+        <ContactSceneryHero initialSceneryTone={initialSceneryTone}>
+          <ContactBox />
+        </ContactSceneryHero>
 
         <BakeryPageShell
           as="section"

@@ -1,0 +1,152 @@
+/* A paper card on the first screen of a scenery page, for pages people open to
+   do one thing (reach us, vote). The job comes before the scenery. */
+
+.cateringHeroCopy--card {
+  width: min(100%, 27rem);
+}
+
+.cateringHeroCopy--card .cateringMenuHeroDisplay {
+  font-size: clamp(2.1rem, 5vw, 3.2rem);
+  letter-spacing: -0.04em;
+  line-height: 0.96;
+  max-width: none;
+  text-wrap: balance;
+}
+
+.heroCard {
+  background: var(--bakery-color-bg-primary);
+  border: 1px solid var(--bakery-color-border);
+  border-radius: var(--bakery-radius-lg);
+  box-shadow: var(--bakery-shadow-panelFloat);
+  color: var(--bakery-color-fg);
+  list-style: none;
+  margin: 0;
+  padding: 0.5rem;
+  pointer-events: auto;
+}
+
+/* The card is what people came for, so on every scenery and at every width the
+   creatures and the tall trees pass behind it. Taps beside the card still reach
+   them. Play mode and the open spawn tray need the room, so the card steps
+   aside for both, the way the hero's own copy does. */
+:root:not([data-eco-play])
+  .cateringHeroBand:has(.cateringHeroCopy--card)
+  .cateringHeroSpawnLayer--ground.ecoLayer--front {
+  z-index: 2;
+}
+
+.cateringHeroContent:has(> .cateringHeroCopy--card) {
+  pointer-events: none;
+}
+
+.cateringHeroContent:has(> .cateringHeroCopy--card)
+  :is(a, button, input, label, [role='button'], [role='dialog']) {
+  pointer-events: auto;
+}
+
+.heroCard {
+  transition: opacity 0.2s ease;
+}
+
+:root[data-eco-play] .heroCard {
+  opacity: 0;
+  visibility: hidden;
+}
+
+@media (max-width: 639px) {
+  :root[data-eco-tray] .heroCard {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.heroCardList {
+  display: grid;
+}
+
+.heroCardRow {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--bakery-radius-md);
+  color: inherit;
+  cursor: pointer;
+  display: grid;
+  font-family: var(--font-rounded-body);
+  gap: 0.8rem;
+  grid-template-columns: auto minmax(0, 1fr);
+  min-height: 3.25rem;
+  padding: 0.35rem 0.7rem;
+  text-align: left;
+  text-decoration: none;
+  width: 100%;
+}
+
+.heroCardList > li + li {
+  border-top: 1px solid var(--bakery-color-panel-border);
+}
+
+.heroCardRow:hover {
+  background: var(--bakery-color-bg-secondary);
+}
+
+.heroCardRow:focus-visible {
+  outline: 3px solid var(--bakery-color-action-bg);
+  outline-offset: -3px;
+}
+
+.heroCardRowIcon {
+  height: 1.4rem;
+  width: 1.4rem;
+}
+
+.heroCardRowCopy {
+  display: grid;
+  min-width: 0;
+}
+
+.heroCardRowLabel {
+  font-family: var(--font-rounded-display);
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.heroCardRowDetail {
+  color: var(--bakery-color-fg-muted);
+  font-size: 0.88rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.heroCardInput {
+  background: var(--bakery-color-bg-primary);
+  border: 1px solid var(--bakery-color-fg-muted);
+  border-radius: var(--bakery-radius-md);
+  color: inherit;
+  /* 16px or more, or iPhones zoom the page in when the box is tapped. */
+  font: 500 1rem / 1.3 var(--font-rounded-body);
+  min-height: 2.9rem;
+  min-width: 0;
+  padding: 0.5rem 0.8rem;
+  width: 100%;
+}
+
+.heroCardInput:focus-visible {
+  outline: 3px solid var(--bakery-color-action-bg);
+  outline-offset: 1px;
+}
+
+@media (max-width: 767px) {
+  .cateringHeroContent:has(> .cateringHeroCopy--card) {
+    padding-top: calc(var(--catering-header-underlap) - 0.8rem);
+  }
+
+  .cateringHeroCopy--card {
+    max-width: none;
+  }
+
+  .cateringHeroCopy--card .cateringHeroEyebrow {
+    display: none;
+  }
+}
