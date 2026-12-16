@@ -21,6 +21,7 @@ import {
   contactEmailHash,
   contactEmailID,
   contactNoteHash,
+  followHashWithoutJump,
 } from './contactHashes'
 import { computerEmailLinks, emailLinksFor } from './emailApps'
 
@@ -85,6 +86,14 @@ function RowContent({
 }
 
 const newTab = { rel: 'noreferrer', target: '_blank' }
+
+const glideToNote = (event: React.MouseEvent) => {
+  // Opening the link in another tab keeps the browser's own behavior.
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+  event.preventDefault()
+  followHashWithoutJump(contactNoteHash)
+}
 
 type CopyState = 'copied' | 'failed' | 'idle'
 
@@ -167,6 +176,7 @@ export function ContactBox() {
             <a
               className="heroCardRow"
               href={href}
+              onClick={href === contactNoteHash ? glideToNote : undefined}
               {...(opensNewTab ? newTab : {})}
             >
               <RowContent detail={detail} icon={icon} label={label} />

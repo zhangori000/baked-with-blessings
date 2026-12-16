@@ -61,11 +61,18 @@ const linkedInLinks = [
   },
 ]
 
+/** Long enough for a browser's smooth scroll from the top of the page to the note. */
+const glideTime = 900
+
+const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
 export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnvelopeFormProps) {
   const { announce } = useBakeryAnnouncer()
   const [sceneryTone] = usePersistentMenuSceneTone(initialSceneryTone)
+  const noteRef = useRef<HTMLElement>(null)
   const firstFieldRef = useRef<HTMLInputElement | null>(null)
   const [mode, setMode] = useState<ContactMode>('cards')
+  const [glides, setGlides] = useState(0)
   const [formValues, setFormValues] = useState<ContactFormValues>(emptyFormValues)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<null | string>(null)
@@ -78,18 +85,44 @@ export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnve
     ([field, value]) => field !== 'company' && value.trim().length > 0,
   )
 
-  const openForm = () => {
+  const showForm = () => {
     setSubmitError(null)
     setMode('form')
-    window.setTimeout(() => firstFieldRef.current?.focus(), 0)
     announce(hasDraft ? 'Saved contact draft opened.' : 'Contact form opened.')
   }
 
-  // The contact box links here with a hash. Following it opens the form, and
-  // closing the form clears the hash so the same link works again.
+  const openForm = () => {
+    showForm()
+    window.setTimeout(() => firstFieldRef.current?.focus(), 0)
+  }
+
+  // The contact box links here with a hash. Following it opens the form and
+  // glides down to it, and closing the form clears the hash so the same link
+  // works again.
   const openFormFromHash = useEffectEvent(() => {
-    if (window.location.hash === contactNoteHash) openForm()
+    if (window.location.hash !== contactNoteHash) return
+
+    showForm()
+    setGlides((count) => count + 1)
   })
+
+  // Waits for the open form to be on the page, because it is taller than the
+  // cards it replaces. The first field is selected on arrival: selecting it
+  // sooner would jump there, or raise a phone's keyboard over the form.
+  useEffect(() => {
+    const note = noteRef.current
+    if (!glides || !note) return
+
+    const selectFirstField = () => {
+      if (!note.contains(document.activeElement)) {
+        firstFieldRef.current?.focus({ preventScroll: true })
+      }
+    }
+    const arrival = window.setTimeout(selectFirstField, glideTime)
+
+    note.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
+    return () => window.clearTimeout(arrival)
+  }, [glides])
 
   useEffect(() => {
     const onHashChange = () => openFormFromHash()
@@ -217,6 +250,7 @@ export function ContactEnvelopeForm({ initialSceneryTone = 'dawn' }: ContactEnve
       className="contactEnvelopeShell"
       data-state={mode}
       id={contactNoteID}
+      ref={noteRef}
     >
       <div
         className={cn('contactEnvelopeStage', `cateringScene-${sceneryTone}`)}

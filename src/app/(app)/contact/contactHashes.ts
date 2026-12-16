@@ -15,3 +15,14 @@ export const clearHash = (hash: string) => {
     window.location.pathname + window.location.search,
   )
 }
+
+/**
+ * Follows a hash link without the browser's jump to it, so the panel it opens can scroll
+ * itself into view. The address, the back button and the panel's hash listener all still work.
+ */
+export const followHashWithoutJump = (hash: string) => {
+  const oldURL = window.location.href
+
+  if (window.location.hash !== hash) window.history.pushState(null, '', hash)
+  window.dispatchEvent(new HashChangeEvent('hashchange', { newURL: window.location.href, oldURL }))
+}
