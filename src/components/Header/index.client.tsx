@@ -31,6 +31,7 @@ import {
   contactHref,
   discussionBoardHref,
   featureRequestsHref,
+  flavorVoteHref,
   menuHref,
   privacyHref,
   reviewsHref,
@@ -72,6 +73,7 @@ const pagesWithoutAutoOpen: string[] = [
   contactHref,
   blessingBoxesHref,
   blessingBoxDeliveriesHref,
+  flavorVoteHref,
 ]
 
 export type HeaderAnnouncementItem = {
