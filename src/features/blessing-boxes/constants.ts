@@ -10,12 +10,18 @@ export const BOX_VOTE_OTHER_MAX_LENGTH = 80
  * Votes are saved by `id`, so keep an id the same once people have voted for it.
  */
 export const boxVoteChoices = [
-  { id: 'senior-living', label: 'Senior living staff' },
-  { id: 'food-shelves', label: 'Food shelves' },
-  { id: 'homeless-shelters', label: 'Homeless shelters' },
-  { id: 'disability-centers', label: 'Disability centers' },
+  { id: 'senior-living', label: 'Caregivers in senior living' },
   { id: 'hospital-staff', label: 'Nurses and hospital staff' },
   { id: 'veterans', label: 'Veterans' },
+  { detail: 'Police, fire, EMTs', id: 'first-responders', label: 'First responders' },
+  {
+    detail: 'E.g., group homes and nonprofits',
+    id: 'disability-centers',
+    label: 'Adults with disabilities',
+  },
+  { detail: 'Food shelves', id: 'food-shelves', label: 'Families facing hunger' },
+  { id: 'homeless-shelters', label: 'People experiencing homelessness' },
+  { id: 'school-staff', label: 'Teachers and school staff' },
   { id: 'other', label: 'Other' },
 ] as const
 

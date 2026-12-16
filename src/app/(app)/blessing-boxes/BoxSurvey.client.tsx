@@ -3,6 +3,7 @@
 import {
   Accessibility,
   ChevronRight,
+  GraduationCap,
   HeartHandshake,
   House,
   LoaderCircle,
@@ -10,6 +11,7 @@ import {
   Medal,
   PenLine,
   ShoppingBasket,
+  Siren,
   Stethoscope,
 } from 'lucide-react'
 import Link from 'next/link'
@@ -27,10 +29,12 @@ import { blessingBoxDeliveriesHref, menuHref } from '@/utilities/routes'
 
 const choiceIcons: Record<BoxVoteChoiceID, LucideIcon> = {
   'disability-centers': Accessibility,
+  'first-responders': Siren,
   'food-shelves': ShoppingBasket,
   'homeless-shelters': House,
   'hospital-staff': Stethoscope,
   other: PenLine,
+  'school-staff': GraduationCap,
   'senior-living': HeartHandshake,
   veterans: Medal,
 }
@@ -127,7 +131,8 @@ export function BoxSurvey({ boxesGiven, initialVote, menuLabel }: BoxSurveyProps
         <section aria-label="Choices" {...faceProps('choices')}>
           {hintFor('choices', 'One tap to vote.')}
           <ul className="heroCardList">
-            {boxVoteChoices.map(({ id, label }, index) => {
+            {boxVoteChoices.map((choice, index) => {
+              const { id, label } = choice
               const Icon = saving === id ? LoaderCircle : choiceIcons[id]
 
               return (
@@ -135,7 +140,7 @@ export function BoxSurvey({ boxesGiven, initialVote, menuLabel }: BoxSurveyProps
                   <button
                     aria-busy={saving === id || undefined}
                     aria-pressed={id === 'other' ? undefined : vote?.choice === id}
-                    className="heroCardRow heroCardRow--more boxSurveyChoice"
+                    className={`heroCardRow boxSurveyChoice${id === 'other' ? ' heroCardRow--more' : ''}`}
                     data-face-start={index === 0 || undefined}
                     disabled={saving !== null}
                     onClick={() =>
@@ -147,7 +152,12 @@ export function BoxSurvey({ boxesGiven, initialVote, menuLabel }: BoxSurveyProps
                       aria-hidden="true"
                       className={`heroCardRowIcon${saving === id ? ' animate-spin' : ''}`}
                     />
-                    <span className="heroCardRowLabel">{label}</span>
+                    <span className="heroCardRowCopy">
+                      <span className="heroCardRowLabel">{label}</span>
+                      {'detail' in choice ? (
+                        <span className="heroCardRowDetail">{choice.detail}</span>
+                      ) : null}
+                    </span>
                     {id === 'other' ? (
                       <ChevronRight aria-hidden="true" className="heroCardRowMore" />
                     ) : null}
