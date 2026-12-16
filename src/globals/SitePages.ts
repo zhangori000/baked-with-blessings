@@ -10,6 +10,7 @@ export const SITE_PAGES_DEFAULTS = {
   communityEnabled: true,
   discussionBoardEnabled: false,
   featureRequestsEnabled: true,
+  flavorPageShows: 'ideas',
   flavorVoteEnabled: true,
   reviewsEnabled: true,
 } as const
@@ -32,8 +33,7 @@ export const SitePages: GlobalConfig = {
       defaultValue: true,
       label: 'About (/about)',
       admin: {
-        description:
-          'Untick to hide About from the Other Pages menu and 404 the /about route.',
+        description: 'Untick to hide About from the Other Pages menu and 404 the /about route.',
       },
     },
     {
@@ -52,8 +52,7 @@ export const SitePages: GlobalConfig = {
       defaultValue: true,
       label: 'Reviews (/reviews)',
       admin: {
-        description:
-          'Untick to hide Reviews from the Other Pages menu and 404 the /reviews route.',
+        description: 'Untick to hide Reviews from the Other Pages menu and 404 the /reviews route.',
       },
     },
     {
@@ -104,6 +103,22 @@ export const SitePages: GlobalConfig = {
       admin: {
         description:
           'Untick to hide Flavor Vote from the Other Pages menu and 404 the /vote route.',
+      },
+    },
+    {
+      name: 'flavorPageShows',
+      type: 'select',
+      defaultValue: SITE_PAGES_DEFAULTS.flavorPageShows,
+      label: 'What the Flavor Vote page does',
+      options: [
+        { label: 'People type in their own flavor ideas', value: 'ideas' },
+        { label: 'People vote on flavors you picked', value: 'vote' },
+      ],
+      required: true,
+      admin: {
+        condition: (data) => Boolean(data?.flavorVoteEnabled),
+        description:
+          'Switch back and forth any time. Nothing is deleted: the ideas and the votes are both kept.',
       },
     },
     {

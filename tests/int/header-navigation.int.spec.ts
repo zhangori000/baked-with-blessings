@@ -15,6 +15,7 @@ const sitePagesWithDraftAppsDisabled: SitePagesFlags = {
   communityEnabled: true,
   discussionBoardEnabled: false,
   featureRequestsEnabled: true,
+  flavorPageShows: 'ideas',
   flavorVoteEnabled: true,
   reviewsEnabled: true,
 }
@@ -27,6 +28,7 @@ const sitePagesWithAllAppsDisabled: SitePagesFlags = {
   communityEnabled: false,
   discussionBoardEnabled: false,
   featureRequestsEnabled: false,
+  flavorPageShows: 'ideas',
   flavorVoteEnabled: false,
   reviewsEnabled: false,
 }

@@ -13,6 +13,7 @@ describe('admin dashboard navigation', () => {
       announcements: '/admin/globals/announcements',
       'blessing-boxes': '/admin/blessing-boxes',
       'bring-back': '/admin/bring-back',
+      'flavor-ideas': '/admin/collections/flavor-ideas',
       'flavor-rotations': '/admin/collections/flavor-rotations',
       orders: '/admin/collections/orders',
       products: '/admin/collections/products',

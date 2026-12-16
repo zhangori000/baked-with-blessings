@@ -1,0 +1,349 @@
+/* The card: type a flavor and send it */
+
+.ideaForm {
+  --press-focus: var(--bakery-color-action-bg);
+
+  display: grid;
+  gap: 0.65rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0.6rem 0.7rem 0.4rem;
+}
+
+.ideaInput {
+  font-size: 1.2rem;
+  min-height: 3.3rem;
+}
+
+.ideaInput::placeholder,
+.ideaName::placeholder {
+  color: var(--bakery-color-fg-muted);
+  opacity: 1;
+}
+
+.ideaSigning {
+  border: 0;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.ideaSign {
+  align-items: center;
+  border: 2px solid var(--bakery-color-panel-border);
+  border-radius: var(--bakery-radius-md);
+  cursor: pointer;
+  display: flex;
+  gap: 0.5rem;
+  min-height: 2.9rem;
+  padding: 0 0.65rem;
+}
+
+.ideaSign:has(> [type='radio']:checked) {
+  background: var(--bakery-color-bg-secondary);
+  border-color: var(--bakery-color-action-bg);
+}
+
+.ideaSign:focus-within {
+  outline: 3px solid color-mix(in srgb, var(--bakery-color-action-bg) 40%, transparent);
+  outline-offset: 1px;
+}
+
+.ideaSign > [type='radio'] {
+  accent-color: var(--bakery-color-action-bg);
+  flex: none;
+  height: 1.15rem;
+  margin: 0;
+  width: 1.15rem;
+}
+
+/* 16px or more, or iPhones zoom the page in when the box is tapped. */
+.ideaSign > span,
+.ideaName {
+  font: 700 1rem / 1.2 var(--font-rounded-body);
+}
+
+.ideaName {
+  align-self: stretch;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  flex: 1;
+  min-width: 0;
+  outline: none;
+  padding: 0;
+}
+
+.ideaSend {
+  font-size: 1.08rem;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+  min-height: 3.1rem;
+  padding: 0.4rem 1rem;
+}
+
+.ideaMessage {
+  color: var(--bakery-color-fg-muted);
+  font-size: 0.88rem;
+  line-height: 1.3;
+  margin: 0;
+  /* Room for a two-line message on a narrow phone, so the card keeps its height. */
+  min-height: 2.6em;
+}
+
+.ideaMessage[data-error] {
+  color: var(--bakery-color-fg);
+  font-weight: 700;
+}
+
+.ideaJump {
+  border-radius: 0 0 var(--bakery-radius-md) var(--bakery-radius-md);
+  border-top: 1px solid var(--bakery-color-panel-border);
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.ideaLiveDot {
+  background: currentcolor;
+  border-radius: 999px;
+  display: block;
+  flex: none;
+  height: 0.6rem;
+  position: relative;
+  width: 0.6rem;
+}
+
+.ideaLiveDot::after {
+  animation: ideaLivePulse 2s ease-out infinite;
+  background: currentcolor;
+  border-radius: inherit;
+  content: '';
+  inset: 0;
+  position: absolute;
+}
+
+@keyframes ideaLivePulse {
+  from {
+    opacity: 0.5;
+  }
+
+  70%,
+  to {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* The rail. Its colors are the scenery's own paper and ink. */
+
+.ideaWall {
+  --idea-ink: var(--route-loading-banner-color, var(--bakery-color-action-bg));
+  --idea-paper: var(--route-loading-banner-bg, var(--bakery-color-cream-50));
+  --idea-gap: 0.75rem;
+
+  background: linear-gradient(var(--idea-paper), var(--idea-paper)), #fff;
+  color: var(--idea-ink);
+  min-height: 70svh;
+  padding-block: clamp(2rem, 6vw, 4rem);
+  scroll-margin-top: 3.5rem;
+}
+
+.ideaWallBody {
+  display: grid;
+  gap: 1.4rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.ideaWallHeader {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  justify-content: space-between;
+}
+
+.ideaWallTitle {
+  font-family: var(--font-rounded-display);
+  font-size: clamp(1.7rem, 4.5vw, 2.6rem);
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.ideaLive {
+  align-items: center;
+  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  gap: 0.55rem;
+  margin: 0;
+}
+
+.ideaRail {
+  align-items: start;
+  display: grid;
+  gap: 1.5rem var(--idea-gap);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9.4rem), 1fr));
+  list-style: none;
+  margin: 0;
+  overflow: clip;
+  overflow-clip-margin: 0.5rem;
+  padding: 0;
+}
+
+/* Each ticket carries its own piece of the rail, long enough to meet the next
+   one, so every row looks like one bar however many tickets fit. */
+.ideaTicket {
+  background: none;
+  border: 0;
+  color: inherit;
+  display: block;
+  min-width: 0;
+  padding: 0.55rem 0 0;
+  position: relative;
+  text-align: left;
+}
+
+.ideaTicket::before {
+  background: var(--idea-ink);
+  content: '';
+  height: 1rem;
+  left: calc(var(--idea-gap) / -2);
+  position: absolute;
+  right: calc(var(--idea-gap) / -2 - 1px);
+  top: 0;
+  z-index: 1;
+}
+
+.ideaPaper {
+  --tooth: 0.5rem;
+
+  background: #fff;
+  display: grid;
+  gap: 0.9rem;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% 100% /
+      calc(2 * var(--tooth)) var(--tooth) repeat-x,
+    linear-gradient(#000 0 0) 0 0 / 100% calc(100% - var(--tooth) + 0.5px) no-repeat;
+  padding: 1.1rem 0.85rem 1.3rem;
+  transform-origin: 50% 0;
+}
+
+.ideaText {
+  font-family: var(--font-handwriting), cursive;
+  font-size: 1.45rem;
+  line-height: 1.12;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.ideaSigned {
+  border-top: 2px dashed color-mix(in srgb, var(--idea-ink) 26%, transparent);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+  gap: 0 0.6rem;
+  justify-content: space-between;
+  line-height: 1.35;
+  margin: 0;
+  padding-top: 0.5rem;
+}
+
+.ideaSigned > span {
+  font-weight: 700;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ideaSigned > time,
+.ideaSigned > [data-anonymous] {
+  color: color-mix(in srgb, var(--idea-ink) 78%, transparent);
+  font-weight: 500;
+}
+
+.ideaTicket[data-arrived] .ideaPaper {
+  animation: ideaTicketDrop 1.1s var(--bakery-motion-easeStandard) both;
+}
+
+@keyframes ideaTicketDrop {
+  0% {
+    animation-timing-function: ease-in;
+    opacity: 0;
+    transform: translateY(-4rem) rotate(5deg);
+  }
+
+  26% {
+    opacity: 1;
+    transform: translateY(0) rotate(5deg);
+  }
+
+  44% {
+    transform: rotate(-4.5deg);
+  }
+
+  62% {
+    transform: rotate(3deg);
+  }
+
+  80% {
+    transform: rotate(-1.4deg);
+  }
+
+  100% {
+    transform: none;
+  }
+}
+
+.ideaTicketBlank {
+  cursor: pointer;
+}
+
+.ideaTicketBlank .ideaText {
+  opacity: 0.75;
+}
+
+.ideaTicketBlank:focus-visible,
+.ideaOldFlavors:focus-visible {
+  border-radius: var(--bakery-radius-sm);
+  outline: 3px solid var(--idea-ink);
+  outline-offset: 3px;
+}
+
+.ideaOldFlavors {
+  align-items: center;
+  color: inherit;
+  display: inline-flex;
+  font-weight: 700;
+  gap: 0.4rem;
+  justify-self: start;
+  min-height: 2.75rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 820px) {
+  .ideaWall {
+    --idea-gap: 1.25rem;
+  }
+
+  .ideaRail {
+    grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  }
+
+  .ideaPaper {
+    padding: 1.35rem 1.1rem 1.5rem;
+  }
+
+  .ideaText {
+    font-size: 1.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ideaLiveDot::after,
+  .ideaTicket[data-arrived] .ideaPaper {
+    animation: none;
+  }
+}

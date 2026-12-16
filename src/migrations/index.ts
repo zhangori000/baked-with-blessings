@@ -43,6 +43,7 @@ import * as migration_20261209_120000_add_review_order_link from './20261209_120
 import * as migration_20261209_130000_add_review_rating from './20261209_130000_add_review_rating';
 import * as migration_20261209_140000_add_review_photos from './20261209_140000_add_review_photos';
 import * as migration_20261215_200000_add_blessing_boxes from './20261215_200000_add_blessing_boxes';
+import * as migration_20261216_010000_add_flavor_ideas from './20261216_010000_add_flavor_ideas';
 
 export const migrations = [
   {
@@ -269,5 +270,10 @@ export const migrations = [
     up: migration_20261215_200000_add_blessing_boxes.up,
     down: migration_20261215_200000_add_blessing_boxes.down,
     name: '20261215_200000_add_blessing_boxes',
+  },
+  {
+    up: migration_20261216_010000_add_flavor_ideas.up,
+    down: migration_20261216_010000_add_flavor_ideas.down,
+    name: '20261216_010000_add_flavor_ideas',
   },
 ];

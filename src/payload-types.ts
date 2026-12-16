@@ -97,6 +97,7 @@ export interface Config {
     'flavor-polls': FlavorPoll;
     'flavor-poll-votes': FlavorPollVote;
     'flavor-nudges': FlavorNudge;
+    'flavor-ideas': FlavorIdea;
     'blessing-box-votes': BlessingBoxVote;
     'blessing-box-deliveries': BlessingBoxDelivery;
     categories: Category;
@@ -155,6 +156,7 @@ export interface Config {
     'flavor-polls': FlavorPollsSelect<false> | FlavorPollsSelect<true>;
     'flavor-poll-votes': FlavorPollVotesSelect<false> | FlavorPollVotesSelect<true>;
     'flavor-nudges': FlavorNudgesSelect<false> | FlavorNudgesSelect<true>;
+    'flavor-ideas': FlavorIdeasSelect<false> | FlavorIdeasSelect<true>;
     'blessing-box-votes': BlessingBoxVotesSelect<false> | BlessingBoxVotesSelect<true>;
     'blessing-box-deliveries': BlessingBoxDeliveriesSelect<false> | BlessingBoxDeliveriesSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
@@ -2224,6 +2226,27 @@ export interface FlavorNudge {
   createdAt: string;
 }
 /**
+ * Flavors people asked for on the Flavor Vote page, newest first. They show up on that page right away. Open one and tick “Hide it” to take it down.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "flavor-ideas".
+ */
+export interface FlavorIdea {
+  id: number;
+  idea: string;
+  /**
+   * Empty means they stayed anonymous.
+   */
+  name?: string | null;
+  /**
+   * Ticked means only you can see it. The site ticks this itself when an idea or a name may have a rude word in it, so you can read it first. Untick it to put it on the page.
+   */
+  hidden?: boolean | null;
+  voterKey: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "blessing-box-votes".
  */
@@ -2528,6 +2551,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'flavor-nudges';
         value: number | FlavorNudge;
+      } | null)
+    | ({
+        relationTo: 'flavor-ideas';
+        value: number | FlavorIdea;
       } | null)
     | ({
         relationTo: 'blessing-box-votes';
@@ -3271,6 +3298,18 @@ export interface FlavorNudgesSelect<T extends boolean = true> {
   product?: T;
   voterKey?: T;
   email?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "flavor-ideas_select".
+ */
+export interface FlavorIdeasSelect<T extends boolean = true> {
+  idea?: T;
+  name?: T;
+  hidden?: T;
+  voterKey?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -4175,6 +4214,10 @@ export interface SitePage {
    */
   flavorVoteEnabled?: boolean | null;
   /**
+   * Switch back and forth any time. Nothing is deleted: the ideas and the votes are both kept.
+   */
+  flavorPageShows?: ('ideas' | 'vote') | null;
+  /**
    * Untick to close the Blessing Boxes vote and hide it from the Other Pages menu. The QR code and the page showing where boxes went stop working too.
    */
   blessingBoxesEnabled?: boolean | null;
@@ -4334,6 +4377,7 @@ export interface SitePagesSelect<T extends boolean = true> {
   blessingsNetworkEnabled?: T;
   featureRequestsEnabled?: T;
   flavorVoteEnabled?: T;
+  flavorPageShows?: T;
   blessingBoxesEnabled?: T;
   updatedAt?: T;
   createdAt?: T;

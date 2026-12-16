@@ -52,6 +52,12 @@ export const dailyDestinations: AdminDestination[] = [
     href: BRING_BACK_ADMIN_HREF,
   },
   {
+    key: 'flavor-ideas',
+    label: 'Flavor ideas',
+    description: 'Read the flavors people asked for, and hide any that should not be public.',
+    href: '/admin/collections/flavor-ideas',
+  },
+  {
     key: 'blessing-boxes',
     label: 'Blessing Boxes',
     description: 'Count the votes for who gets the next boxes, and post where boxes went.',

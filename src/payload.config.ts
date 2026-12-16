@@ -23,6 +23,7 @@ import { CommunityNotes } from '@/collections/CommunityNotes'
 import { FeatureRequestComments } from '@/collections/FeatureRequestComments'
 import { FeatureRequests } from '@/collections/FeatureRequests'
 import { FlavorPolls } from '@/collections/FlavorPolls'
+import { FlavorIdeas } from '@/collections/FlavorIdeas'
 import { FlavorNudges } from '@/collections/FlavorNudges'
 import { BRING_BACK_ADMIN_VIEW_PATH } from '@/features/flavor-nudges/constants'
 import { BLESSING_BOXES_ADMIN_VIEW_PATH } from '@/features/blessing-boxes/constants'
@@ -153,6 +154,7 @@ export default buildConfig({
     FlavorPolls,
     FlavorPollVotes,
     FlavorNudges,
+    FlavorIdeas,
     BlessingBoxVotes,
     BlessingBoxDeliveries,
     Categories,

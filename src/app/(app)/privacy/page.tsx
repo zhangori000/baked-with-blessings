@@ -27,8 +27,8 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Things you send us:</strong> contact form messages, reviews, discussion posts,
-            feature ideas, and votes. If you leave an email with a Blessing Boxes vote, we use it
-            only to tell you where the boxes went.
+            feature and flavor ideas, and votes. If you leave an email with a Blessing Boxes vote,
+            we use it only to tell you where the boxes went.
           </li>
           <li>
             <strong>Message choices:</strong> whether you said yes to bakery texts or emails, when,
@@ -84,8 +84,8 @@ export default function PrivacyPage() {
 
       <LegalSection title="Public posts">
         <p>
-          Reviews and discussion posts you publish can be seen by anyone who visits the site. Please
-          do not include private details in them.
+          Reviews, discussion posts and flavor ideas you publish can be seen by anyone who visits
+          the site. Please do not include private details in them.
         </p>
       </LegalSection>
 

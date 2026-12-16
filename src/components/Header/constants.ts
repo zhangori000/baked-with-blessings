@@ -46,7 +46,7 @@ export type HeaderAppPage = {
   id: string
   description: string
   /** Pages without a flag are always enabled. */
-  enabledFlag?: keyof SitePagesFlags
+  enabledFlag?: Exclude<keyof SitePagesFlags, 'flavorPageShows'>
   eyebrow: string
   href: string
   icon: HeaderAppPageIcon
@@ -100,16 +100,15 @@ export const headerAppPages: HeaderAppPage[] = [
     tone: 'light',
   },
   {
-    description:
-      'Spend your cookie tokens on the flavors you want next week. A new vote opens every week.',
+    // The page either collects ideas or runs a vote (Site Pages decides), so this fits both.
+    description: 'Tell us what you want us to bake next, and see what everyone else wants.',
     enabledFlag: 'flavorVoteEnabled',
     eyebrow: 'You pick, we bake',
     href: flavorVoteHref,
     icon: 'cookie',
     id: 'flavor-vote',
-    mobileDescription: 'Vote for next week’s cookies before the countdown runs out.',
-    mobileTitle: 'Flavor vote',
-    title: 'Pick next week’s flavors!',
+    mobileTitle: 'Pick our next flavors',
+    title: 'Pick our next flavors!',
     tone: 'light',
   },
   {
@@ -143,8 +142,7 @@ export const headerAppPages: HeaderAppPage[] = [
     href: reviewsHref,
     icon: 'clipboard-check',
     id: 'reviews',
-    mobileDescription:
-      'Read what customers said and how we replied, or leave your own review.',
+    mobileDescription: 'Read what customers said and how we replied, or leave your own review.',
     mobileTitle: 'Open reviews',
     title: 'Reviews',
     tone: 'dark',

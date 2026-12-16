@@ -11,6 +11,8 @@ export type SitePagesFlags = {
   discussionBoardEnabled: boolean
   blessingsNetworkEnabled: boolean
   featureRequestsEnabled: boolean
+  /** What /vote does: collect people's own ideas, or run the vote on flavors the baker picked. */
+  flavorPageShows: 'ideas' | 'vote'
   flavorVoteEnabled: boolean
   reviewsEnabled: boolean
 }
@@ -23,6 +25,7 @@ const SITE_PAGES_DEFAULTS: SitePagesFlags = {
   communityEnabled: true,
   discussionBoardEnabled: false,
   featureRequestsEnabled: true,
+  flavorPageShows: 'ideas',
   flavorVoteEnabled: true,
   reviewsEnabled: true,
 }
@@ -58,6 +61,7 @@ export const getSitePages = async (): Promise<SitePagesFlags> => {
         doc.featureRequestsEnabled,
         SITE_PAGES_DEFAULTS.featureRequestsEnabled,
       ),
+      flavorPageShows: doc.flavorPageShows === 'vote' ? 'vote' : 'ideas',
       flavorVoteEnabled: coerce(doc.flavorVoteEnabled, SITE_PAGES_DEFAULTS.flavorVoteEnabled),
       reviewsEnabled: coerce(doc.reviewsEnabled, SITE_PAGES_DEFAULTS.reviewsEnabled),
     }
