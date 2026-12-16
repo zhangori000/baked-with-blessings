@@ -14,9 +14,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { BakeryCard, BakeryPressable } from '@/design-system/bakery'
+import { BakeryCard } from '@/design-system/bakery'
 import { getHolidayNoticeForLineup, holidaySpecial } from '@/features/holiday/holidaySpecial'
-import { cn } from '@/utilities/cn'
 import { oldFlavorsHref } from '@/utilities/routes'
 
 import { CookieInfoNote } from './CookieInfoNote'
@@ -349,44 +348,9 @@ function RegularOrderRow({
             </CookieTrayPicker>
           ) : null}
 
-          {item.receiptBody ? (
-            <div
-              aria-hidden={!isInfoOpen}
-              className={cn(
-                'overflow-hidden transition-[max-height,opacity,transform] duration-300',
-                isInfoOpen
-                  ? 'max-h-[30rem] translate-y-0 opacity-100'
-                  : 'max-h-0 -translate-y-2 opacity-0',
-              )}
-            >
-              <BakeryCard
-                aria-label={`${item.title} info`}
-                className="relative border border-[rgba(121,92,47,0.16)] bg-[linear-gradient(180deg,#fffaf0_0%,#f8efd9_100%)] px-4 pb-4 pt-3 shadow-[0_16px_28px_rgba(23,21,16,0.08)]"
-                id={infoId}
-                radius="md"
-                spacing="none"
-                tone="transparent"
-              >
-                <BakeryPressable
-                  aria-label={`Close info for ${item.title}`}
-                  className="absolute right-3 top-3 bg-transparent p-0 text-[0.76rem] font-medium text-[rgba(90,65,33,0.7)] transition hover:text-[rgba(90,65,33,1)]"
-                  onClick={() => setIsInfoOpen(false)}
-                  type="button"
-                >
-                  Close
-                </BakeryPressable>
-
-                <p className="cateringMenuEyebrow pr-12">For {item.title}</p>
-                <h5 className="mt-0.5 text-[0.9rem] font-semibold tracking-[-0.005em] text-[#5d4119]">
-                  Product Info
-                </h5>
-
-                <CookieInfoNote
-                  allergens={item.allergens}
-                  body={item.receiptBody}
-                  className="cookieInfoNote--menu"
-                />
-              </BakeryCard>
+          {item.receiptBody && isInfoOpen ? (
+            <div className="trayNote trayNoteOnPage" id={infoId}>
+              <CookieInfoNote allergens={item.allergens} body={item.receiptBody} />
             </div>
           ) : null}
         </div>

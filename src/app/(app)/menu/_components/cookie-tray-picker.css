@@ -297,6 +297,34 @@
   color: var(--tray-ink);
 }
 
+/* What is in a cookie, on a slip of the same paper as the doily. */
+.trayNote {
+  animation: trayNoteIn 240ms var(--bakery-motion-easeEnter);
+  background: var(--bakery-color-cream-50);
+  border-radius: var(--bakery-radius-md);
+  grid-column: 1 / -1;
+  margin-block: 0.45rem 0.3rem;
+  padding: 0.85rem 1rem;
+}
+
+@keyframes trayNoteIn {
+  from {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+
+/* Under the counter, where the page is nearly the same color as the slip. */
+.trayNoteOnPage {
+  border: 2px dashed
+    color-mix(
+      in srgb,
+      var(--route-loading-banner-color, var(--bakery-color-action-bg)) 36%,
+      transparent
+    );
+  margin-block: 0.75rem 0;
+}
+
 /* Keeps a three-figure price inside the button on the narrowest phones. */
 @media (max-width: 389px) {
   .cookieTrayBar {
@@ -340,7 +368,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cookieTraySpot,
-  .cookieTrayCountNumber {
+  .cookieTrayCountNumber,
+  .trayNote {
     animation-duration: 1ms !important;
     transition-delay: 0ms !important;
     transition-duration: 1ms !important;

@@ -86,11 +86,24 @@ export function CookieNameNote({
   )
 }
 
+/** True when one sentence of the note starts with "Contains" and names every allergen. */
+const listsAllergens = (body: CookieInfoRichText, allergens: string[]) =>
+  (body.root?.children ?? []).filter(isInfoElementNode).some((node) => {
+    const sentences = paragraphPlainText(node).split(/[.\n]/)
+    return sentences.some((sentence) => {
+      const words = sentence.trim().toLowerCase()
+      return (
+        /^contains\b/.test(words) &&
+        allergens.every((allergen) => words.includes(allergen.toLowerCase()))
+      )
+    })
+  })
+
 export function CookieInfoNote({ allergens, body, className }: CookieInfoNoteProps) {
   return (
     <div className={className ? `cookieInfoNote ${className}` : 'cookieInfoNote'}>
       <CookieInfoProse data={body} />
-      {allergens && allergens.length > 0 ? (
+      {allergens && allergens.length > 0 && !listsAllergens(body, allergens) ? (
         <p className="cookieInfoNoteAllergens">
           <strong>Contains:</strong> {allergens.join(', ')}.
         </p>
