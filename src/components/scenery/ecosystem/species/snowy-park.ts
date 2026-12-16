@@ -1,7 +1,15 @@
 import { ecoAsset, registerViewBoxes } from '../assets'
 import { backdropFrame } from '../backdropLines'
 import { ballistic, between, clamp, faceTravel, groundLine, pick, steer } from '../behaviors'
-import type { EcoControls, EcoEntity, EcoSeed, EcoSpecies, EcoSpeciesMap, EcoWorld } from '../types'
+import type {
+  EcoControls,
+  EcoEntity,
+  EcoPlay,
+  EcoSeed,
+  EcoSpecies,
+  EcoSpeciesMap,
+  EcoWorld,
+} from '../types'
 import { isSnowedOn, meltSnowed } from './winter'
 
 /*
@@ -3083,6 +3091,24 @@ const kidControls: EcoControls = {
   speed: 5.6,
 }
 
+// A grown-up only walks about when a visitor steers one.
+const grownUpPlay: EcoPlay = {
+  look: (entity, world, moving) => ({
+    asset: poseArt(entity, moving ? 'walk' : 'stand'),
+    state: moving ? 'walk' : 'idle',
+  }),
+  // Off home with a sleeping kid, or not back yet.
+  ready: (entity) => entity.state !== 'away' && entity.state !== 'carry',
+  release: (entity, world) => idle(entity, world, 1),
+  speed: 4.2,
+  take(entity, world) {
+    leaveBench(entity)
+    dropCarried(entity, world)
+    entity.targetId = null
+    entity.data.zBoost = 0
+  },
+}
+
 function initPerson(entity: EcoEntity, world: EcoWorld, profile: Profile) {
   const data = entity.data
 
@@ -3107,7 +3133,7 @@ function initPerson(entity: EcoEntity, world: EcoWorld, profile: Profile) {
 const person = (
   id: 'grown-up' | 'kid',
   profile: Profile,
-  extra: Pick<EcoSpecies, 'controls' | 'size' | 'strongVs' | 'tags' | 'weakTo'>,
+  extra: Pick<EcoSpecies, 'controls' | 'play' | 'size' | 'strongVs' | 'tags' | 'weakTo'>,
 ): EcoSpecies => ({
   anchor: 'bottom',
   asset: ecoAsset(`park-${id}`),
@@ -3164,6 +3190,19 @@ const toddler: EcoSpecies = {
     toddlerGoal(entity, world)
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({
+      asset: moving ? art.toddlerWalk : art.toddler,
+      state: moving ? 'waddle' : 'stand',
+    }),
+    release(entity, world) {
+      entity.data.helper = 0
+      entity.data.think = between(0.6, 1.4)
+      entity.data.tripIn = between(5, 9)
+      world.setState(entity, 'stand')
+    },
+    speed: 2.8,
+  },
   rest(entity, world) {
     world.setState(entity, 'sit')
     world.setAsset(entity, art.toddlerSit)
@@ -3358,6 +3397,26 @@ const puppy: EcoSpecies = {
     entity.data.energy = between(50, 80)
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({
+      asset: inBreed(entity, moving ? art.puppyRun : art.puppySit),
+      state: moving ? 'bound' : 'sit',
+    }),
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.think = between(0.5, 1.2)
+      world.setState(entity, 'sit')
+      pupPose(entity, world, art.puppySit)
+    },
+    speed: 5,
+    take(entity) {
+      // Out of the drift, off the bench, or down from the grown dog's mouth.
+      entity.data.bench = 0
+      entity.data.carrier = 0
+      entity.data.helper = 0
+      entity.data.zBoost = 0
+    },
+  },
   rest(entity, world) {
     world.setState(entity, 'sleep')
     pupPose(entity, world, art.puppySleep)
@@ -3791,6 +3850,22 @@ const dog: EcoSpecies = {
     setGoal(entity, world, between(world.width * 0.1, world.width * 0.9))
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({
+      asset: inBreed(entity, moving ? art.dog : art.dogSit),
+      state: moving ? 'trot' : 'sit',
+    }),
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.sitFor = 1.2
+      dogRun(entity, world, 'sit', art.dogSit)
+    },
+    speed: 5.4,
+    take(entity, world) {
+      dropLoot(entity, world, false)
+      entity.data.zBoost = 0
+    },
+  },
   rest(entity, world) {
     dogRun(entity, world, 'sit', art.dogSit)
     entity.data.sitFor = 3
@@ -4488,6 +4563,21 @@ const snowman: EcoSpecies = {
     dressSnowman(entity, world)
   },
   layer: 'front',
+  play: {
+    // No legs: it shuffles along in little hops, finished or not.
+    hop: { height: 0.3, rate: 2.8 },
+    look(entity, world) {
+      dressSnowman(entity, world)
+
+      return { asset: entity.asset, state: entity.state }
+    },
+    release: dressSnowman,
+    speed: 2.8,
+    take(entity) {
+      entity.data.awakeFor = 0
+      entity.data.wrongFor = 0
+    },
+  },
   rest(entity, world) {
     entity.data.awakeFor = 0
     entity.data.wrongFor = 0
@@ -5245,6 +5335,8 @@ const snowHead: EcoSpecies = {
     entity.data.life = 40
   },
   layer: 'front',
+  // Half a snowman.
+  play: false,
   rest(entity, world) {
     entity.vx = 0
     entity.vy = 0
@@ -5597,6 +5689,14 @@ const cardinal: EcoSpecies = {
     birdChoose(entity, world)
   },
   layer: 'front',
+  play: {
+    look: () => ({ asset: art.cardinalFly, state: 'fly' }),
+    release: (entity, world) => birdLeave(entity, world, false),
+    speed: 8,
+    take(entity) {
+      entity.targetId = null
+    },
+  },
   rest(entity, world) {
     entity.vx = 0
     entity.vy = 0
@@ -5742,6 +5842,7 @@ export const snowyParkSpecies: EcoSpeciesMap = {
   feather,
   'grown-up': person('grown-up', grownUpProfile, {
     size: [4.1, 4.35],
+    play: grownUpPlay,
     strongVs: ['snow-fort'],
     tags: ['grown-up', 'person', 'walker'],
     weakTo: ['kid'],

@@ -545,16 +545,15 @@
 
 /* Antarctica's waterline crosses the middle of the hero, where the copy sits, so its floes
    and penguins pass behind the copy. The land sceneries keep their creatures in front: those
-   stay on the ground, below the copy. Nothing in Antarctica can be taken control of, so no
-   creature there needs to receive a click; give this another look if that changes. */
+   stay on the ground, below the copy. (ecosystem.css lets taps on the copy's empty parts fall
+   through to the creatures here and in Cozy Christmas, so they can still be picked.) */
 .cateringScene-antarctic .cateringHeroSpawnLayer--ground.ecoLayer--front,
 .cateringScene-arctic .cateringHeroSpawnLayer--ground.ecoLayer--front {
   z-index: 2;
 }
 
 /* Cozy Christmas has a tall tree in the corner the copy sits in, and cats that go up it, so
-   its cast passes behind the copy and its buttons too, at every width. Nothing in the room
-   can be taken control of either. */
+   its cast passes behind the copy and its buttons too, at every width. */
 .cateringScene-cozy-christmas .cateringHeroSpawnLayer--ground.ecoLayer--front {
   z-index: 2;
 }
@@ -579,8 +578,8 @@
 
 /* On a phone the copy and its buttons reach down to the creatures' heads (a tall tree, a
    jumping hare), so on the land sceneries the creatures pass behind them there. Play mode
-   fades the copy out, so it puts the creatures back in front, and a creature the visitor
-   selects or takes control of is lifted above everything by ecosystem.css. */
+   fades the copy out, so it puts the creatures back in front, and ecosystem.css does the same
+   while a visitor steers one that has abilities. */
 @media (max-width: 639px) {
   :root:not([data-eco-play])
     :is(.cateringScene-santa-village, .cateringScene-timber-forest, .cateringScene-snowy-park)

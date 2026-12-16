@@ -1,7 +1,14 @@
 import { ecoAsset, registerViewBoxes } from '../assets'
 import { backdropFrame } from '../backdropLines'
-import { ballistic, between, chance, clamp, faceTravel, steer } from '../behaviors'
-import type { EcoEntity, EcoSeed, EcoSpecies, EcoSpeciesMap, EcoWorld } from '../types'
+import { ballistic, between, chance, clamp, faceTravel, steer, swimBy } from '../behaviors'
+import type {
+  EcoEntity,
+  EcoPlayInput,
+  EcoSeed,
+  EcoSpecies,
+  EcoSpeciesMap,
+  EcoWorld,
+} from '../types'
 import { arcticTray } from './arctic.tray'
 import { isSnowedOn, meltSnowed } from './winter'
 
@@ -398,6 +405,241 @@ function effect(world: EcoWorld, species: string, x: number, y: number, size?: n
 function splash(world: EcoWorld, x: number, size = 3.4) {
   effect(world, 'splash', x, waterLine(world) - world.unit * 0.6, size)
 }
+
+// ---------------------------------------------------------------------------------------
+// When a visitor steers one
+// ---------------------------------------------------------------------------------------
+
+/** How fast to go along the ice: a tap high above or far below still means the full pace. */
+const alongIce = (entity: EcoEntity, input: EcoPlayInput, dt: number) =>
+  input.go
+    ? Math.sign(input.vx) *
+      Math.min(Math.hypot(input.vx, input.vy), Math.abs(input.go.x - entity.x) / dt)
+    : input.vx
+
+/** Back to its lane on the ice, without a jump. */
+function easeToIce(entity: EcoEntity, world: EcoWorld, dt: number) {
+  const ease = Math.min(1, dt * 10)
+
+  entity.y += (iceLine(entity, world) - entity.y) * ease
+  entity.tilt -= entity.tilt * ease
+}
+
+function leapTo(entity: EcoEntity, world: EcoWorld, x: number) {
+  entity.data.leapFromX = entity.x
+  entity.data.leapFromY = entity.y
+  entity.data.leapToX = x
+  entity.data.leapFor = clamp(Math.abs(x - entity.x) / (world.unit * 13), 0.3, 0.7)
+  entity.data.leapAt = 0.001
+}
+
+/** Carries a leap across the lead on. True while it is in the air. */
+function leaping(entity: EcoEntity, world: EcoWorld, dt: number) {
+  if (!entity.data.leapAt) {
+    return false
+  }
+
+  const share = Math.min(1, entity.data.leapAt / (entity.data.leapFor || 0.5))
+  const fromX = entity.data.leapFromX ?? entity.x
+  const toX = entity.data.leapToX ?? entity.x
+  const fromY = entity.data.leapFromY ?? entity.y
+
+  entity.facing = toX >= fromX ? 1 : -1
+  entity.x = fromX + (toX - fromX) * share
+  entity.y = fromY + (iceLine(entity, world) - fromY) * share
+  entity.lift = Math.sin(share * Math.PI) * world.unit * 2.2
+  entity.tilt -= entity.tilt * Math.min(1, dt * 10)
+  entity.data.leapAt = share < 1 ? entity.data.leapAt + dt : 0
+
+  return true
+}
+
+/** The small ones on top of the ice: they walk, and leap clean over the lead. */
+function steerOnIce(entity: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) {
+  if (leaping(entity, world, dt)) {
+    return
+  }
+
+  const span = lead(world)
+  const half = world.widthOf(entity) * 0.35
+  const margin = world.unit * 1.2
+  const left = span.left - half
+  const right = span.right + half
+  const along = alongIce(entity, input, dt)
+  const next = clamp(entity.x + along * dt, margin, world.width - margin)
+
+  if (next <= left || next >= right) {
+    entity.x = next
+    easeToIce(entity, world, dt)
+    return
+  }
+
+  // Over the water: on to the far side, unless there is no ice to land on over there.
+  const inside = entity.x > left + 1 && entity.x < right - 1
+  const wanted = Math.abs(along) > 1 ? Math.sign(along) : entity.x < (left + right) / 2 ? -1 : 1
+  const landable = wanted > 0 ? right < world.width - margin : left > margin
+
+  if (landable || inside) {
+    leapTo(entity, world, (landable ? wanted > 0 : wanted < 0) ? right + 1 : left - 1)
+  } else {
+    entity.x = wanted > 0 ? left : right
+    easeToIce(entity, world, dt)
+  }
+}
+
+/** The bear walks, and swims across the lead with her head up. */
+function steerBear(entity: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) {
+  const unit = world.unit
+  const wet = inLead(world, entity.x, -unit * 0.4)
+
+  if (wet !== !!entity.data.playWet) {
+    entity.data.playWet = wet ? 1 : 0
+
+    if (!input.still) {
+      splash(world, entity.x, 3)
+    }
+  }
+
+  entity.x = clamp(
+    entity.x + alongIce(entity, input, dt) * (wet ? 0.7 : 1) * dt,
+    unit * 1.5,
+    world.width - unit * 1.5,
+  )
+
+  if (wet) {
+    const afloat = waterLine(world) + world.heightOf(entity) * 0.5
+
+    entity.y += (afloat - entity.y) * Math.min(1, dt * 10)
+  } else {
+    easeToIce(entity, world, dt)
+  }
+}
+
+/** Under the ice, and up to the surface where there is none. */
+const seaLimits = (entity: EcoEntity, world: EcoWorld) => ({
+  bottom: seaBottom(entity, world),
+  margin: world.widthOf(entity) * 0.3,
+  top: inLead(world, entity.x, -world.widthOf(entity) * 0.3)
+    ? waterLine(world) + world.heightOf(entity) * 0.3
+    : seaTop(entity, world),
+})
+
+const restStates = new Set(['bask', 'rest', 'roar', 'slide'])
+
+function takeSwimmer(entity: EcoEntity, world: EcoWorld) {
+  // Hauled out on top of the ice when it was taken over.
+  entity.data.playIce = restStates.has(entity.state) && entity.y < iceTop(world) ? 1 : 0
+}
+
+/** Swims free under the ice. One that was resting on top slides along to the lead first. */
+function steerSwimmer(entity: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) {
+  const unit = world.unit
+
+  if (!entity.data.playIce) {
+    swimBy(entity, world, input, dt, seaLimits(entity, world))
+    return
+  }
+
+  const margin = world.widthOf(entity) * 0.4
+
+  entity.x = clamp(entity.x + alongIce(entity, input, dt) * 0.5 * dt, margin, world.width - margin)
+  entity.tilt -= entity.tilt * Math.min(1, dt * 6)
+
+  const hole =
+    input.vy > Math.abs(input.vx)
+      ? world.nearest({ x: entity.x, y: iceTop(world) }, isHole, world.widthOf(entity) * 0.8)
+      : null
+
+  if (hole || inLead(world, entity.x, -unit * 0.3)) {
+    entity.data.playIce = 0
+
+    if (!input.still) {
+      splash(world, hole?.x ?? entity.x, 3.4)
+    }
+  }
+}
+
+/** The lost penguin: walks the ice, drops into the lead, swims, and pops back out of it. */
+function steerPenguin(entity: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) {
+  const unit = world.unit
+
+  if (leaping(entity, world, dt)) {
+    return
+  }
+
+  const span = lead(world)
+
+  if (!entity.data.playWet) {
+    entity.x = clamp(
+      entity.x + alongIce(entity, input, dt) * 0.5 * dt,
+      unit * 1.2,
+      world.width - unit * 1.2,
+    )
+    easeToIce(entity, world, dt)
+
+    if (inLead(world, entity.x, -unit * 0.3)) {
+      entity.data.playWet = 1
+
+      if (!input.still) {
+        splash(world, entity.x, 2)
+      }
+    }
+    return
+  }
+
+  const limits = seaLimits(entity, world)
+  const atSurface = inLead(world, entity.x) && entity.y < waterLine(world) + unit * 1.6
+  const side = input.vx ? Math.sign(input.vx) : entity.x < (span.left + span.right) / 2 ? -1 : 1
+  const edge = side > 0 ? span.right : span.left
+  const landing = edge + side * unit * 1.2
+  const out =
+    atSurface &&
+    landing > unit &&
+    landing < world.width - unit &&
+    (input.vy < -unit * 0.5 || (input.vy <= 0 && Math.abs(edge - entity.x) < unit && input.moving))
+
+  if (out) {
+    entity.data.playWet = 0
+    leapTo(entity, world, landing)
+    return
+  }
+
+  swimBy(entity, world, input, dt, limits)
+}
+
+/** The puffin flies over the ice, and dives in where there is none. */
+function steerPuffin(entity: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) {
+  const open = inLead(world, entity.x)
+  const surface = waterLine(world)
+
+  if (entity.data.playWet) {
+    const limits = seaLimits(entity, world)
+
+    if (open && input.vy < 0 && entity.y <= limits.top + 1) {
+      entity.data.playWet = 0
+    } else {
+      swimBy(entity, world, input, dt, limits)
+      return
+    }
+  } else if (open && input.vy > 0 && entity.y >= surface - 1) {
+    entity.data.playWet = 1
+
+    if (!input.still) {
+      splash(world, entity.x, 1.8)
+    }
+    return
+  }
+
+  swimBy(entity, world, input, dt, {
+    bottom: open ? surface : standingY(entity, world),
+    margin: world.unit,
+    top: world.skyTop + world.unit * 2,
+  })
+}
+
+/** The height of a small bird standing on the ice. */
+const standingY = (entity: EcoEntity, world: EcoWorld) =>
+  iceTop(world) - world.heightOf(entity) * 0.5 + world.unit * 0.1
 
 const alive = (other: EcoEntity) => !other.dying && !other.removed
 
@@ -949,6 +1191,30 @@ const polarBear: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) =>
+      entity.data.playWet
+        ? { asset: bearArt.swim, state: 'swim' }
+        : { asset: moving ? bearArt.walk : bearArt.sniff, state: moving ? 'walk' : 'sniff' },
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.hunting = 0
+
+      if (entity.data.playWet) {
+        // Let go in the water, she paddles on to the side she was heading for.
+        entity.data.goalX = entity.facing > 0 ? world.width : 0
+        world.setState(entity, 'swim')
+      } else {
+        world.setState(entity, 'sniff')
+      }
+    },
+    speed: 3.8,
+    steer: steerBear,
+    take(entity, world) {
+      entity.targetId = null
+      entity.data.playWet = inLead(world, entity.x, -world.unit * 0.4) ? 1 : 0
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.y = iceLine(entity, world)
@@ -1538,6 +1804,20 @@ const polarCub: EcoSpecies = {
     entity.data.boredIn = between(3, 6)
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({
+      asset: entity.data.leapAt ? cubArt.pounce : moving ? cubArt.walk : cubArt.sit,
+    }),
+    // It remembers who its mother is.
+    release: (entity, world) => world.setState(entity, 'follow'),
+    speed: 3.8,
+    steer: steerOnIce,
+    take(entity) {
+      entity.data.leapAt = 0
+      entity.data.vlift = 0
+      entity.data.zBoost = 0
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.y = iceLine(entity, world)
@@ -1816,6 +2096,21 @@ const seal: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look: (entity) =>
+      entity.data.playIce
+        ? { asset: sealArt.rest, state: 'bask' }
+        : { asset: sealArt.swim, state: 'swim' },
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.air = Math.max(entity.data.air ?? 0, 5)
+      entity.data.baskFor = 6
+      world.setState(entity, entity.data.playIce ? 'bask' : 'swim')
+    },
+    speed: 6,
+    steer: steerSwimmer,
+    take: takeSwimmer,
+  },
   rest(entity, world) {
     entity.tilt = 0
     entity.y = clamp(entity.y, seaTop(entity, world), seaBottom(entity, world))
@@ -2053,6 +2348,8 @@ const sealLair: EcoSpecies = {
     entity.data.peekIn = between(2, 4)
   },
   layer: 'front',
+  // A heap of snow, not somebody.
+  play: false,
   rest(entity, world) {
     entity.y = iceLine(entity, world)
   },
@@ -2097,6 +2394,14 @@ const sealPup: EcoSpecies = {
     entity.y = clamp(entity.y, seaTop(entity, world), seaBottom(entity, world))
   },
   layer: 'front',
+  play: {
+    release(entity, world) {
+      entity.data.air = Math.max(entity.data.air ?? 0, 5)
+      world.setState(entity, 'swim')
+    },
+    speed: 4.6,
+    steer: steerSwimmer,
+  },
   rest(entity) {
     entity.tilt = 0
   },
@@ -2204,6 +2509,22 @@ const walrus: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look: (entity) =>
+      entity.data.playIce
+        ? { asset: walrusArt.rest, state: 'rest' }
+        : { asset: walrusArt.swim, state: 'swim' },
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.air = Math.max(entity.data.air ?? 0, 5)
+      entity.data.restFor = Math.max(entity.data.restFor ?? 0, 6)
+      entity.data.slideIn = 0
+      world.setState(entity, entity.data.playIce ? 'rest' : 'swim')
+    },
+    speed: 4.6,
+    steer: steerSwimmer,
+    take: takeSwimmer,
+  },
   rest(entity, world) {
     if (entity.state !== 'rest') {
       entity.tilt = 0
@@ -2600,6 +2921,15 @@ const walrusCalf: EcoSpecies = {
     entity.data.growAt = between(150, 190)
   },
   layer: 'front',
+  play: {
+    look: (entity) => ({ state: entity.data.playIce ? 'rest' : 'wait' }),
+    release(entity) {
+      entity.data.strayed = 1
+    },
+    speed: 4.4,
+    steer: steerSwimmer,
+    take: takeSwimmer,
+  },
   rest(entity) {
     entity.tilt = 0
   },
@@ -2624,6 +2954,23 @@ const walrusCalf: EcoSpecies = {
       world.spawn('walrus', { countAs: 'walrus', facing: entity.facing, x: entity.x, y: entity.y })
       world.remove(entity)
       return
+    }
+
+    if (entity.data.strayed) {
+      // A visitor took it somewhere else and let it go: it swims back to her first.
+      const gap = steer(entity, mother.x, mother.y - unit, unit * 4.4, dt, 3)
+
+      world.setState(entity, 'wait')
+      entity.x += entity.vx * dt
+      entity.y += entity.vy * dt
+      faceTravel(entity)
+      swimTilt(entity)
+
+      if (gap > unit * 1.4) {
+        return
+      }
+
+      entity.data.strayed = 0
     }
 
     entity.facing = mother.facing
@@ -2722,6 +3069,16 @@ const narwhal: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look: (entity) => ({ asset: art(entity.data.two ? 'narwhal-two' : 'narwhal'), state: 'swim' }),
+    release(entity, world) {
+      // One of the pod goes back to following its leader.
+      entity.data.air = Math.max(entity.data.air ?? 0, 5)
+      world.setState(entity, 'swim')
+    },
+    speed: 5.4,
+    steer: steerSwimmer,
+  },
   rest(entity, world) {
     entity.tilt = 0
     entity.y = clamp(entity.y, seaTop(entity, world), seaBottom(entity, world))
@@ -2947,6 +3304,16 @@ const beluga: EcoSpecies = {
     entity.y = between(seaTop(entity, world), seaBottom(entity, world))
   },
   layer: 'front',
+  play: {
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.air = Math.max(entity.data.air ?? 0, 5)
+      entity.data.blown = 0
+      world.setState(entity, 'swim')
+    },
+    speed: 5.4,
+    steer: steerSwimmer,
+  },
   rest(entity, world) {
     entity.tilt = 0
     entity.y = clamp(entity.y, seaTop(entity, world), seaBottom(entity, world))
@@ -3207,6 +3574,24 @@ const arcticFox: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) =>
+      entity.data.leapAt
+        ? { asset: foxArt.pounce, state: 'trot' }
+        : { asset: moving ? foxArt.trot : foxArt.sit, state: moving ? 'trot' : 'sit' },
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.sitFor = 1
+      world.setAsset(entity, foxArt.sit)
+      world.setState(entity, 'sit')
+    },
+    speed: 5,
+    steer: steerOnIce,
+    take(entity) {
+      entity.data.leapAt = 0
+      entity.data.vlift = 0
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.y = iceLine(entity, world)
@@ -3564,6 +3949,45 @@ const puffin: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look(entity, world, moving) {
+      if (entity.data.playWet) {
+        return { asset: puffinArt.swim, state: 'swim' }
+      }
+
+      const landed =
+        !moving &&
+        !inLead(world, entity.x) &&
+        entity.y > standingY(entity, world) - world.unit * 0.3
+
+      return landed
+        ? { asset: puffinArt.stand, state: 'stand' }
+        : { asset: puffinArt.fly, state: 'fly' }
+    },
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.air = Math.max(entity.data.air ?? 0, 5)
+      entity.data.diveIn = between(3, 6)
+      entity.data.landX = entity.x
+      entity.data.onBear = 0
+      entity.data.standFor = 2
+
+      if (entity.state === 'fly' && entity.y > iceTop(world) - world.unit * 3) {
+        // Too low to be flying about: it comes down for a moment, or shoots up from the lead.
+        if (inLead(world, entity.x)) {
+          entity.data.landX = lead(world).left - world.unit * 3
+        }
+
+        world.setState(entity, 'land')
+      }
+    },
+    speed: 7,
+    steer: steerPuffin,
+    take(entity, world) {
+      entity.data.onBear = 0
+      entity.data.playWet = entity.y > waterLine(world) ? 1 : 0
+    },
+  },
   rest(entity, world) {
     entity.tilt = 0
     entity.y = clamp(entity.y, world.skyTop + world.unit, iceTop(world) - world.unit * 3)
@@ -3762,6 +4186,12 @@ const cod: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    // Back to the school it came with.
+    release: (entity, world) => world.setState(entity, 'school'),
+    speed: 6,
+    steer: steerSwimmer,
+  },
   rest(entity) {
     entity.tilt = 0
   },
@@ -3866,6 +4296,7 @@ const greenlandShark: EcoSpecies = {
     entity.y = seaBottom(entity, world) - world.unit * between(0, 2)
   },
   layer: 'front',
+  play: { speed: 3.8, steer: steerSwimmer },
   rest(entity, world) {
     entity.tilt = 0
     entity.x = clamp(
@@ -4087,6 +4518,37 @@ const penguin: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look(entity, world, moving) {
+      if (entity.data.playWet) {
+        return { asset: penguinArt.swim, state: 'swim' }
+      }
+
+      if (entity.data.leapAt) {
+        return { asset: penguinArt.flap, state: 'hop' }
+      }
+
+      return moving
+        ? { asset: penguinArt.walk, state: 'waddle' }
+        : { asset: penguinArt.map, state: 'map' }
+    },
+    move: 'swim',
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.air = between(6, 10)
+      entity.data.vlift = 0
+
+      if (!entity.data.playWet) {
+        world.setState(entity, 'map')
+      }
+    },
+    speed: 6,
+    steer: steerPenguin,
+    take(entity) {
+      entity.data.leapAt = 0
+      entity.data.playWet = entity.state === 'swim' || entity.state === 'dive' ? 1 : 0
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.y = iceLine(entity, world)
@@ -4405,6 +4867,8 @@ const sub: EcoSpecies = {
     entity.data.x = entity.x
   },
   layer: 'front',
+  // A machine with somebody in it, on its way up and down again.
+  play: false,
   rest(entity, world) {
     entity.y = surfacedY(entity, world)
     world.setState(entity, 'surfaced')

@@ -210,6 +210,7 @@ const bee: EcoSpecies = {
   asset: ecoAsset('bee'),
   idle: 'buzz',
   layer: 'front',
+  play: { speed: 6.5 },
   size: [1.4, 1.8],
   state: 'seek',
   strongVs: ['bear'],
@@ -328,6 +329,7 @@ const butterfly: EcoSpecies = {
   asset: ecoAsset('butterfly'),
   idle: 'flap',
   layer: 'front',
+  play: { speed: 5 },
   size: [2, 2.6],
   state: 'seek',
   strongVs: ['plant'],
@@ -382,6 +384,14 @@ const caterpillar: EcoSpecies = {
   anchor: 'bottom',
   asset: ecoAsset('caterpillar'),
   layer: 'front',
+  play: {
+    hop: { height: 0.08, rate: 3 },
+    ready: (entity) => entity.state !== 'cocoon',
+    speed: 2,
+    take(entity) {
+      entity.scale = 1
+    },
+  },
   size: [1.8, 2.2],
   state: 'crawl',
   strongVs: ['plant'],
@@ -466,6 +476,7 @@ const bird: EcoSpecies = {
     entity.data.hunger = between(0.3, 0.7)
   },
   layer: 'front',
+  play: { speed: 8 },
   size: [2, 2.5],
   state: 'fly',
   strongVs: ['butterfly', 'caterpillar', 'frog'],
@@ -713,6 +724,18 @@ const frog: EcoSpecies = {
     entity.data.sitFor = between(0.6, 1.8)
   },
   layer: 'front',
+  play: {
+    hop: { height: 1.1, rate: 1.7 },
+    look: (entity, world, moving) => ({
+      state: moving || entity.lift > 0 ? 'hop' : 'sit',
+    }),
+    speed: 5,
+    take(entity) {
+      entity.data.ate = 0
+      entity.data.caughtId = 0
+      entity.data.tongueLength = 0
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.y = world.groundY + (entity.data.depth ?? 0)
@@ -903,6 +926,11 @@ const mouse: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.18, rate: 4 },
+    look: (entity, world, moving) => ({ state: moving ? 'scurry' : 'rest' }),
+    speed: 6,
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.y = world.groundY + (entity.data.depth ?? 0)
@@ -1054,6 +1082,10 @@ const heron: EcoSpecies = {
     entity.data.hunger = between(0.45, 0.9)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.1, rate: 2 },
+    speed: 3.2,
+  },
   rest(entity, world) {
     entity.y = world.groundY + (entity.data.depth ?? 0)
     world.setState(entity, 'wade')
@@ -1200,6 +1232,10 @@ const bear: EcoSpecies = {
     entity.data.sniff = between(1, 3)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.12, rate: 2.4 },
+    speed: 3.2,
+  },
   rest(entity, world) {
     world.setAsset(entity, bearAsset)
     entity.y = world.groundY + (entity.data.depth ?? 0)
@@ -1350,6 +1386,10 @@ const cat: EcoSpecies = {
   anchor: 'bottom',
   asset: ecoAsset('cat'),
   layer: 'front',
+  play: {
+    hop: { height: 0.12, rate: 3.4 },
+    speed: 4.6,
+  },
   size: [3, 3.6],
   state: 'prowl',
   strongVs: ['mouse', 'frog', 'bird'],

@@ -483,6 +483,27 @@ function settleLift(entity: EcoEntity, world: EcoWorld, dt: number) {
   entity.data.gait = 0
 }
 
+// -------------------------------------------------------------- when a visitor steers one
+
+/** Off in the trees, inside the snow cloud of a brawl, or already dead. */
+const outOfReach = (entity: EcoEntity) =>
+  ['away', 'brawl', 'down', 'fade'].includes(entity.state) ||
+  (entity.species !== 'grizzly' && entity.state === 'den')
+
+/** Out of the cover and on its feet, whatever was about to happen to it. */
+function onItsFeet(entity: EcoEntity) {
+  entity.data.doomed = 0
+  entity.data.hidden = 0
+  entity.data.startle = 0
+  entity.data.zBoost = 0
+  entity.hp = Math.max(1, entity.hp)
+}
+
+const steered = {
+  ready: (entity: EcoEntity) => !outOfReach(entity),
+  take: onItsFeet,
+}
+
 // ----------------------------------------------------------------------- toss and land
 
 /** Sends something flying away from `fromX`. Power is roughly how far, in units. */
@@ -1353,6 +1374,17 @@ const vole: EcoSpecies = {
     world.setAsset(entity, entity.state === 'surface' ? A.vole : A.voleTunnel)
   },
   layer: 'front',
+  play: {
+    ...steered,
+    hop: { height: 0.1, rate: 4 },
+    look: () => ({ asset: A.vole, state: 'surface' }),
+    release(entity, world) {
+      world.setState(entity, 'surface')
+      entity.data.surfaceFor = between(1.8, 3.2)
+      entity.data.zBoost = -2
+    },
+    speed: 3.6,
+  },
   rest(entity, world) {
     world.setState(entity, 'tunnel')
     world.setAsset(entity, A.voleTunnel)
@@ -1484,6 +1516,16 @@ const hare: EcoSpecies = {
     entity.data.litterAt = entity.age + between(22, 40)
   },
   layer: 'front',
+  play: {
+    ...steered,
+    hop: { height: 0.9, rate: 2.6 },
+    look: (entity, world, moving) =>
+      entity.lift > world.unit * 0.25
+        ? { asset: A.hareHop, state: 'hop' }
+        : { asset: moving ? A.hareCrouch : A.hare, state: moving ? 'hop' : 'sit' },
+    release: hareSit,
+    speed: 6,
+  },
   rest(entity, world) {
     hareSit(entity, world)
   },
@@ -1764,6 +1806,15 @@ const leveret: EcoSpecies = {
   asset: A.leveret,
   countAs: null,
   layer: 'front',
+  play: {
+    ...steered,
+    hop: { height: 0.5, rate: 3 },
+    look: (entity, world, moving) => ({
+      asset: entity.lift > world.unit * 0.15 ? A.leveretHop : A.leveret,
+      state: moving ? 'hop' : 'sit',
+    }),
+    speed: 4.6,
+  },
   rest(entity, world) {
     world.setState(entity, 'sit')
     world.setAsset(entity, A.leveret)
@@ -2002,6 +2053,15 @@ const deer: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({
+      asset: deerArt(white(entity))[moving ? 'walk' : 'stand'],
+      state: moving ? 'walk' : 'stand',
+    }),
+    release: deerWalk,
+    speed: 4.4,
+  },
   rest(entity, world) {
     entity.lift = 0
     world.setState(entity, 'browse')
@@ -2281,6 +2341,11 @@ const fawn: EcoSpecies = {
   countAs: null,
   hp: 2,
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({ asset: moving ? A.fawnWalk : A.fawn }),
+    speed: 4,
+  },
   rest(entity, world) {
     world.setState(entity, 'stand')
     world.setAsset(entity, A.fawn)
@@ -2532,6 +2597,15 @@ const redFox: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({
+      asset: moving ? variant(entity, A.foxTrot, A.foxTrotB) : A.fox,
+      state: moving ? 'trot' : 'stand',
+    }),
+    release: foxTrot,
+    speed: 5.2,
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.tilt = 0
@@ -2893,6 +2967,11 @@ const kit: EcoSpecies = {
   asset: A.kit,
   countAs: null,
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({ asset: moving ? A.kitTrot : A.kit }),
+    speed: 4.2,
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.tilt = 0
@@ -3314,6 +3393,15 @@ const raven: EcoSpecies = {
     world.setAsset(entity, variant(entity, A.ravenFly, A.ravenFlyB))
   },
   layer: 'front',
+  play: {
+    look: (entity) => ({ asset: variant(entity, A.ravenFly, A.ravenFlyB), state: 'fly' }),
+    release: ravenFly,
+    speed: 8,
+    take(entity) {
+      entity.data.perchId = 0
+      entity.data.slot = -1
+    },
+  },
   rest(entity, world) {
     landBird(entity, entity.x, standY(entity, world))
     world.setState(entity, 'stand')
@@ -3792,6 +3880,12 @@ const greyOwl: EcoSpecies = {
     entity.facing = coin()
   },
   layer: 'front',
+  play: {
+    look: () => ({ asset: A.owlGlide, state: 'glide' }),
+    // Only visiting: let go, it flies home.
+    release: (entity, world) => world.setState(entity, 'leave'),
+    speed: 8,
+  },
   rest(entity, world) {
     world.remove(entity)
   },
@@ -3995,6 +4089,21 @@ const moose: EcoSpecies = {
     roam(entity, world, 6)
   },
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({
+      asset: moving ? A.mooseWalk : A.moose,
+      state: moving ? 'walk' : 'browse',
+    }),
+    release(entity, world) {
+      entity.data.irk = 0
+      entity.targetId = null
+      roam(entity, world, 6)
+      world.setState(entity, 'walk')
+      world.setAsset(entity, A.mooseWalk)
+    },
+    speed: 3.4,
+  },
   rest(entity, world) {
     world.setState(entity, 'browse')
     world.setAsset(entity, A.moose)
@@ -4429,6 +4538,23 @@ const grizzly: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({
+      asset: moving ? A.bearWalk : A.bear,
+      state: moving ? 'walk' : 'stand',
+    }),
+    release(entity, world) {
+      entity.targetId = null
+      bearWalk(entity, world)
+    },
+    speed: 3.6,
+    take(entity, world) {
+      // Asleep under the snow she gets up first, and the cubs with her.
+      wakeBear(entity, world, false)
+      onItsFeet(entity)
+    },
+  },
   rest(entity, world) {
     entity.tilt = 0
 
@@ -4843,6 +4969,11 @@ const cub: EcoSpecies = {
   asset: A.cubWalk,
   countAs: null,
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({ asset: moving ? A.cubWalk : A.cubSit }),
+    speed: 4.2,
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.tilt = 0
@@ -5029,6 +5160,15 @@ const wolverine: EcoSpecies = {
     entity.data.fromX = entity.x
   },
   layer: 'front',
+  play: {
+    ...steered,
+    hop: { height: 0.1, rate: 3.4 },
+    look: () => ({ asset: A.wolverine }),
+    release(entity, world) {
+      world.setState(entity, world.byId(entity.targetId) ? 'come' : 'leave')
+    },
+    speed: 4.8,
+  },
   rest(entity, world) {
     world.remove(entity)
   },
@@ -5446,6 +5586,18 @@ const wolf: EcoSpecies = {
     world.setAsset(entity, variant(entity, A.wolfTrot, A.wolfTrotB))
   },
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({
+      asset: moving ? variant(entity, A.wolfTrot, A.wolfTrotB) : A.wolf,
+      state: moving ? 'trot' : 'stand',
+    }),
+    release(entity, world) {
+      entity.targetId = null
+      wolfTrot(entity, world)
+    },
+    speed: 5.4,
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.tilt = 0
@@ -6304,6 +6456,11 @@ const pup: EcoSpecies = {
   asset: A.pup,
   countAs: null,
   layer: 'front',
+  play: {
+    ...steered,
+    look: (entity, world, moving) => ({ asset: moving ? A.pupTrot : A.pup }),
+    speed: 4.4,
+  },
   rest(entity, world) {
     entity.lift = 0
     entity.tilt = 0

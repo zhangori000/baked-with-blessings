@@ -1,7 +1,25 @@
 import { ecoAsset, registerViewBoxes } from '../assets'
 import { backdropFrame } from '../backdropLines'
-import { between, chance, clamp, faceTravel, flee, integrate, steer, wander } from '../behaviors'
-import type { EcoEntity, EcoSeed, EcoSpecies, EcoSpeciesMap, EcoWorld } from '../types'
+import {
+  between,
+  chance,
+  clamp,
+  faceTravel,
+  flee,
+  integrate,
+  steer,
+  swimBy,
+  wander,
+} from '../behaviors'
+import type {
+  EcoEntity,
+  EcoPlay,
+  EcoPlayInput,
+  EcoSeed,
+  EcoSpecies,
+  EcoSpeciesMap,
+  EcoWorld,
+} from '../types'
 import { antarcticTray } from './antarctic.tray'
 import { isSnowedOn, meltSnowed } from './winter'
 
@@ -791,6 +809,236 @@ function launch(entity: EcoEntity, world: EcoWorld, vxUnits: number, vyUnits: nu
   world.setState(entity, 'fly')
 }
 
+// ---------------------------------------------------------------------------------------
+// When a visitor steers one
+// ---------------------------------------------------------------------------------------
+
+/** How an ice animal gets about. `ice` is its pace on a floe, as a share of its swimming pace. */
+type RiderStyle = {
+  bob: number
+  // Dives and swims freely. The little ones only paddle about at the surface.
+  dives: boolean
+  ice: number
+}
+
+/** From `entity.y` down to its feet. */
+const toFeet = (rider: EcoEntity, world: EcoWorld) =>
+  rider.anchor === 'bottom' ? 0 : world.heightOf(rider) * 0.45
+
+const floatLine = (rider: EcoEntity, world: EcoWorld, style: RiderStyle) =>
+  world.waterY +
+  (style.dives ? world.unit : world.heightOf(rider) * (rider.anchor === 'bottom' ? 0.42 : 0.25))
+
+/** Sorts out where it is when it is taken over: on a floe, in the water, or in the air. */
+const takeRider = (style: RiderStyle) => (rider: EcoEntity, world: EcoWorld) => {
+  rider.data.goEdge = 0
+  rider.data.fishSide = 0
+  rider.data.spill = 0
+  rider.data.spin = 0
+  rider.data.zBoost = 0
+  rider.lift = 0
+  rider.targetId = null
+  rider.data.playBrood = rider.state === 'brood' ? 1 : 0
+  rider.data.playLeap = 0
+  rider.data.playDrop = 0
+
+  if (ridden(rider, world)) {
+    rider.data.playAir = 0
+  } else {
+    rider.data.floe = 0
+    rider.data.playAir = rider.y < floatLine(rider, world, style) - world.unit * 0.5 ? 1 : 0
+  }
+}
+
+/** Out of the water in an arc that ends on the floe. */
+function climbOut(rider: EcoEntity, floe: EcoEntity, world: EcoWorld) {
+  const g = world.unit * gravity
+  const half = deckHalf(floe, world)
+  const dx = clamp(rider.x - floe.x, -half * 0.75, half * 0.75)
+  const land = deckPoint(floe, world, dx)
+  const spare = world.unit * 0.8
+  const rise = Math.max(world.unit, rider.y + toFeet(rider, world) - land.y) + spare
+  const seconds = Math.sqrt((2 * rise) / g) + Math.sqrt((2 * spare) / g)
+
+  rider.vx = (land.x - rider.x) / seconds
+  rider.vy = -Math.sqrt(2 * g * rise)
+  rider.data.playAir = 1
+  rider.data.playLeap = 1
+}
+
+/** The floe it is asking to get onto, if one is within reach. */
+function floeToClimb(
+  rider: EcoEntity,
+  world: EcoWorld,
+  input: EcoPlayInput,
+  style: RiderStyle,
+): EcoEntity | null {
+  const unit = world.unit
+  const up = input.vy < -unit * 0.5 && rider.y < floatLine(rider, world, style) + unit * 0.5
+
+  if (!up && style.dives) {
+    return null
+  }
+
+  for (const floe of world.entities) {
+    if (floe.dying || !isFloe(floe)) {
+      continue
+    }
+
+    const half = world.widthOf(floe) * 0.5
+    const gap = floe.x - rider.x
+    const toward = up || (gap * input.vx > 0 && Math.abs(input.vx) > unit * 0.5)
+    // A tap somewhere else is a tap to swim past this one.
+    const wanted = !input.go || Math.abs(input.go.x - floe.x) < half + unit
+
+    if (toward && wanted && Math.abs(gap) < half + unit * (up ? 1.5 : 0.4)) {
+      return floe
+    }
+  }
+
+  return null
+}
+
+/** Walks about a floe, goes over its edge into the water, swims, and climbs out again. */
+const steerRider =
+  (style: RiderStyle) => (rider: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) => {
+    const unit = world.unit
+    const floe = ridden(rider, world)
+
+    if (!rider.data.playAir && Math.abs(input.vx) > unit * 0.1) {
+      rider.facing = input.vx > 0 ? 1 : -1
+    }
+
+    if (floe) {
+      const half = deckHalf(floe, world)
+      // A tap high above or far below is still a walk along the ice at the full pace.
+      const along = input.go
+        ? Math.sign(input.vx) *
+          Math.min(Math.hypot(input.vx, input.vy), Math.abs(input.go.x - rider.x) / dt)
+        : input.vx
+      const off = (rider.data.off ?? 0) * unit + along * style.ice * dt
+      // Into the water from here only for a tap under its own floe. For one further along it
+      // walks to that end of the ice and goes over the edge.
+      const under =
+        input.go &&
+        input.go.y > world.waterY + unit * 0.5 &&
+        Math.abs(input.go.x - floe.x) <= half + unit
+      const diving = input.vy > Math.abs(input.vx) && (!input.go || under)
+
+      // An egg on its feet: it never leaves the ice.
+      if (rider.data.playBrood || (Math.abs(off) <= half && !diving)) {
+        rider.data.off = off / unit
+        rideAlong(rider, floe, world)
+
+        if (input.moving) {
+          rider.y -= Math.abs(Math.sin(rider.t * 9)) * style.bob * unit
+        }
+        return
+      }
+
+      const side = diving ? ((rider.data.off ?? 0) >= 0 ? 1 : -1) : Math.sign(off)
+
+      rider.data.floe = 0
+      rider.data.playAir = 1
+      rider.data.playDrop = diving ? 1 : 0
+      rider.vx = side * unit * (diving ? 3 : 4.6)
+      rider.vy = -unit * 6
+      rider.facing = side > 0 ? 1 : -1
+      return
+    }
+
+    if (aboard(rider)) {
+      // The ice went from under its feet.
+      rider.data.floe = 0
+      rider.data.playAir = 1
+    }
+
+    const surface = floatLine(rider, world, style)
+
+    if (rider.data.playAir) {
+      const feet = toFeet(rider, world)
+      const before = rider.y + feet
+
+      rider.vy += unit * gravity * dt
+      rider.x = clamp(rider.x + rider.vx * dt, unit, world.width - unit)
+      rider.y += rider.vy * dt
+
+      const lean = style.dives ? degrees(Math.atan2(rider.vy, Math.abs(rider.vx) + unit * 3)) : 0
+
+      rider.tilt += (clamp(lean, -60, 60) - rider.tilt) * Math.min(1, dt * 12)
+
+      const landing =
+        rider.vy > 0 && !rider.data.playDrop
+          ? landingFloe(world, rider.x, before, rider.y + feet)
+          : null
+
+      if (landing) {
+        const half = deckHalf(landing, world)
+
+        board(rider, landing, world, clamp(rider.x - landing.x, -half, half))
+        rider.data.playAir = 0
+        rider.data.playLeap = 0
+        rideAlong(rider, landing, world)
+      } else if (rider.vy > 0 && rider.y >= surface) {
+        rider.data.playAir = 0
+        rider.data.playDrop = 0
+        rider.data.playLeap = 0
+
+        if (!input.still) {
+          splashAt(world, rider.x, clamp(world.widthOf(rider) / unit, 1.8, 3.2))
+        }
+      }
+      return
+    }
+
+    const next = floeToClimb(rider, world, input, style)
+
+    if (next) {
+      climbOut(rider, next, world)
+      return
+    }
+
+    swimBy(rider, world, style.dives ? input : { ...input, vx: input.vx * 0.7, vy: 0 }, dt, {
+      bottom: style.dives ? seaBottom(world) : surface,
+      margin: unit * 1.5,
+      top: surface,
+    })
+
+    if (!style.dives) {
+      rider.tilt = Math.sin(rider.t * 7) * 8
+    }
+  }
+
+const penguinStyle: RiderStyle = { bob: 0, dives: true, ice: 0.42 }
+const sealStyle: RiderStyle = { bob: 0.2, dives: true, ice: 0.4 }
+const littleStyle: RiderStyle = { bob: 0.14, dives: false, ice: 0.8 }
+
+/** The ones that never leave the water. */
+const steerSwimmer =
+  (
+    limits: (entity: EcoEntity, world: EcoWorld) => { bottom: number; margin: number; top: number },
+  ) =>
+  (entity: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) =>
+    swimBy(entity, world, input, dt, limits(entity, world))
+
+const orcaPlay = (speed: number): EcoPlay => ({
+  speed,
+  steer: steerSwimmer((entity, world) => ({
+    bottom: seaBottom(world),
+    margin: world.widthOf(entity) * 0.3,
+    top: seaTop(world),
+  })),
+})
+
+const whalePlay = (speed: number): EcoPlay => ({
+  speed,
+  steer: steerSwimmer((entity, world) => ({
+    bottom: world.groundY - world.heightOf(entity) * 0.5,
+    margin: world.widthOf(entity) * 0.4,
+    top: world.waterY + world.heightOf(entity) * 0.55,
+  })),
+})
+
 function crackTallied(world: EcoWorld) {
   const cracks = world.tally(crackTally)
 
@@ -1222,6 +1470,7 @@ const krill: EcoSpecies = {
     entity.x = clamp(entity.x, world.width * 0.08, world.width * 0.92)
   },
   layer: 'front',
+  play: { speed: 3.6 },
   size: [4.4, 5.6],
   state: 'drift',
   style: (entity) => ({
@@ -2550,6 +2799,48 @@ const penguin: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look(entity, world, moving) {
+      if (ridden(entity, world)) {
+        if (entity.data.playBrood) {
+          return { asset: penguinArt.brood, state: 'brood' }
+        }
+
+        return moving
+          ? { asset: penguinArt.waddle, state: 'waddle' }
+          : { asset: penguinArt[restingPose(entity)], state: 'stand' }
+      }
+
+      if (entity.data.playAir) {
+        return { asset: penguinArt.leap, state: 'dive' }
+      }
+
+      return {
+        asset: (entity.data.carry ?? 0) > 0 ? penguinArt.swimFish : penguinArt.swim,
+        state: 'swim',
+      }
+    },
+    release(entity, world) {
+      if (ridden(entity, world)) {
+        entity.data.goal = entity.data.off ?? 0
+        entity.data.hunger = Math.max(entity.data.hunger ?? 0, 4)
+        world.setState(entity, entity.data.playBrood ? 'brood' : 'stand')
+        pose(entity, world, entity.data.playBrood ? 'brood' : restingPose(entity))
+        return
+      }
+
+      entity.data.home = 0
+      entity.data.out = 0
+      entity.data.swimFor = between(5, 9)
+
+      if (!entity.data.playAir) {
+        world.setState(entity, 'swim')
+      }
+    },
+    speed: 8,
+    steer: steerRider(penguinStyle),
+    take: takeRider(penguinStyle),
+  },
   rest(entity, world) {
     const floe = ridden(entity, world)
 
@@ -2744,6 +3035,17 @@ const penguinChick: EcoSpecies = {
     entity.data.next = between(1, 2)
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) =>
+      ridden(entity, world)
+        ? { asset: moving ? chickRunArt : chickArt, state: moving ? 'run' : 'peep' }
+        : { asset: chickBegArt, state: 'paddle' },
+    // Its own tick knows where it is and what to do about it.
+    release: (entity, world) => world.setState(entity, ridden(entity, world) ? 'peep' : 'paddle'),
+    speed: 3.6,
+    steer: steerRider(littleStyle),
+    take: takeRider(littleStyle),
+  },
   rest(entity, world) {
     const floe = ridden(entity, world)
 
@@ -3081,6 +3383,22 @@ const seal: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    look: (entity, world) =>
+      ridden(entity, world)
+        ? { asset: sealArt, state: 'doze' }
+        : { asset: sealSwimArt, state: entity.data.playAir ? 'leap' : 'swim' },
+    release(entity) {
+      entity.data.home = 0
+      entity.data.nap = Math.max(entity.data.nap ?? 0, 6)
+      entity.data.swimFor = between(6, 10)
+      entity.data.trip = 0
+      entity.data.wet = 0
+    },
+    speed: 7,
+    steer: steerRider(sealStyle),
+    take: takeRider(sealStyle),
+  },
   rest(entity, world) {
     const floe = ridden(entity, world)
 
@@ -3345,6 +3663,18 @@ const sealPup: EcoSpecies = {
     entity.data.next = between(1, 3)
   },
   layer: 'front',
+  play: {
+    look: (entity, world) =>
+      ridden(entity, world)
+        ? { asset: pupArt, state: 'lie' }
+        : { asset: pupCallArt, state: 'paddle' },
+    // Not a swimmer yet: it stays at the surface, so there is only left and right.
+    move: 'ground',
+    release: (entity, world) => world.setState(entity, ridden(entity, world) ? 'lie' : 'paddle'),
+    speed: 3,
+    steer: steerRider(littleStyle),
+    take: takeRider(littleStyle),
+  },
   rest(entity, world) {
     const floe = ridden(entity, world)
 
@@ -3503,6 +3833,7 @@ const leopardSeal: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: orcaPlay(7.5),
   size: [7.4, 8.2],
   state: 'prowl',
   strongVs: ['penguin', 'silverfish'],
@@ -3925,6 +4256,7 @@ const orca: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: orcaPlay(7.5),
   size: [9, 10.2],
   state: 'cruise',
   strongVs: ['seal', 'leopard-seal'],
@@ -4305,6 +4637,7 @@ const orcaCalf: EcoSpecies = {
     entity.data.air = between(5, 8)
   },
   layer: 'front',
+  play: orcaPlay(6.5),
   size: [4.6, 5],
   state: 'follow',
   tags: ['whale', 'mammal', 'swimmer'],
@@ -4511,6 +4844,7 @@ const humpback: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: whalePlay(4.6),
   size: [15.5, 17],
   state: 'cruise',
   strongVs: ['krill', 'orca'],
@@ -4942,6 +5276,7 @@ const whaleCalf: EcoSpecies = {
     entity.data.air = between(5, 8)
   },
   layer: 'front',
+  play: whalePlay(5),
   size: [6.4, 7],
   state: 'follow',
   tags: ['whale', 'mammal', 'swimmer'],
@@ -5148,6 +5483,21 @@ const skua: EcoSpecies = {
     entity.y = between(airTop(world), airBottom(world) - world.unit * 2)
   },
   layer: 'front',
+  play: {
+    keep: (entity, world) => keepInAir(entity, world),
+    ready: (entity) => entity.state !== 'away',
+    speed: 8,
+    take(entity, world) {
+      const egg = entity.state === 'carry' ? world.byId(entity.targetId) : null
+
+      // Caught with an egg: it lets go.
+      if (egg && isEgg(egg)) {
+        egg.targetId = null
+      }
+
+      entity.targetId = null
+    },
+  },
   size: [3.6, 4.2],
   state: 'circle',
   strongVs: ['penguin-egg'],
@@ -5655,6 +6005,7 @@ const narwhal: EcoSpecies = {
     entity.data.home = entity.x
   },
   layer: 'front',
+  play: orcaPlay(6),
   size: [7.4, 8],
   state: 'enter',
   strongVs: ['ice'],

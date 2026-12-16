@@ -481,6 +481,16 @@ function iceHold(entity: EcoEntity, world: EcoWorld, dt: number, asset: string) 
   return 'thawed'
 }
 
+// -------------------------------------------------------------- when a visitor steers one
+
+/** Out of the ice, out from behind the tree, hands empty, both feet on the snow. */
+function freeHands(entity: EcoEntity) {
+  entity.data.frozen = 0
+  entity.data.holding = 0
+  entity.data.restY = 0
+  entity.data.zBoost = 0
+}
+
 const iceBlock: EcoSpecies = {
   anchor: 'bottom',
   asset: art('ice-block'),
@@ -947,6 +957,17 @@ const elf: EcoSpecies = {
     elfPose(entity, world, '')
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.25, rate: 4.4 },
+    look: (entity, world, moving) => ({ asset: elfArt(entity, moving ? 'walk' : '') }),
+    ready: (entity) => entity.state !== 'sacked' && entity.state !== 'away',
+    release: (entity, world) => backToWork(entity, world),
+    speed: 4.4,
+    take(entity) {
+      freeHands(entity)
+      entity.targetId = null
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     world.setState(entity, 'wander')
@@ -1582,6 +1603,18 @@ const reindeer: EcoSpecies = {
     deerPose(entity, world, '')
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({ asset: deerArt(entity, moving ? 'walk' : '') }),
+    ready: (entity) => entity.state !== 'flying',
+    release: (entity, world) => unhitch(entity, world, 3),
+    speed: 4.2,
+    take(entity) {
+      freeHands(entity)
+      entity.data.tended = 0
+      // Out of the harness: the rest of the team closes up.
+      entity.targetId = null
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     world.setState(entity, 'stroll')
@@ -1847,6 +1880,11 @@ const calf: EcoSpecies = {
     entity.data.growAt = between(150, 190)
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({ asset: art(moving ? 'calf-walk' : 'calf') }),
+    speed: 4,
+    take: freeHands,
+  },
   rest(entity, world) {
     entity.lift = 0
     world.setState(entity, 'follow')
@@ -2034,6 +2072,20 @@ const santa: EcoSpecies = {
     entity.data.rideIn = 1.5
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({ asset: art(moving ? 'santa-walk' : 'santa') }),
+    ready: (entity) => entity.state !== 'aboard',
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.rideIn = Math.max(entity.data.rideIn ?? 0, 4)
+      world.setState(entity, 'stroll')
+    },
+    speed: 3.6,
+    take(entity) {
+      freeHands(entity)
+      entity.targetId = null
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     world.setState(entity, 'stroll')
@@ -3110,6 +3162,20 @@ const snowman: EcoSpecies = {
     entity.data.waveIn = between(1, 3)
   },
   layer: 'front',
+  play: {
+    // No legs: he shuffles along in little hops. Without his head, he feels his way.
+    hop: { height: 0.3, rate: 2.8 },
+    look: (entity) =>
+      entity.state === 'headless'
+        ? { asset: art('snowman-headless'), state: 'headless' }
+        : { asset: art(entity.data.giant ? 'snowman-crown' : 'snowman'), state: 'idle' },
+    release(entity, world) {
+      if (entity.state !== 'headless') {
+        world.setState(entity, 'idle')
+      }
+    },
+    speed: 2.8,
+  },
   rest(entity, world) {
     world.setAsset(entity, art('snowman'))
     world.setState(entity, 'idle')
@@ -3442,6 +3508,25 @@ const gingerbread: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    // The very same run he does on his own.
+    hop: { height: 0.35, rate: 13 / Math.PI },
+    look: (entity, world, moving) =>
+      moving
+        ? { asset: art('gingerbread'), state: 'run' }
+        : { asset: art('gingerbread-taunt'), state: 'wait' },
+    release(entity, world) {
+      entity.targetId = null
+      world.setState(entity, 'run')
+    },
+    speed: 5.4,
+    take(entity) {
+      freeHands(entity)
+      entity.data.dodgeAt = 0
+      entity.data.dodging = 0
+      entity.data.vz = 0
+    },
+  },
   rest(entity, world) {
     entity.lift = 0
     world.setState(entity, 'run')
@@ -3657,6 +3742,15 @@ const gingerkid: EcoSpecies = {
     entity.data.growAt = between(180, 220)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.3, rate: 15 / Math.PI },
+    look: (entity, world, moving) =>
+      moving
+        ? { asset: art('gingerkid'), state: 'run' }
+        : { asset: art('gingerkid-stand'), state: 'stand' },
+    speed: 4.6,
+    take: freeHands,
+  },
   rest(entity, world) {
     entity.lift = 0
     world.setAsset(entity, art('gingerkid-stand'))
@@ -3793,6 +3887,17 @@ const giantGingerbread: EcoSpecies = {
     banner(world, entity, 'The giant gingerbread!', 'heal')
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.35 * giantHop, rate: 13 / Math.PI },
+    keep: giantBounds,
+    look: (entity, world, moving) =>
+      moving
+        ? { asset: art('gingerbread'), state: 'run' }
+        : { asset: art('gingerbread-taunt'), state: 'taunt' },
+    ready: (entity) => entity.state !== 'emerge',
+    release: (entity, world) => world.setState(entity, 'run'),
+    speed: 9,
+  },
   rest(entity) {
     entity.lift = 0
     entity.scale = 1
@@ -3989,6 +4094,15 @@ function befriendKrampus(world: EcoWorld, krampus: EcoEntity, how: 'gift' | 'lau
   hearts(krampus)
 }
 
+const krampusSneakArt = (entity: EcoEntity) =>
+  art(
+    (entity.data.elves ?? 0) > 0
+      ? 'krampus-sneak-elf'
+      : (entity.data.loot ?? 0) >= 3
+        ? 'krampus-sneak-full'
+        : 'krampus-sneak',
+  )
+
 const krampus: EcoSpecies = {
   anchor: 'bottom',
   asset: art('krampus'),
@@ -4008,6 +4122,27 @@ const krampus: EcoSpecies = {
     entity.data.wantsElf = Math.random() < 0.55 ? 1 : 0
   },
   layer: 'front',
+  play: {
+    look(entity, world, moving) {
+      if (entity.data.kind) {
+        return { asset: art(moving ? 'krampus-kind-walk' : 'krampus-kind'), state: 'reformed' }
+      }
+
+      // His creeping picture walks by itself, so he stands still in his upright one.
+      return { asset: moving ? krampusSneakArt(entity) : art('krampus'), state: 'sneak' }
+    },
+    release(entity, world) {
+      entity.targetId = null
+      entity.data.bored = 0
+      entity.data.leaveAt = Math.max(entity.data.leaveAt ?? 0, world.time + 20)
+      world.setState(entity, entity.data.kind ? 'reformed' : 'sneak')
+    },
+    speed: 3.6,
+    take(entity) {
+      freeHands(entity)
+      entity.targetId = null
+    },
+  },
   rest(entity) {
     entity.x = entity.data.homeX ?? entity.x
   },
@@ -4019,13 +4154,7 @@ const krampus: EcoSpecies = {
   tick(entity, world, dt) {
     const unit = world.unit
     const loot = entity.data.loot ?? 0
-    const sneakArt = art(
-      (entity.data.elves ?? 0) > 0
-        ? 'krampus-sneak-elf'
-        : loot >= 3
-          ? 'krampus-sneak-full'
-          : 'krampus-sneak',
-    )
+    const sneakArt = krampusSneakArt(entity)
 
     tickFx(entity, dt)
     entity.y = groundLine(entity, world)
@@ -5339,6 +5468,10 @@ const hatchling: EcoSpecies = {
     entity.data.tries = 0
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({ asset: art(moving ? 'hatchling-walk' : 'hatchling') }),
+    speed: 3.6,
+  },
   rest(entity, world) {
     world.setAsset(entity, art('hatchling'))
     world.setState(entity, 'follow')

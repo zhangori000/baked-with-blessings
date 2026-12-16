@@ -1,7 +1,7 @@
 import { ecoAsset, registerAssetScales, registerViewBoxes } from '../assets'
 import { backdropFrame } from '../backdropLines'
 import { between, clamp, groundLine, pick } from '../behaviors'
-import type { EcoEntity, EcoSeed, EcoSpecies, EcoSpeciesMap, EcoWorld } from '../types'
+import type { EcoEntity, EcoPlay, EcoSeed, EcoSpecies, EcoSpeciesMap, EcoWorld } from '../types'
 
 /*
  * Cozy Christmas: a firelit living room at dusk, and the cats who live in it.
@@ -3289,6 +3289,47 @@ function initFeline(entity: EcoEntity, world: EcoWorld) {
   entity.y = groundLine(entity, world)
 }
 
+// Both cats and kittens, when a visitor steers one.
+const felinePlay: EcoPlay = {
+  keep(entity, world, dt) {
+    const data = entity.data
+    const table = tableOf(world)
+    let depth = data.depth ?? 0
+
+    // The coffee table is painted, so nothing can pass behind it: round the front.
+    if (
+      table &&
+      depth < table.depth &&
+      entity.x > table.left - world.unit &&
+      entity.x < table.right + world.unit
+    ) {
+      depth = Math.min(table.depth, depth + world.unit * 6 * dt)
+    }
+
+    entity.x = keepIn(world, entity.x)
+    data.depth = inBand(world, depth)
+    entity.y = groundLine(entity, world)
+  },
+  look(entity, world, moving) {
+    wear(entity, world, moving ? 'walk' : 'sit')
+
+    return { asset: entity.asset, state: moving ? 'stroll' : 'sit' }
+  },
+  release(entity, world) {
+    letGo(entity)
+    sitDown(entity, world)
+  },
+  speed: 4.4,
+  take(entity, world) {
+    // Down off the tree, the windowsill or the table, or up out of the box.
+    if (onFloor(entity)) {
+      letGo(entity)
+    } else {
+      comeDown(entity, world)
+    }
+  },
+}
+
 const feline = (
   size: readonly [number, number],
   extra: Pick<EcoSpecies, 'strongVs' | 'tags' | 'weakTo'>,
@@ -3298,6 +3339,7 @@ const feline = (
   idle: 'none',
   init: initFeline,
   layer: 'front',
+  play: felinePlay,
   rest(entity, world) {
     if (!isAsleep(entity)) {
       enter(entity, world, 'sit', 'sit')

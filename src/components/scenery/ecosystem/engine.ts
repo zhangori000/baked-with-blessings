@@ -1,8 +1,18 @@
 import { aspectOf, assetScaleOf } from './assets'
 import { between } from './behaviors'
+import {
+  controlsFor,
+  copyForPlay,
+  endPlay,
+  restoreForPlay,
+  startPlay,
+  stepPlay,
+  type PlayCopy,
+} from './play'
 import type {
   EcoControlAbility,
   EcoControlInput,
+  EcoControls,
   EcoEntity,
   EcoEffect,
   EcoMatchup,
@@ -36,6 +46,11 @@ export class Ecosystem implements EcoWorld {
   private readonly windDirection = Math.random() < 0.5 ? -1 : 1
   controlledId: number | null = null
   controlInput: EcoControlInput = { followCursor: false, x: 0, y: 0 }
+  // The steered character as it was after its last move, when it has the simple controls.
+  private playCopy: PlayCopy | null = null
+  // How close it got to the tapped place, and for how long it has not come closer.
+  private goBest = Number.POSITIVE_INFINITY
+  private goStalled = 0
 
   constructor(readonly species: EcoSpeciesMap) {}
 
@@ -78,6 +93,12 @@ export class Ecosystem implements EcoWorld {
       if (stoodOnGround || entity.y > groundY - unit * 3) {
         entity.y = groundY + depth
       }
+    }
+
+    const steered = this.playCopy ? this.byId(this.controlledId) : null
+
+    if (steered) {
+      this.playCopy = copyForPlay(steered)
     }
   }
 
@@ -165,7 +186,7 @@ export class Ecosystem implements EcoWorld {
   }
 
   gainControlResource(entity: EcoEntity, amount: number) {
-    if (!this.species[entity.species]?.controls) {
+    if (!controlsFor(this.species[entity.species])?.abilities.length) {
       return
     }
 
@@ -208,7 +229,7 @@ export class Ecosystem implements EcoWorld {
     amount: number,
     fromX = attacker?.x ?? target.x,
   ) {
-    if (target.dying || target.removed || amount <= 0) {
+    if (target.dying || target.removed || amount <= 0 || this.protects(target)) {
       return 0
     }
 
@@ -330,7 +351,7 @@ export class Ecosystem implements EcoWorld {
   }
 
   kill(entity: EcoEntity) {
-    if (entity.dying || entity.removed) {
+    if (entity.dying || entity.removed || this.protects(entity)) {
       return
     }
 
@@ -341,6 +362,10 @@ export class Ecosystem implements EcoWorld {
   }
 
   remove(entity: EcoEntity) {
+    if (this.protects(entity)) {
+      return
+    }
+
     entity.removed = true
     this.dirty = true
   }
@@ -381,7 +406,13 @@ export class Ecosystem implements EcoWorld {
     let bestDistance = maxDistance
 
     for (const entity of this.entities) {
-      if (entity.dying || entity.removed || entity === from || !test(entity)) {
+      if (
+        entity.dying ||
+        entity.removed ||
+        entity === from ||
+        this.unnoticed(entity) ||
+        !test(entity)
+      ) {
         continue
       }
 
@@ -401,6 +432,7 @@ export class Ecosystem implements EcoWorld {
       (entity) =>
         !entity.dying &&
         !entity.removed &&
+        !this.unnoticed(entity) &&
         Math.hypot(entity.x - x, entity.y - y) <= radius &&
         test(entity),
     )
@@ -412,10 +444,55 @@ export class Ecosystem implements EcoWorld {
 
   setControlInput(input: Partial<EcoControlInput>) {
     this.controlInput = { ...this.controlInput, ...input }
+
+    if (input.go) {
+      this.goBest = Number.POSITIVE_INFINITY
+      this.goStalled = 0
+    }
+  }
+
+  // A character with the simple controls cannot be hurt or taken away while a visitor steers
+  // it. The ones with abilities fight for themselves, as they always have.
+  private protects(entity: EcoEntity) {
+    return this.playCopy !== null && entity.id === this.controlledId
+  }
+
+  // Nobody hunts or greets it either. A steered hunter is still noticed, so the rest run off.
+  private unnoticed(entity: EcoEntity) {
+    return this.protects(entity) && (!this.has(entity, 'predator') || this.has(entity, 'prey'))
+  }
+
+  startPlay(entity: EcoEntity, play: NonNullable<EcoControls['play']>) {
+    const definition = this.species[entity.species]
+
+    if (!definition) {
+      return
+    }
+
+    for (const other of this.entities) {
+      if (other.targetId === entity.id && this.has(other, 'predator')) {
+        other.targetId = null
+      }
+    }
+
+    startPlay(entity, this, definition, play)
+    this.setControlled(entity.id)
+    this.playCopy = copyForPlay(entity)
+  }
+
+  endPlay(entity: EcoEntity, play: NonNullable<EcoControls['play']>, still: boolean) {
+    const definition = this.species[entity.species]
+
+    this.playCopy = null
+    this.setControlled(null)
+
+    if (definition) {
+      endPlay(entity, this, definition, play, still)
+    }
   }
 
   private abilityFor(entity: EcoEntity, key: string | null): EcoControlAbility | null {
-    const controls = this.species[entity.species]?.controls
+    const controls = controlsFor(this.species[entity.species])
 
     return controls?.abilities.find((ability) => ability.key === key) ?? null
   }
@@ -669,60 +746,15 @@ export class Ecosystem implements EcoWorld {
     }
   }
 
-  private controlEntity(entity: EcoEntity, definition: EcoSpecies, dt: number) {
-    const controls = definition.controls
-
-    if (!controls) {
-      return false
-    }
-
+  // The shared moves: along the ground, through the water, or through the air.
+  private moveControlled(
+    entity: EcoEntity,
+    controls: EcoControls,
+    vx: number,
+    vy: number,
+    dt: number,
+  ) {
     const unit = this.unit
-    const input = this.controlInput
-    const cast = entity.controlCast
-    const castAbility = cast ? this.abilityFor(entity, cast.key) : null
-
-    this.gainControlResource(entity, (maxControlResource / 25) * dt)
-
-    // The species tick (which normally decays this) is skipped while controlled.
-    if (entity.data.attackTimer) {
-      entity.data.attackTimer = Math.max(0, entity.data.attackTimer - dt)
-    }
-
-    if (cast?.phase === 'active' && castAbility) {
-      this.tickCast(entity, castAbility, dt)
-      return true
-    }
-
-    let moveX = input.x
-    let moveY = input.y
-
-    if (
-      input.followCursor &&
-      input.cursorX !== undefined &&
-      input.cursorY !== undefined &&
-      controls.move !== 'ground'
-    ) {
-      const dx = input.cursorX - entity.x
-      const dy = input.cursorY - entity.y
-      const gap = Math.hypot(dx, dy)
-
-      if (gap > unit * 0.3) {
-        moveX = dx / gap
-        moveY = dy / gap
-      } else {
-        moveX = 0
-        moveY = 0
-      }
-    }
-
-    const moving = Math.hypot(moveX, moveY) > 0.1
-    const length = Math.max(1, Math.hypot(moveX, moveY))
-    const speedBoost =
-      (entity.data.controlSpeedUntil ?? 0) > this.time ? (entity.data.controlSpeed ?? 1) : 1
-    const castSpeed = cast?.phase === 'recovery' ? 0.45 : cast?.phase === 'windup' ? 0.35 : 1
-    const speed = controls.speed * unit * speedBoost * castSpeed
-    const vx = (moveX / length) * speed
-    const vy = (moveY / length) * speed
 
     if (controls.move === 'ground') {
       entity.x = Math.min(Math.max(entity.x + vx * dt, unit), this.width - unit)
@@ -772,6 +804,130 @@ export class Ecosystem implements EcoWorld {
         35,
       )
     }
+  }
+
+  // Which way to go: -1 to 1 on both lines, less than that for the last bit of a tap's way.
+  private heading(entity: EcoEntity, controls: EcoControls, dt: number) {
+    const input = this.controlInput
+
+    if (
+      input.followCursor &&
+      input.cursorX !== undefined &&
+      input.cursorY !== undefined &&
+      controls.move !== 'ground'
+    ) {
+      const dx = input.cursorX - entity.x
+      const dy = input.cursorY - entity.y
+      const gap = Math.hypot(dx, dy)
+
+      return gap > this.unit * 0.3 ? { x: dx / gap, y: dy / gap } : { x: 0, y: 0 }
+    }
+
+    if (input.x || input.y || !input.go) {
+      if (input.go) {
+        this.setControlInput({ go: null })
+      }
+
+      return { x: input.x, y: input.y }
+    }
+
+    return this.headingTo(entity, controls, input.go, dt)
+  }
+
+  private headingTo(
+    entity: EcoEntity,
+    controls: EcoControls,
+    go: { x: number; y: number },
+    dt: number,
+  ) {
+    const unit = this.unit
+    const step = Math.max(0.001, controls.speed * unit * dt)
+    const dx = clampValue(go.x, unit, this.width - unit) - entity.x
+    let dy = go.y - entity.y
+
+    if (controls.move === 'ground') {
+      // A tap on the ground also picks how far back to stand. A tap in the sky only picks left
+      // or right.
+      const depth = clampValue(go.y - this.groundY, -unit * 1.5, unit * 1.3)
+
+      dy = go.y > this.groundY - unit * 2.5 ? depth - (entity.data.depth ?? 0) : 0
+    } else if (entity.anchor === 'bottom') {
+      dy += entity.lift + this.heightOf(entity) * 0.5
+    }
+
+    const gap = Math.hypot(dx, dy)
+
+    // Slow going still counts (a walk along the ice to a tap far below it).
+    if (gap < this.goBest - step * 0.1) {
+      this.goBest = gap
+      this.goStalled = 0
+    } else {
+      this.goStalled += dt
+    }
+
+    // It is there, or something is in the way and it is as near as it can get.
+    if (gap < 1 || this.goStalled > 0.5) {
+      this.setControlInput({ go: null })
+
+      return { x: 0, y: 0 }
+    }
+
+    const pace = Math.max(gap, step)
+
+    return { x: dx / pace, y: dy / pace }
+  }
+
+  private controlEntity(entity: EcoEntity, definition: EcoSpecies, dt: number, still = false) {
+    const controls = controlsFor(definition)
+
+    if (!controls) {
+      return false
+    }
+
+    const unit = this.unit
+
+    if (controls.play) {
+      const { x, y } = this.heading(entity, controls, dt)
+      const pace = (controls.speed * unit) / Math.max(1, Math.hypot(x, y))
+      const input = {
+        go: this.controlInput.go ?? null,
+        moving: Math.hypot(x, y) > 0.1,
+        still,
+        vx: x * pace,
+        vy: y * pace,
+      }
+      const move = () => this.moveControlled(entity, controls, input.vx, input.vy, dt)
+
+      stepPlay(entity, this, definition, controls.play, input, move, dt)
+      return true
+    }
+
+    const cast = entity.controlCast
+    const castAbility = cast ? this.abilityFor(entity, cast.key) : null
+
+    this.gainControlResource(entity, (maxControlResource / 25) * dt)
+
+    // The species tick (which normally decays this) is skipped while controlled.
+    if (entity.data.attackTimer) {
+      entity.data.attackTimer = Math.max(0, entity.data.attackTimer - dt)
+    }
+
+    if (cast?.phase === 'active' && castAbility) {
+      this.tickCast(entity, castAbility, dt)
+      return true
+    }
+
+    const { x: moveX, y: moveY } = this.heading(entity, controls, dt)
+    const moving = Math.hypot(moveX, moveY) > 0.1
+    const length = Math.max(1, Math.hypot(moveX, moveY))
+    const speedBoost =
+      (entity.data.controlSpeedUntil ?? 0) > this.time ? (entity.data.controlSpeed ?? 1) : 1
+    const castSpeed = cast?.phase === 'recovery' ? 0.45 : cast?.phase === 'windup' ? 0.35 : 1
+    const speed = controls.speed * unit * speedBoost * castSpeed
+    const vx = (moveX / length) * speed
+    const vy = (moveY / length) * speed
+
+    this.moveControlled(entity, controls, vx, vy, dt)
 
     if (moveX > 0.05) {
       entity.facing = 1
@@ -831,8 +987,15 @@ export class Ecosystem implements EcoWorld {
   step(dt: number) {
     this.time += dt
 
+    const steered = this.playCopy ? this.byId(this.controlledId) : null
+
     for (const entity of [...this.entities]) {
       if (entity.removed) {
+        continue
+      }
+
+      if (entity === steered) {
+        this.stepSteered(entity, dt)
         continue
       }
 
@@ -860,7 +1023,7 @@ export class Ecosystem implements EcoWorld {
       if (!entity.dying) {
         const definition = this.species[entity.species]
 
-        if (entity.id === this.controlledId && definition?.controls) {
+        if (entity.id === this.controlledId && definition && controlsFor(definition)) {
           this.controlEntity(entity, definition, dt)
         } else {
           definition?.tick(entity, this, dt)
@@ -868,8 +1031,38 @@ export class Ecosystem implements EcoWorld {
       }
     }
 
+    if (steered && this.playCopy) {
+      restoreForPlay(steered, this.playCopy)
+    }
+
     if (this.entities.some((entity) => entity.removed)) {
       this.entities = this.entities.filter((entity) => !entity.removed)
+    }
+  }
+
+  // Moves only the character with the simple controls. Its age stands still meanwhile, so a
+  // chick does not grow up, or a passing dragon leave, in a visitor's hands.
+  private stepSteered(entity: EcoEntity, dt: number, still = false) {
+    const definition = this.species[entity.species]
+
+    if (!definition || !this.playCopy) {
+      return
+    }
+
+    restoreForPlay(entity, this.playCopy)
+    entity.t += dt
+    this.controlEntity(entity, definition, dt, still)
+    this.playCopy = copyForPlay(entity)
+  }
+
+  // For visitors who turned motion off: the scene stands still, and only the character they
+  // are steering moves, when they ask it to.
+  stepStill(dt: number) {
+    const steered = this.playCopy ? this.byId(this.controlledId) : null
+
+    if (steered) {
+      this.time += dt
+      this.stepSteered(steered, dt, true)
     }
   }
 

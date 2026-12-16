@@ -12,7 +12,7 @@ import {
   wander,
 } from '../behaviors'
 import { asteroidStarCount } from '../../spawnables'
-import type { EcoEntity, EcoSpecies, EcoWorld } from '../types'
+import type { EcoEntity, EcoPlayInput, EcoSpecies, EcoWorld } from '../types'
 
 registerViewBoxes({
   asteroid: [170, 96],
@@ -123,6 +123,15 @@ function takeLane(entity: EcoEntity) {
 
 function waterLine(entity: EcoEntity, world: EcoWorld) {
   return world.waterY + (entity.data.lane ?? 0) * world.unit
+}
+
+// Left and right on the water, and a little nearer or farther, for whoever lives on it.
+function moveOnWater(entity: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) {
+  entity.x = clamp(entity.x + input.vx * dt, world.unit, world.width - world.unit)
+  entity.data.lane = clamp((entity.data.lane ?? 0) + (input.vy * dt) / world.unit, -1.8, 1)
+  entity.scale = 1 + entity.data.lane * 0.06
+  entity.y = waterLine(entity, world)
+  entity.vx = input.vx
 }
 
 function launchStar(entity: EcoEntity, world: EcoWorld) {
@@ -393,6 +402,7 @@ const moth: EcoSpecies = {
     entity.data.spin = (Math.random() < 0.5 ? -1 : 1) * between(1.8, 2.8)
   },
   layer: 'front',
+  play: { speed: 6 },
   size: [1.9, 2.4],
   state: 'orbit',
   strongVs: ['lantern'],
@@ -459,6 +469,14 @@ const firefly: EcoSpecies = {
     entity.y = between(world.groundY - world.unit * 9, world.groundY - world.unit)
   },
   layer: 'front',
+  play: {
+    // Its light keeps pulsing while it is steered.
+    keep(entity, world, dt) {
+      entity.data.phase =
+        ((entity.data.phase ?? 0) + (entity.data.frequency ?? 3) * dt) % (Math.PI * 2)
+    },
+    speed: 5.5,
+  },
   size: [1.2, 1.6],
   state: 'drift',
   style: (entity) => ({
@@ -508,6 +526,7 @@ const owl: EcoSpecies = {
     entity.data.cool = between(1.4, 3)
   },
   layer: 'front',
+  play: { speed: 7.5 },
   size: [3.4, 4.4],
   state: 'glide',
   strongVs: ['bat', 'moth', 'frog'],
@@ -631,6 +650,7 @@ const bat: EcoSpecies = {
     entity.data.goalAt = 0
   },
   layer: 'front',
+  play: { speed: 8 },
   size: [2.2, 3],
   state: 'flutter',
   strongVs: ['moth', 'firefly', 'lantern'],
@@ -693,6 +713,13 @@ const swan: EcoSpecies = {
     entity.data.nextDip = between(4, 9)
   },
   layer: 'front',
+  play: {
+    speed: 3.6,
+    steer(entity, world, input, dt) {
+      moveOnWater(entity, world, input, dt)
+      entity.y += world.unit * 0.12
+    },
+  },
   size: [4.2, 5.3],
   state: 'glide',
   strongVs: ['bat', 'owl', 'frog'],
@@ -843,6 +870,25 @@ const lilyFrog: EcoSpecies = {
     ensurePad(entity, world)
   },
   layer: 'front',
+  play: {
+    hop: { height: 1.5, rate: 1.4 },
+    look: (entity, world, moving) => ({
+      state: moving || entity.lift > 0 ? 'hop' : 'sit',
+    }),
+    speed: 5,
+    steer(entity, world, input, dt) {
+      moveOnWater(entity, world, input, dt)
+      entity.y -= world.unit * 0.1
+
+      if (!input.moving && !entity.data.playHop) {
+        ensurePad(entity, world)
+      }
+    },
+    take(entity) {
+      entity.data.tongue = 0
+      entity.data.ate = 0
+    },
+  },
   rest(entity, world) {
     entity.y = waterLine(entity, world)
     entity.lift = 0

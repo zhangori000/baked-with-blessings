@@ -227,14 +227,53 @@ export type EcoControls = {
   idleState?: string
   move: EcoControlMove
   moveState?: string
+  // Set on the move-only controls that play.ts makes. Controls written by hand leave it out.
+  play?: EcoPlay
   pose?: (entity: EcoEntity, world: EcoWorld, moving: boolean) => { asset: string; state: string }
   speed: number
+}
+
+// How a character looks at one moment while a visitor steers it. Whatever is left out stays.
+export type EcoPlayLook = { asset?: string; state?: string }
+
+export type EcoPlayInput = {
+  // Where the visitor tapped, while it is on its way there.
+  go: { x: number; y: number } | null
+  moving: boolean
+  // Motion is turned off: the rest of the scene stands still, so leave no splash behind.
+  still: boolean
+  // Pixels a second, already scaled by how far the arrow or the finger asks it to go.
+  vx: number
+  vy: number
+}
+
+// What a species adds to the move-only controls it gets for free (see play.ts). Every part is
+// optional: most characters need nothing, or just a speed and a look.
+export type EcoPlay = {
+  // Puts the character where it belongs after each move (on the ice, under the surface).
+  keep?: (entity: EcoEntity, world: EcoWorld, dt: number) => void
+  // Steps that bounce: how high in units, and how many times a second.
+  hop?: { height: number; rate: number }
+  look?: (entity: EcoEntity, world: EcoWorld, moving: boolean) => EcoPlayLook
+  move?: EcoControlMove
+  // False while it cannot be taken over, such as a bear inside its den.
+  ready?: (entity: EcoEntity, world: EcoWorld) => boolean
+  // Hands it back to its own tick. Left out, it goes back to the state it spawns with.
+  release?: (entity: EcoEntity, world: EcoWorld) => void
+  // Units a second.
+  speed?: number
+  // Moves it in its own way instead of the shared ground, sky or water move.
+  steer?: (entity: EcoEntity, world: EcoWorld, input: EcoPlayInput, dt: number) => void
+  // Gets it ready to be steered: lets go of what it holds, climbs down, wakes up.
+  take?: (entity: EcoEntity, world: EcoWorld) => void
 }
 
 export type EcoControlInput = {
   cursorX?: number
   cursorY?: number
   followCursor: boolean
+  // Where a tap or a drag asked the character to go. An arrow key cancels it.
+  go?: { x: number; y: number } | null
   x: number
   y: number
 }
@@ -292,6 +331,8 @@ export type EcoSpecies = {
   init?: (entity: EcoEntity, world: EcoWorld) => void
   layer: EcoLayer
   particles?: SpawnParticles
+  // Characters can be steered without saying anything here. `false` leaves one out.
+  play?: EcoPlay | false
   rest?: (entity: EcoEntity, world: EcoWorld) => void
   size: readonly [number, number]
   state?: string
@@ -320,6 +361,8 @@ export type EcoEntityView = {
   buffs: readonly EcoControlBuffView[]
   controlled: boolean
   dying: boolean
+  // False for characters you can only move: no abilities, so no health or rivals to show.
+  fights: boolean
   fuel: boolean
   health: number
   healthMax: number

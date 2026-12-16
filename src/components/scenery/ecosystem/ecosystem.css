@@ -29,6 +29,22 @@
   z-index: 100000;
 }
 
+/* Over everything in the scene while one character is steered, and there at no other time. */
+.ecoGoPad {
+  cursor: pointer;
+  display: block;
+  inset: 0;
+  pointer-events: auto;
+  position: absolute;
+  /* One that only goes left and right leaves an up or down swipe to the page. */
+  touch-action: pan-y;
+  z-index: 100001;
+}
+
+.ecoGoPad:is([data-move='fly'], [data-move='swim']) {
+  touch-action: none;
+}
+
 .ecoProbe {
   height: 0;
   left: 0;
@@ -61,8 +77,30 @@
 }
 
 .ecoThing[data-controllable] {
+  outline: none;
+}
+
+/* The art is what can be pressed. The box around it sits down and to the right of the art. */
+.ecoThing[data-controllable] .ecoAnchor {
   cursor: pointer;
   pointer-events: auto;
+}
+
+.ecoThing[data-controllable]:focus-visible .ecoAnchor {
+  border-radius: var(--bakery-radius-lg);
+  outline: 0.14rem solid var(--scene-text);
+  outline-offset: 0.2rem;
+}
+
+/* Small ones are still big enough to tap. */
+.ecoThing[data-controllable] .ecoPop::before {
+  content: '';
+  height: max(2.75rem, 100%);
+  left: 50%;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: max(2.75rem, 100%);
 }
 
 .ecoThing[data-controlled] {
@@ -376,19 +414,12 @@
   color: var(--scene-text);
   display: grid;
   gap: 0.38rem;
-  left: 50%;
+  left: 0;
   min-width: min(15rem, 70vw);
   padding: 0.72rem;
   pointer-events: auto;
   position: absolute;
-  top: -1rem;
-  transform: translate(calc(-50% + var(--eco-pop-shift, 0px)), -100%);
-  z-index: 40;
-}
-
-.ecoThing[data-pop-below] .ecoControlPopover {
-  top: 1rem;
-  transform: translate(calc(-50% + var(--eco-pop-shift, 0px)), 0);
+  top: 0;
 }
 
 .ecoControlPopoverHeader {
@@ -414,7 +445,18 @@
   line-height: 1;
   margin: -0.3rem -0.3rem 0 0;
   padding: 0;
+  position: relative;
   width: 1.6rem;
+}
+
+/* The round button stays small; the part that can be tapped is 44px. */
+.ecoControlPopoverClose::after {
+  content: '';
+  inset: 50% auto auto 50%;
+  height: 2.75rem;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 2.75rem;
 }
 
 .ecoControlPopoverClose:hover,
@@ -456,8 +498,8 @@
   font-size: 0.78rem;
   font-weight: 800;
   justify-content: center;
-  min-height: 2rem;
-  padding: 0.45rem 0.78rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 0.9rem;
 }
 
 .ecoControlHud {
@@ -518,6 +560,12 @@
   font-size: 1rem;
   font-weight: 900;
   line-height: 1.1;
+}
+
+.ecoControlHow {
+  font-size: 0.78rem;
+  line-height: 1.3;
+  margin: 0.16rem 0 0;
 }
 
 .ecoControlResource {
@@ -1507,9 +1555,26 @@
   pointer-events: none;
 }
 
-.ecoLayer:has(.ecoThing[data-selected]),
-.ecoLayer:has(.ecoThing[data-controlled]) {
+/* The card of the character a visitor picked, and the pad that takes their taps, go over the
+   page's own copy. The scene itself stays where it is, or a tall tree would cover the buttons.
+   Only the ones with abilities bring it forward, to keep a fight in view. */
+.ecoLayer--top.ecoLayer,
+.ecoLayer:has(.ecoThing[data-controlled][data-fights]) {
   z-index: 40;
+}
+
+/* In these sceneries the creatures pass behind the hero's copy, whose box is as tall as the
+   scene. Taps on its empty parts fall through to them; its own buttons, links and panels still
+   take theirs. (The menu page does the same for the other winter sceneries on phones.) */
+:is(.cateringScene-antarctic, .cateringScene-arctic, .cateringScene-cozy-christmas)
+  .cateringHeroContent {
+  pointer-events: none;
+}
+
+:is(.cateringScene-antarctic, .cateringScene-arctic, .cateringScene-cozy-christmas)
+  .cateringHeroContent
+  :is(a, button, input, select, textarea, label, [role='button'], [role='dialog']) {
+  pointer-events: auto;
 }
 
 @media (max-width: 639px) {
@@ -1539,6 +1604,11 @@
     width: min(92vw, 22rem);
   }
 
+  /* No pad and no buttons under it to leave room for. */
+  .ecoControlHud[data-simple] .ecoControlCard {
+    bottom: max(1rem, env(safe-area-inset-bottom));
+  }
+
   .ecoControlEyebrow {
     font-size: 0.56rem;
   }
@@ -1547,13 +1617,17 @@
     font-size: 0.92rem;
   }
 
+  .ecoSteerOption {
+    min-height: 2.75rem;
+  }
+
   .ecoDpad {
     display: grid;
     gap: 0.18rem;
     left: max(4.15rem, env(safe-area-inset-left));
     opacity: 0.86;
     position: absolute;
-    bottom: max(4.2rem, calc(env(safe-area-inset-bottom) + 3.5rem));
+    bottom: max(3.75rem, calc(env(safe-area-inset-bottom) + 3.05rem));
   }
 
   .ecoAbilityBar {
@@ -1568,8 +1642,8 @@
 
   .ecoDpadButton {
     background: color-mix(in srgb, var(--scene-panel-fill) 82%, transparent);
-    height: 2.55rem;
-    width: 2.55rem;
+    height: 2.75rem;
+    width: 2.75rem;
   }
 
   .ecoAbilityButton {

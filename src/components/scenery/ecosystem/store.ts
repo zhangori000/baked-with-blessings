@@ -2,6 +2,7 @@ import type { SceneTone } from '../menuHeroScenery'
 import { assetScaleOf } from './assets'
 import { sceneBackdropLines } from './backdropLines'
 import { Ecosystem } from './engine'
+import { controlsFor } from './play'
 import { ecosystemSeeds, ecosystemSpecies } from './species'
 import type {
   EcoControlAbilityKey,
@@ -69,6 +70,7 @@ export class EcosystemStore {
   private offset = { x: 0, y: 0 }
   private scene: SceneTone
   private seeded = false
+  private popover: HTMLElement | null = null
   private selectedId: number | null = null
   private snapshot: EcoSnapshot
   private hudPublishAt = 0
@@ -288,10 +290,18 @@ export class EcosystemStore {
     this.publish()
   }
 
-  selectEntity = (id: number) => {
-    const entity = this.engine?.byId(id)
+  // How a character is steered right now, or null when it cannot be (it is inside a den, say).
+  private controlsOf(entity: EcoEntity, engine: Ecosystem) {
+    const controls = controlsFor(engine.species[entity.species])
 
-    if (!entity || !this.engine?.species[entity.species]?.controls) {
+    return controls?.play?.ready?.(entity, engine) === false ? null : controls
+  }
+
+  selectEntity = (id: number) => {
+    const engine = this.engine
+    const entity = engine?.byId(id)
+
+    if (!engine || !entity || !this.controlsOf(entity, engine)) {
       return
     }
 
@@ -302,19 +312,29 @@ export class EcosystemStore {
   takeControl = (id: number) => {
     const engine = this.engine
     const entity = engine?.byId(id)
-    const controls = entity ? engine?.species[entity.species]?.controls : null
+    const controls = engine && entity ? this.controlsOf(entity, engine) : null
 
     if (!engine || !entity || !controls) {
       return
     }
 
+    this.releaseControl()
     this.selectedId = null
+
+    if (controls.play) {
+      engine.setControlInput({ followCursor: false, go: null, x: 0, y: 0 })
+      engine.startPlay(entity, controls.play)
+      this.publish()
+      return
+    }
+
     engine.setControlled(id)
     engine.setControlInput({
       followCursor:
         controls.move === 'swim' &&
         typeof window !== 'undefined' &&
         !window.matchMedia('(pointer: coarse)').matches,
+      go: null,
       x: 0,
       y: 0,
     })
@@ -331,16 +351,18 @@ export class EcosystemStore {
     }
 
     const entity = engine.byId(engine.controlledId)
-    const definition = entity ? engine.species[entity.species] : null
+    const controls = entity ? controlsFor(engine.species[entity.species]) : null
 
-    if (entity && definition?.controls) {
+    if (entity && controls?.play) {
+      engine.endPlay(entity, controls.play, this.frozen)
+    } else if (entity && controls) {
       entity.controlCast = undefined
       engine.setAsset(entity, entity.controlResetAsset)
-      engine.setState(entity, definition.controls.idleState ?? entity.state)
+      engine.setState(entity, controls.idleState ?? entity.state)
     }
 
     engine.setControlled(null)
-    engine.setControlInput({ followCursor: false, x: 0, y: 0 })
+    engine.setControlInput({ followCursor: false, go: null, x: 0, y: 0 })
     this.publish()
   }
 
@@ -371,6 +393,15 @@ export class EcosystemStore {
     }
 
     this.engine?.setControlInput(input)
+  }
+
+  // A tap or a drag in the scene: the steered character goes there by itself.
+  goToClient = (clientX: number, clientY: number) => {
+    const rect = this.layers.front?.getBoundingClientRect()
+
+    if (rect) {
+      this.engine?.setControlInput({ go: { x: clientX - rect.left, y: clientY - rect.top } })
+    }
   }
 
   activateAbility = (key: EcoControlAbilityKey) => {
@@ -412,7 +443,9 @@ export class EcosystemStore {
       return
     }
 
-    if (!this.frozen) {
+    if (this.frozen) {
+      engine.stepStill(dt)
+    } else {
       engine.step(dt)
     }
 
@@ -426,7 +459,7 @@ export class EcosystemStore {
       this.toast = `${label} fell`
       this.toastUntil = performance.now() + 2600
       engine.setControlled(null)
-      engine.setControlInput({ followCursor: false, x: 0, y: 0 })
+      engine.setControlInput({ followCursor: false, go: null, x: 0, y: 0 })
       engine.dirty = true
     }
 
@@ -492,30 +525,31 @@ export class EcosystemStore {
     window.setTimeout(() => element.remove(), effect.type === 'banner' ? 520 : 900)
   }
 
-  private placePopover(root: HTMLElement, x: number, y: number, width: number) {
-    const popover = root.querySelector<HTMLElement>('.ecoControlPopover')
+  attachPopover = (element: HTMLElement | null) => {
+    this.popover = element
+    this.placePopover()
+  }
 
-    if (!popover) {
+  // Over the picked character's head, or at its feet when there is no room, and never past the
+  // sides of the scene.
+  private placePopover() {
+    const { engine, popover } = this
+    const entity = engine?.byId(this.selectedId)
+
+    if (!engine || !popover || !entity) {
       return
     }
 
-    const half = popover.offsetWidth / 2
     const pad = 8
-    const shift = Math.round(Math.min(Math.max(x, half + pad), width - half - pad) - x)
-    const below = y - popover.offsetHeight - 24 < pad
-    const shiftValue = `${shift}px`
+    const half = popover.offsetWidth / 2
+    const x = Math.min(Math.max(entity.x, half + pad), engine.width - half - pad)
+    const y = entity.y - entity.lift
+    const height = engine.heightOf(entity)
+    const centered = entity.anchor === 'center'
+    const above = y - (centered ? height / 2 : height) - popover.offsetHeight - pad
+    const top = above >= pad ? above : y + (centered ? height / 2 : 0) + pad
 
-    if (root.style.getPropertyValue('--eco-pop-shift') !== shiftValue) {
-      root.style.setProperty('--eco-pop-shift', shiftValue)
-    }
-
-    if (below !== (root.dataset.popBelow !== undefined)) {
-      if (below) {
-        root.dataset.popBelow = ''
-      } else {
-        delete root.dataset.popBelow
-      }
-    }
+    popover.style.transform = `translate3d(${(x - half).toFixed(1)}px, ${top.toFixed(1)}px, 0)`
   }
 
   private apply(entity: EcoEntity) {
@@ -537,8 +571,8 @@ export class EcosystemStore {
       node.root.style.transform = transform
     }
 
-    if (node.root.dataset.selected !== undefined) {
-      this.placePopover(node.root, x, y, engine.width)
+    if (entity.id === this.selectedId) {
+      this.placePopover()
     }
 
     const pose = `scaleX(${entity.facing}) rotate(${entity.tilt.toFixed(1)}deg) scale(${entity.scale.toFixed(3)})`
@@ -629,7 +663,7 @@ export class EcosystemStore {
 
     const cast = entity.controlCast
     const ability = cast
-      ? engine.species[entity.species]?.controls?.abilities.find((entry) => entry.key === cast.key)
+      ? controlsFor(definition)?.abilities.find((entry) => entry.key === cast.key)
       : null
 
     if (cast && ability) {
@@ -721,15 +755,16 @@ export class EcosystemStore {
     const controlled = engine.byId(engine.controlledId)
     const selectedDefinition = selected ? engine.species[selected.species] : null
     const controlledDefinition = controlled ? engine.species[controlled.species] : null
+    const controlledControls = controlsFor(controlledDefinition)
     const castKey = controlled?.controlCast?.key ?? null
     const castPhase = controlled?.controlCast?.phase ?? null
     const resource = Math.max(0, Math.min(100, controlled?.data.controlResource ?? 0))
 
     return {
       controlled:
-        controlled && controlledDefinition?.controls
+        controlled && controlledControls
           ? {
-              abilities: controlledDefinition.controls.abilities.map((ability) => ({
+              abilities: controlledControls.abilities.map((ability) => ({
                 archetype: ability.archetype,
                 chargeable: Boolean(ability.charge),
                 chargeProgress:
@@ -764,7 +799,7 @@ export class EcosystemStore {
               healthMax: controlled.maxHp,
               id: controlled.id,
               label: labelForSpecies(controlled.species),
-              move: controlledDefinition.controls.move,
+              move: controlledControls.move,
               resource,
               species: controlled.species,
             }
@@ -772,15 +807,17 @@ export class EcosystemStore {
       counts: engine.counts(),
       entities: engine.entities.map((entity) => {
         const definition = engine.species[entity.species]
+        const controls = controlsFor(definition)
 
         return {
           anchor: entity.anchor,
           aspect: entity.aspect,
           asset: entity.asset,
           buffs: buffViews(entity, engine.time),
-          controllable: Boolean(definition?.controls),
+          controllable: Boolean(controls),
           controlled: engine.controlledId === entity.id,
           dying: entity.dying,
+          fights: Boolean(controls?.abilities.length),
           fuel: definition?.tags.includes('fuel') ?? false,
           health: Math.max(0, entity.hp),
           healthMax: entity.maxHp,
@@ -799,7 +836,7 @@ export class EcosystemStore {
       }),
       scene: this.scene,
       selected:
-        selected && selectedDefinition?.controls
+        selected && selectedDefinition && controlsFor(selectedDefinition)
           ? {
               health: Math.max(0, selected.hp),
               healthMax: selected.maxHp,

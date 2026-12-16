@@ -371,6 +371,16 @@ const monk: EcoSpecies = {
     entity.data.cool = between(1, 2.5)
   },
   layer: 'front',
+  play: {
+    // He never puts a foot down: he floats along the way he sits.
+    keep(entity, world) {
+      entity.lift = world.unit * (0.24 + Math.sin(world.time * 2.1 + entity.id) * 0.12)
+    },
+    speed: 3.4,
+    take(entity) {
+      entity.data.fired = 0
+    },
+  },
   size: [3.6, 4.4],
   state: 'meditate',
   strongVs: ['oni', 'torii'],
@@ -486,6 +496,10 @@ const oni: EcoSpecies = {
     entity.data.cool = between(0.3, 1)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.2, rate: 2 },
+    speed: 3.2,
+  },
   size: [5.2, 6.2],
   state: 'lumber',
   strongVs: ['torii', 'sheep', 'koi-pond'],
@@ -584,6 +598,10 @@ const samurai: EcoSpecies = {
     entity.data.bowCool = between(2, 5)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.12, rate: 3 },
+    speed: 4.2,
+  },
   size: [4, 4.8],
   state: 'patrol',
   strongVs: ['ninja', 'oni'],
@@ -712,6 +730,12 @@ const ninja: EcoSpecies = {
     entity.data.cool = between(1, 2.2)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.3, rate: 3.6 },
+    // In plain sight while steered, or nobody could see who they are playing.
+    look: () => ({ state: 'revealed' }),
+    speed: 6,
+  },
   size: [3.2, 4],
   state: 'hidden',
   strongVs: ['monk', 'sumo'],
@@ -1056,6 +1080,12 @@ const koiDragon: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    speed: 9,
+    take(entity) {
+      entity.data.ascendFromY = 0
+    },
+  },
   size: [5.4, 6.8],
   state: 'soar',
   strongVs: ['oni', 'kappa', 'torii', 'spirit'],
@@ -1171,6 +1201,14 @@ const kappa: EcoSpecies = {
     entity.data.water = 1
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.16, rate: 3 },
+    speed: 3.6,
+    take(entity) {
+      entity.data.hit = 0
+      entity.data.water = 1
+    },
+  },
   size: [3.2, 4.1],
   state: 'prowl',
   strongVs: ['samurai', 'koi-pond', 'sheep', 'ninja'],
@@ -1293,6 +1331,10 @@ const sumo: EcoSpecies = {
     entity.data.cool = between(0.4, 1.5)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.16, rate: 2.2 },
+    speed: 3.2,
+  },
   size: [4.4, 5.2],
   state: 'patrol',
   strongVs: ['oni', 'samurai', 'kappa'],
@@ -1482,6 +1524,10 @@ const sheep: EcoSpecies = {
   burnTime: 2.5,
   idle: 'trot',
   layer: 'front',
+  play: {
+    hop: { height: 0.3, rate: 2.6 },
+    speed: 3.6,
+  },
   size: [3.2, 4],
   state: 'graze',
   strongVs: ['sakura'],

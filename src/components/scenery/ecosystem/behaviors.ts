@@ -1,4 +1,4 @@
-import type { EcoEntity, EcoWorld } from './types'
+import type { EcoEntity, EcoPlayInput, EcoWorld } from './types'
 
 export const between = (min: number, max: number) => min + Math.random() * (max - min)
 
@@ -181,4 +181,35 @@ export function ballistic(
     vx: (toX - fromX) / seconds,
     vy: (toY - fromY - 0.5 * gravity * seconds * seconds) / seconds,
   }
+}
+
+/**
+ * Swims the way a visitor steers it, inside the water. Whoever starts outside the limits (a
+ * whale blowing at the surface) comes back in smoothly instead of jumping there.
+ */
+export function swimBy(
+  entity: EcoEntity,
+  world: EcoWorld,
+  input: EcoPlayInput,
+  dt: number,
+  limits: { bottom: number; margin: number; top: number },
+) {
+  const ease = world.unit * 9 * dt
+  const stepTo = (value: number, by: number, low: number, high: number) => {
+    if (value < low) {
+      return Math.min(low, Math.max(value + by, value + ease))
+    }
+
+    return value > high
+      ? Math.max(high, Math.min(value + by, value - ease))
+      : clamp(value + by, low, high)
+  }
+  const margin = Math.min(limits.margin, world.width * 0.45)
+  const lean = clamp((Math.atan2(input.vy, Math.abs(input.vx) + 1) * 180) / Math.PI, -28, 28)
+
+  entity.x = stepTo(entity.x, input.vx * dt, margin, world.width - margin)
+  entity.y = stepTo(entity.y, input.vy * dt, limits.top, Math.max(limits.top, limits.bottom))
+  entity.vx = input.vx
+  entity.vy = input.vy
+  entity.tilt += (lean - entity.tilt) * Math.min(1, dt * 7)
 }

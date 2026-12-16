@@ -40,6 +40,25 @@ import './species/arctic.css'
 import './species/snowy-park.css'
 import './species/cozy-christmas.css'
 
+const pageFields = 'input, select, textarea'
+
+// The page's own button, link or form field under a point in the scene, if it has one there. The
+// home page hides its cookie and buttons while a character is steered: those do not count.
+const pageControlAt = (clientX: number, clientY: number) =>
+  document
+    .elementsFromPoint(clientX, clientY)
+    .filter((element) => !element.closest('.ecoLayer'))
+    .map((element) => element.closest<HTMLElement>(`a[href], button, label, ${pageFields}`))
+    .find((control) => control?.checkVisibility?.({ opacityProperty: true }))
+
+const pressPageControl = (control: HTMLElement) => {
+  if (control.matches(pageFields)) {
+    control.focus()
+  }
+
+  control.click()
+}
+
 const EcoThing = memo(function EcoThing({
   store,
   view,
@@ -52,8 +71,8 @@ const EcoThing = memo(function EcoThing({
     [store, view.id],
   )
   const health = Math.max(0, Math.min(1, view.health / Math.max(1, view.healthMax)))
-  const matchupText = (items: readonly string[]) =>
-    items.length ? items.map((item) => item.replaceAll('-', ' ')).join(', ') : 'none'
+  // One that only walks about cannot be hurt while it is steered, so it needs no health bar.
+  const showsHealth = view.healthMax > 1 && (view.fights || !view.controlled)
 
   return (
     <span
@@ -62,6 +81,7 @@ const EcoThing = memo(function EcoThing({
       data-controllable={view.controllable ? '' : undefined}
       data-controlled={view.controlled ? '' : undefined}
       data-dying={view.dying ? '' : undefined}
+      data-fights={view.fights ? '' : undefined}
       data-rig={riggedDinos.has(view.species) ? 'dino' : undefined}
       data-selected={view.selected ? '' : undefined}
       data-species={view.species}
@@ -69,6 +89,16 @@ const EcoThing = memo(function EcoThing({
         view.controllable
           ? (event) => {
               event.stopPropagation()
+
+              // A bird over a button must not keep anyone from pressing it. (A keyboard or a
+              // screen reader presses with no detail, and no real point.)
+              const under = event.detail ? pageControlAt(event.clientX, event.clientY) : null
+
+              if (under) {
+                pressPageControl(under)
+                return
+              }
+
               store.selectEntity(view.id)
             }
           : undefined
@@ -93,7 +123,7 @@ const EcoThing = memo(function EcoThing({
       }
       tabIndex={view.controllable ? 0 : undefined}
     >
-      {view.healthMax > 1 ? (
+      {showsHealth ? (
         <span className="ecoHealth" style={{ ['--eco-health' as string]: health.toFixed(3) }}>
           <span className="ecoHealthFill" />
           {view.controlled ? <span className="ecoResourceFill" /> : null}
@@ -163,22 +193,44 @@ const EcoThing = memo(function EcoThing({
           />
         ) : null}
       </span>
-      {view.selected ? (
-        <span className="ecoControlPopover" onClick={(event) => event.stopPropagation()}>
-          <span className="ecoControlPopoverHeader">
-            <span className="ecoControlPopoverTitle">{view.label}</span>
-            <button
-              aria-label="Close"
-              className="ecoControlPopoverClose"
-              onClick={(event) => {
-                event.stopPropagation()
-                store.dismissSelection()
-              }}
-              type="button"
-            >
-              ×
-            </button>
-          </span>
+    </span>
+  )
+})
+
+const matchupText = (items: readonly string[]) =>
+  items.length ? items.map((item) => item.replaceAll('-', ' ')).join(', ') : 'none'
+
+/** The card over the character a visitor picked. The store keeps it there as they move. */
+function EcoPopover({ store, view }: { store: EcosystemStore; view: EcoEntityView }) {
+  const attach = useCallback(
+    (element: HTMLDivElement | null) => store.attachPopover(element),
+    [store],
+  )
+  const takeRef = useRef<HTMLButtonElement>(null)
+  const health = Math.max(0, Math.min(1, view.health / Math.max(1, view.healthMax)))
+
+  // Someone who picked it with the keyboard goes straight to the button.
+  useEffect(() => {
+    if (document.activeElement?.matches('.ecoThing:focus-visible')) {
+      takeRef.current?.focus({ preventScroll: true })
+    }
+  }, [])
+
+  return (
+    <div aria-label={view.label} className="ecoControlPopover" ref={attach} role="group">
+      <span className="ecoControlPopoverHeader">
+        <span className="ecoControlPopoverTitle">{view.label}</span>
+        <button
+          aria-label="Close"
+          className="ecoControlPopoverClose"
+          onClick={store.dismissSelection}
+          type="button"
+        >
+          ×
+        </button>
+      </span>
+      {view.fights ? (
+        <>
           <span className="ecoControlPopoverHealth">
             <span
               className="ecoControlPopoverHealthFill"
@@ -188,21 +240,86 @@ const EcoThing = memo(function EcoThing({
           <span className="ecoControlPopoverText">
             Beats {matchupText(view.strong)} · Fears {matchupText(view.weak)}
           </span>
-          <button
-            className="ecoControlPopoverButton"
-            onClick={(event) => {
-              event.stopPropagation()
-              store.takeControl(view.id)
-            }}
-            type="button"
-          >
-            Take control
-          </button>
-        </span>
+        </>
       ) : null}
-    </span>
+      <button
+        className="ecoControlPopoverButton"
+        onClick={() => store.takeControl(view.id)}
+        ref={takeRef}
+        type="button"
+      >
+        Take control
+      </button>
+    </div>
   )
-})
+}
+
+const coarsePointerQuery = '(pointer: coarse)'
+
+const subscribeToPointer = (onChange: () => void) => {
+  const query = window.matchMedia(coarsePointerQuery)
+
+  query.addEventListener('change', onChange)
+
+  return () => query.removeEventListener('change', onChange)
+}
+
+const useCoarsePointer = () =>
+  useSyncExternalStore(
+    subscribeToPointer,
+    () => window.matchMedia(coarsePointerQuery).matches,
+    () => false,
+  )
+
+/**
+ * Tap or drag anywhere in the scene and the steered character goes there. The pad lies over the
+ * page's own buttons, so a tap on one of those is handed on to it.
+ */
+function GoPad({ controlled, store }: { controlled: EcoControlEntityView; store: EcosystemStore }) {
+  const pressed = useRef<HTMLElement | null | undefined>(null)
+  const go = (event: ReactPointerEvent<HTMLSpanElement>) => {
+    event.stopPropagation()
+    store.goToClient(event.clientX, event.clientY)
+  }
+
+  return (
+    <span
+      aria-hidden="true"
+      className="ecoGoPad"
+      data-move={controlled.move}
+      onClick={() => {
+        const control = pressed.current
+
+        if (!control) {
+          return
+        }
+
+        // Nobody types and steers at once.
+        if (control.matches(pageFields)) {
+          store.releaseControl()
+        }
+
+        pressPageControl(control)
+      }}
+      onPointerCancel={() => store.setControlInput({ go: null })}
+      onPointerDown={(event) => {
+        pressed.current = pageControlAt(event.clientX, event.clientY)
+
+        if (event.button !== 0 || pressed.current) {
+          return
+        }
+
+        event.currentTarget.setPointerCapture(event.pointerId)
+        go(event)
+      }}
+      onPointerMove={(event) => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          go(event)
+        }
+      }}
+    />
+  )
+}
 
 function ControlHud({
   controlled,
@@ -219,7 +336,11 @@ function ControlHud({
   const [castKey, setCastKey] = useState<EcoControlAbilityKey | null>(null)
   const [deniedKey, setDeniedKey] = useState<EcoControlAbilityKey | null>(null)
   const [deniedText, setDeniedText] = useState('')
+  const coarsePointer = useCoarsePointer()
   const followCursor = Boolean(controlled?.followCursor)
+  // A character with nothing to press: its name, how to move it, and a way to let go.
+  const simple = controlled !== null && controlled.abilities.length === 0
+  const move = controlled?.move
   const hintMode =
     controlled?.move === 'swim' ? (followCursor ? 'swim-cursor' : 'swim-arrows') : 'arrows'
   const hintKey = useMemo(() => `bwb-eco-control-hint-${scene}-${hintMode}`, [hintMode, scene])
@@ -258,7 +379,7 @@ function ControlHud({
   )
 
   useEffect(() => {
-    if (!controlledId || !scene) {
+    if (!controlledId || !scene || simple) {
       return
     }
 
@@ -276,10 +397,9 @@ function ControlHud({
       window.clearTimeout(showTimer)
       window.clearTimeout(timer)
     }
-  }, [controlledId, hintKey, scene])
+  }, [controlledId, hintKey, scene, simple])
 
   const castAbilityRef = useRef(castAbility)
-  const [coarsePointer, setCoarsePointer] = useState(false)
 
   useEffect(() => {
     if (!controlledId) {
@@ -287,15 +407,10 @@ function ControlHud({
     }
 
     const root = document.documentElement
-    const query = window.matchMedia('(pointer: coarse)')
-    const syncPointer = () => setCoarsePointer(query.matches)
 
-    syncPointer()
-    query.addEventListener('change', syncPointer)
     root.dataset.ecoControlling = ''
 
     return () => {
-      query.removeEventListener('change', syncPointer)
       delete root.dataset.ecoControlling
     }
   }, [controlledId])
@@ -349,6 +464,13 @@ function ControlHud({
         return
       }
 
+      const { ground, unit } = first.lines
+
+      // The small card of one that only walks about often fits below the ground it walks on.
+      if (simple && move === 'ground' && ground + unit * 1.5 <= first.top) {
+        return
+      }
+
       const room = Math.max(
         0,
         document.documentElement.scrollHeight - window.innerHeight - window.scrollY,
@@ -359,11 +481,12 @@ function ControlHud({
         window.scrollBy({ behavior: reduce ? 'auto' : 'smooth', top: scroll })
       }
 
-      if (scroll >= first.overlap) {
+      // A swimmer or a flyer has the rest of the scene. In the middle of it the card is in the way.
+      if (scroll >= first.overlap || (simple && move !== 'ground')) {
         return
       }
 
-      const clearance = first.lines.ground - scroll - first.lines.unit * 11
+      const clearance = ground - scroll - unit * 11
       const raise = Math.max(0, Math.min(first.bottom - clearance, first.top - 96))
 
       raised = first.hud
@@ -374,7 +497,7 @@ function ControlHud({
       window.cancelAnimationFrame(frame)
       raised?.style.removeProperty('--eco-hud-raise')
     }
-  }, [controlledId, store])
+  }, [controlledId, move, simple, store])
 
   useEffect(() => {
     if (!controlledId) {
@@ -473,7 +596,7 @@ function ControlHud({
   }, [controlledId, store])
 
   useEffect(() => {
-    if (!controlledId || controlled?.move !== 'swim') {
+    if (!controlledId || simple || controlled?.move !== 'swim') {
       return
     }
 
@@ -492,7 +615,7 @@ function ControlHud({
     return () => {
       window.removeEventListener('pointermove', handlePointerMove)
     }
-  }, [controlled?.move, controlledId, store])
+  }, [controlled?.move, controlledId, simple, store])
 
   const pressMove = (x: number, y: number) => (event: ReactPointerEvent<HTMLButtonElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId)
@@ -526,6 +649,25 @@ function ControlHud({
   }
 
   const hudToast = deniedText || toast
+
+  if (controlled && simple) {
+    return (
+      <div className="ecoControlHud" data-simple="" ref={hudRef}>
+        <div className="ecoControlCard">
+          <div>
+            <p className="ecoControlEyebrow">Controlling</p>
+            <p className="ecoControlName">{controlled.label}</p>
+            <p className="ecoControlHow">
+              {coarsePointer ? 'Tap or drag where to go' : 'Arrow keys, or click where to go'}
+            </p>
+          </div>
+          <button className="ecoControlRelease" onClick={store.releaseControl} type="button">
+            Release
+          </button>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="ecoControlHud" data-move={controlled?.move} ref={hudRef}>
@@ -1011,7 +1153,37 @@ export function EcosystemLayer({ className, layer, store }: EcosystemLayerProps)
     },
     [layer, store],
   )
-  const hasSelection = layer === 'front' && snapshot.entities.some((view) => view.selected)
+  const coarsePointer = useCoarsePointer()
+  const controlled = layer === 'front' ? snapshot.controlled : null
+  // The ones with abilities keep the mouse for picking others, so only a finger gets the pad,
+  // and not while a swimmer already follows it.
+  const showsGoPad =
+    controlled !== null &&
+    (controlled.abilities.length === 0 || (coarsePointer && !controlled.followCursor))
+  const selected = layer === 'front' ? snapshot.entities.find((view) => view.selected) : undefined
+  const hasSelection = selected !== undefined
+  const topRef = useRef<HTMLDivElement>(null)
+  const showsTop = hasSelection || controlled !== null
+
+  // Scrolled past the scene, the bar would only sit on top of the page, so the character is let go.
+  useEffect(() => {
+    const top = topRef.current
+
+    if (!showsTop || !top) {
+      return
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry?.isIntersecting) {
+        store.dismissSelection()
+        store.releaseControl()
+      }
+    })
+
+    observer.observe(top)
+
+    return () => observer.disconnect()
+  }, [showsTop, store])
 
   useEffect(() => {
     if (!hasSelection) {
@@ -1047,49 +1219,57 @@ export function EcosystemLayer({ className, layer, store }: EcosystemLayerProps)
   }
 
   return (
-    <div
-      aria-hidden={layer === 'back' ? true : undefined}
-      className={cn('ecoLayer', `ecoLayer--${layer}`, className)}
-      data-scene={snapshot.scene || undefined}
-      onClick={layer === 'front' ? store.dismissSelection : undefined}
-      onPointerMove={
-        layer === 'front'
-          ? (event) => {
-              const rect = event.currentTarget.getBoundingClientRect()
+    <>
+      <div
+        aria-hidden={layer === 'back' ? true : undefined}
+        className={cn('ecoLayer', `ecoLayer--${layer}`, className)}
+        data-scene={snapshot.scene || undefined}
+        onClick={layer === 'front' ? store.dismissSelection : undefined}
+        onPointerMove={
+          layer === 'front'
+            ? (event) => {
+                const rect = event.currentTarget.getBoundingClientRect()
 
-              store.setControlInput({
-                cursorX: event.clientX - rect.left,
-                cursorY: event.clientY - rect.top,
-              })
-            }
-          : undefined
-      }
-      ref={attach}
-    >
-      {layer === 'front' ? (
-        <>
-          <span className="ecoProbe ecoProbe--ground" data-eco-probe="ground" />
-          <span className="ecoProbe ecoProbe--water" data-eco-probe="water" />
-          <span className="ecoProbe ecoProbe--unit" data-eco-probe="unit" />
-        </>
+                store.setControlInput({
+                  cursorX: event.clientX - rect.left,
+                  cursorY: event.clientY - rect.top,
+                })
+              }
+            : undefined
+        }
+        ref={attach}
+      >
+        {layer === 'front' ? (
+          <>
+            <span className="ecoProbe ecoProbe--ground" data-eco-probe="ground" />
+            <span className="ecoProbe ecoProbe--water" data-eco-probe="water" />
+            <span className="ecoProbe ecoProbe--unit" data-eco-probe="unit" />
+          </>
+        ) : null}
+        {snapshot.entities
+          .filter((view) => view.layer === layer)
+          .map((view) => (
+            <EcoThing key={view.id} store={store} view={view} />
+          ))}
+        {layer === 'front' ? <span aria-hidden="true" className="ecoEffectOverlay" /> : null}
+        {layer === 'front' && hudHost
+          ? createPortal(
+              <ControlHud
+                controlled={snapshot.controlled}
+                scene={snapshot.scene}
+                store={store}
+                toast={snapshot.toast}
+              />,
+              hudHost,
+            )
+          : null}
+      </div>
+      {showsTop ? (
+        <div className={cn('ecoLayer ecoLayer--top', className)} ref={topRef}>
+          {controlled && showsGoPad ? <GoPad controlled={controlled} store={store} /> : null}
+          {selected ? <EcoPopover key={selected.id} store={store} view={selected} /> : null}
+        </div>
       ) : null}
-      {snapshot.entities
-        .filter((view) => view.layer === layer)
-        .map((view) => (
-          <EcoThing key={view.id} store={store} view={view} />
-        ))}
-      {layer === 'front' ? <span aria-hidden="true" className="ecoEffectOverlay" /> : null}
-      {layer === 'front' && hudHost
-        ? createPortal(
-            <ControlHud
-              controlled={snapshot.controlled}
-              scene={snapshot.scene}
-              store={store}
-              toast={snapshot.toast}
-            />,
-            hudHost,
-          )
-        : null}
-    </div>
+    </>
   )
 }

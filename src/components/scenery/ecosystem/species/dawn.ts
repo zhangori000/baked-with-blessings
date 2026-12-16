@@ -288,6 +288,11 @@ const bunny: EcoSpecies = {
     }
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.8, rate: 2.4 },
+    look: (entity, world, moving) => ({ state: moving ? 'seek' : 'sit' }),
+    speed: 5,
+  },
   size: [2.4, 3],
   state: 'graze',
   strongVs: ['carrot', 'plant'],
@@ -947,6 +952,14 @@ const hawk: EcoSpecies = {
     entity.y = entity.data.centerY
   },
   layer: 'front',
+  play: {
+    ready: (entity) => entity.state !== 'away',
+    release: resumeSoar,
+    speed: 9,
+    take(entity) {
+      entity.data.zBoost = 0
+    },
+  },
   size: [3.6, 4.4],
   state: 'soar',
   strongVs: ['bunny', 'balloon'],
@@ -1622,6 +1635,7 @@ const crow: EcoSpecies = {
     )
   },
   layer: 'front',
+  play: { speed: 8 },
   size: [2.15, 2.75],
   state: 'fly',
   strongVs: ['hawk', 'carrot', 'balloon'],
@@ -2035,6 +2049,10 @@ const fox: EcoSpecies = {
     entity.data.patience = between(0.8, 1.6)
   },
   layer: 'front',
+  play: {
+    look: (entity, world, moving) => ({ state: moving ? 'trot' : 'eat' }),
+    speed: 5,
+  },
   size: [3.2, 3.9],
   state: 'trot',
   strongVs: ['crow', 'bunny'],
@@ -2333,6 +2351,11 @@ const goose: EcoSpecies = {
     entity.data.turnAt = world.time + between(1.2, 3)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.1, rate: 3.4 },
+    look: (entity, world, moving) => ({ state: moving ? 'waddle' : 'rest' }),
+    speed: 3.4,
+  },
   size: [2.7, 3.4],
   state: 'waddle',
   strongVs: ['fox', 'hawk', 'plant', 'carrot'],

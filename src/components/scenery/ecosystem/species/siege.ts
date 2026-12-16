@@ -1036,6 +1036,7 @@ const dreadDragon: EcoSpecies = {
     entity.data.cool = between(1.6, 2.6)
     entity.y = between(world.skyTop + world.unit * 2, world.height * 0.3)
   },
+  play: { speed: 12 },
   tick: tickDreadDragon,
 }
 
@@ -2534,6 +2535,13 @@ const frogPrince: EcoSpecies = {
     entity.data.sitFor = between(1.5, 4)
   },
   layer: 'front',
+  play: {
+    hop: { height: 1, rate: 2 },
+    look: (entity, world, moving) => ({
+      state: moving || entity.lift > 0 ? 'hop' : 'sit',
+    }),
+    speed: 4.6,
+  },
   size: [1.5, 1.9],
   state: 'sit',
   strongVs: ['fireball'],
@@ -2589,6 +2597,14 @@ const princess: EcoSpecies = {
     entity.data.seekCool = between(0.2, 1)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.14, rate: 3 },
+    speed: 3.4,
+    take(entity) {
+      entity.data.transformed = 0
+      entity.scale = 1
+    },
+  },
   size: [1.45, 1.75],
   state: 'stroll',
   style: siegeTeamStyle,
@@ -3658,6 +3674,14 @@ const darkLord: EcoSpecies = {
     entity.data.thrallCool = between(3, 5)
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.08, rate: 2 },
+    speed: 3.4,
+    take(entity) {
+      entity.data.casted = 0
+      entity.data.sigil = 0
+    },
+  },
   size: [1.7, 2.1],
   state: 'stalk',
   style: siegeTeamStyle,
@@ -4110,6 +4134,15 @@ const darkLordSkeleton: EcoSpecies = {
     entity.data.swing = 0.4
   },
   layer: 'front',
+  play: {
+    hop: { height: 0.1, rate: 3.4 },
+    look: () => ({ state: 'shamble' }),
+    release(entity, world) {
+      entity.targetId = null
+      world.setState(entity, 'shamble')
+    },
+    speed: 3.4,
+  },
   size: [1.4, 1.6],
   state: 'rise',
   style: siegeTeamStyle,

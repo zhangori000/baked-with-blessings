@@ -2953,6 +2953,7 @@ const swimmer: EcoSpecies = {
     entity.vx = entity.facing * world.unit * between(0.4, 0.9)
   },
   layer: 'front',
+  play: { move: 'swim', speed: 5 },
   size: [1.4, 1.9],
   state: 'swim',
   tags: ['prey'],
