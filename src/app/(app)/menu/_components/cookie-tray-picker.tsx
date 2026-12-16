@@ -1,13 +1,12 @@
 'use client'
 
 import { Check, Minus, Plus, ShoppingBag } from 'lucide-react'
-import Image from 'next/image'
 import React, { useEffect, useState } from 'react'
 
-import { Media } from '@/components/Media'
 import { Price } from '@/components/Price'
 
 import type { RegularOrderItem, RegularOrderSize } from './catering-menu-types'
+import { TrayCookie } from './tray-cookie'
 
 import '@/design-system/bakery/press-button.css'
 import './cookie-tray-picker.css'
@@ -39,7 +38,7 @@ type CookieTrayPickerProps = {
 
 /**
  * Picks how many of one flavor to buy. The cookies themselves sit on a paper
- * doily: one drops on for each one added and hops off for each one taken away.
+ * doily: one drops on for each one added and gets eaten for each one taken away.
  */
 export function CookieTrayPicker({
   boxCount,
@@ -54,7 +53,7 @@ export function CookieTrayPicker({
   sizes,
 }: CookieTrayPickerProps) {
   const [phase, setPhase] = useState<TrayPhase>('picking')
-  // A cookie that was on the tray stays drawn, so it can be seen hopping off.
+  // A cookie that was on the tray stays drawn, so it can be seen being eaten.
   const [mostDrawn, setMostDrawn] = useState(1)
   const spots = Math.min(MAX_COOKIES_DRAWN, Math.max(mostDrawn, quantity, boxCount ?? 0))
   const notDrawn = quantity - Math.min(quantity, MAX_COOKIES_DRAWN)
@@ -101,27 +100,13 @@ export function CookieTrayPicker({
             >
               {spot < Math.max(mostDrawn, quantity) ? (
                 <span className="cookieTrayCookie">
-                  {item.image ? (
-                    <Media
-                      fill
-                      // The same file the row above already loaded, so a cookie
-                      // is there the moment it drops.
-                      fullResolution
-                      htmlElement={null}
-                      imgClassName="cookieTrayCookieImage"
-                      resource={item.image}
-                      size="(max-width: 767px) 360px, 520px"
-                    />
-                  ) : (
-                    <Image
-                      alt=""
-                      className="cookieTrayCookieImage"
-                      fill
-                      sizes="200px"
-                      src={item.bodyFallbackSrc}
-                      unoptimized
-                    />
-                  )}
+                  <TrayCookie
+                    cookie={item}
+                    motion={spot >= quantity ? 'eaten' : phase === 'leaving' ? 'leave' : 'drop'}
+                    // The same file the row above already loaded, so a cookie
+                    // is there the moment it drops.
+                    size="(max-width: 767px) 360px, 520px"
+                  />
                 </span>
               ) : null}
             </span>

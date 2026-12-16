@@ -17,6 +17,7 @@ export const createBakeryThemeCssVars = (theme: BakeryTheme): BakeryCSSVars => {
     '--bakery-color-panel-border': theme.color.panelBorder,
     '--bakery-color-panel-fill': theme.color.panelFill,
     '--bakery-color-blossom-petal': theme.primitive.color.blossomPetal,
+    '--bakery-color-cocoa-700': theme.primitive.color.cocoa700,
     '--bakery-color-sun-yellow': theme.primitive.color.sunYellow,
     '--bakery-footer-bg': theme.scene.color.footerBg,
     '--bakery-footer-border': theme.scene.color.footerBorder,

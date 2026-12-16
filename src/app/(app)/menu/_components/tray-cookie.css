@@ -1,0 +1,302 @@
+/* A cookie on the menu's trays and boxes: how it lands, how it leaves for the
+   cart, and how it gets eaten. `--tray-cookie` is its size, `--turn` how far
+   the picture is turned, and `--wait` how long it holds before it moves. */
+
+/* Registered so the bites can open smoothly. Where they cannot be, a bite just
+   appears all at once. */
+@property --bite-one {
+  inherits: true;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+@property --bite-two {
+  inherits: true;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+@property --bite-three {
+  inherits: true;
+  initial-value: 0;
+  syntax: '<number>';
+}
+
+.trayCookie {
+  display: block;
+  height: var(--tray-cookie);
+  position: relative;
+  transform-origin: 50% 88%;
+  width: var(--tray-cookie);
+}
+
+/* Bigger than the cookie, so the bites never trim its shadow. */
+.trayCookieBody {
+  display: block;
+  inset: -12%;
+  position: absolute;
+}
+
+.trayCookieLayer {
+  inset: 0;
+  position: absolute;
+}
+
+.trayCookieLayer:nth-child(2) {
+  rotate: 70deg;
+  translate: 5% -5%;
+}
+
+.trayCookieLayer:nth-child(3) {
+  rotate: -40deg;
+  translate: -3% -11%;
+}
+
+.trayCookieImage {
+  filter: drop-shadow(
+    0 0.22rem 0.2rem
+      color-mix(in srgb, var(--tray-ink, var(--bakery-color-cocoa-700)) 34%, transparent)
+  );
+  object-fit: cover;
+  rotate: var(--turn, 0deg);
+  /* The photos leave some air around the cookie. */
+  scale: 0.94;
+}
+
+.trayCookie[data-motion='drop'] {
+  animation: trayCookieDrop 560ms var(--wait, 0ms) var(--bakery-motion-easeStandard) both;
+}
+
+.trayCookie[data-motion='leave'] {
+  animation: trayCookieLeave 460ms var(--wait, 0ms) var(--bakery-motion-easeExpressive) both;
+}
+
+.trayCookie[data-motion='eaten'] {
+  animation: trayCookieChew 620ms both;
+}
+
+.trayCookie[data-motion='eaten'] .trayCookieBody {
+  --bite-edge: calc(var(--tray-cookie) * 0.008);
+
+  animation: trayCookieBites 620ms linear both;
+  mask:
+    radial-gradient(
+      circle at 84% 16%,
+      #0000 calc(var(--bite-one) * var(--tray-cookie) * 0.23),
+      #000 calc(var(--bite-one) * var(--tray-cookie) * 0.23 + var(--bite-edge))
+    ),
+    radial-gradient(
+      circle at 92% 38%,
+      #0000 calc(var(--bite-one) * var(--tray-cookie) * 0.24),
+      #000 calc(var(--bite-one) * var(--tray-cookie) * 0.24 + var(--bite-edge))
+    ),
+    radial-gradient(
+      circle at 66% 10%,
+      #0000 calc(var(--bite-one) * var(--tray-cookie) * 0.19),
+      #000 calc(var(--bite-one) * var(--tray-cookie) * 0.19 + var(--bite-edge))
+    ),
+    radial-gradient(
+      circle at 86% 62%,
+      #0000 calc(var(--bite-two) * var(--tray-cookie) * 0.27),
+      #000 calc(var(--bite-two) * var(--tray-cookie) * 0.27 + var(--bite-edge))
+    ),
+    radial-gradient(
+      circle at 64% 42%,
+      #0000 calc(var(--bite-two) * var(--tray-cookie) * 0.24),
+      #000 calc(var(--bite-two) * var(--tray-cookie) * 0.24 + var(--bite-edge))
+    ),
+    radial-gradient(
+      circle at 68% 86%,
+      #0000 calc(var(--bite-two) * var(--tray-cookie) * 0.25),
+      #000 calc(var(--bite-two) * var(--tray-cookie) * 0.25 + var(--bite-edge))
+    ),
+    radial-gradient(
+      circle at 40% 52%,
+      #0000 calc(var(--bite-three) * var(--tray-cookie) * 0.9),
+      #000 calc(var(--bite-three) * var(--tray-cookie) * 0.9 + var(--bite-edge))
+    );
+  mask-composite: intersect;
+}
+
+.trayCookieCrumbs {
+  --crumb: var(--bakery-color-cocoa-700);
+
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.trayCookieCrumbs::before,
+.trayCookieCrumbs::after {
+  animation: trayCookieCrumbs 420ms 110ms ease-out both;
+  background: var(--crumb);
+  border-radius: 40%;
+  content: '';
+  height: 0.26rem;
+  left: 78%;
+  position: absolute;
+  top: 26%;
+  width: 0.26rem;
+}
+
+.trayCookieCrumbs::after {
+  animation-delay: 270ms;
+  left: 62%;
+  top: 60%;
+}
+
+@keyframes trayCookieDrop {
+  0% {
+    animation-timing-function: var(--bakery-motion-easeExit);
+    opacity: 0;
+    transform: translateY(-5.5rem) rotate(-34deg);
+  }
+
+  18% {
+    opacity: 1;
+  }
+
+  46% {
+    transform: translateY(0) rotate(0deg) scale(1.16, 0.82);
+  }
+
+  68% {
+    transform: translateY(-0.75rem) scale(0.95, 1.06);
+  }
+
+  86% {
+    transform: translateY(0) scale(1.05, 0.94);
+  }
+
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes trayCookieLeave {
+  0% {
+    opacity: 1;
+    transform: none;
+  }
+
+  35% {
+    opacity: 1;
+    transform: translateY(0.3rem) scale(1.1, 0.86);
+  }
+
+  100% {
+    opacity: 0;
+    transform: translateY(-5.5rem) rotate(24deg) scale(0.55);
+  }
+}
+
+/* The squash that goes with each bite. */
+@keyframes trayCookieChew {
+  0% {
+    transform: none;
+  }
+
+  11% {
+    transform: scale(1.1, 0.88);
+  }
+
+  21% {
+    transform: translate(-0.22rem, -0.2rem) rotate(-8deg) scale(0.94, 1.07);
+  }
+
+  35% {
+    transform: translateY(0) rotate(0deg) scale(1.06, 0.92);
+  }
+
+  47% {
+    transform: translate(-0.3rem, -0.16rem) rotate(7deg) scale(0.95, 1.05);
+  }
+
+  61% {
+    transform: translateY(0) rotate(0deg) scale(1.1, 0.86);
+  }
+
+  74% {
+    opacity: 1;
+    transform: translateY(-0.4rem) scale(0.92, 1.12);
+  }
+
+  88%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.4rem) scale(0.8);
+  }
+}
+
+@keyframes trayCookieBites {
+  0%,
+  12% {
+    --bite-one: 0;
+  }
+
+  19%,
+  100% {
+    --bite-one: 1;
+  }
+
+  0%,
+  38% {
+    --bite-two: 0;
+  }
+
+  45%,
+  100% {
+    --bite-two: 1;
+  }
+
+  0%,
+  66% {
+    --bite-three: 0;
+  }
+
+  84%,
+  100% {
+    --bite-three: 1;
+  }
+}
+
+@keyframes trayCookieCrumbs {
+  0% {
+    box-shadow:
+      0 0 0 var(--crumb),
+      0 0 0 var(--crumb),
+      0 0 0 var(--crumb),
+      0 0 0 var(--crumb),
+      0 0 0 var(--crumb);
+    opacity: 1;
+    transform: none;
+  }
+
+  60% {
+    opacity: 1;
+  }
+
+  100% {
+    box-shadow:
+      0.9rem -0.8rem 0 -0.02rem var(--crumb),
+      1.3rem 0.1rem 0 -0.05rem var(--crumb),
+      0.2rem -1.1rem 0 -0.04rem var(--crumb),
+      -0.5rem 0.6rem 0 -0.02rem var(--crumb),
+      0.7rem 0.8rem 0 -0.06rem var(--crumb);
+    opacity: 0;
+    transform: translateY(1.5rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trayCookie,
+  .trayCookieBody {
+    animation-delay: 0ms !important;
+    animation-duration: 1ms !important;
+  }
+
+  .trayCookieCrumbs {
+    display: none;
+  }
+}

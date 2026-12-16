@@ -41,7 +41,9 @@
 }
 
 .cookieTrayPaper::before {
-  --scallop: 0.55rem;
+  /* A whole number of pixels, spread out rather than resized to fit: Safari
+     rounds resized ones and leaves a sliver of an extra row along the edges. */
+  --scallop: 0.5rem;
 
   background: var(--tray-paper);
   content: '';
@@ -49,8 +51,8 @@
   mask:
     linear-gradient(#000 0 0) no-repeat 50% 50% / calc(100% - 2 * var(--scallop))
       calc(100% - 2 * var(--scallop)),
-    radial-gradient(farthest-side, #000 97%, #0000) 0 0 / calc(2 * var(--scallop))
-      calc(2 * var(--scallop)) round;
+    radial-gradient(farthest-side, #000 94%, #0000 97%) 0 0 / calc(2 * var(--scallop))
+      calc(2 * var(--scallop)) space;
   position: absolute;
   z-index: -1;
 }
@@ -76,6 +78,11 @@
   flex-basis: calc(var(--tray-cookie) + 0.3rem);
 }
 
+/* The last bite comes before the row closes up. */
+.cookieTraySpot[data-state='gone'] {
+  transition-delay: 460ms;
+}
+
 .cookieTraySpot::before {
   border: 2px dashed color-mix(in srgb, var(--tray-ink) 36%, transparent);
   border-radius: 999px;
@@ -95,21 +102,10 @@
 }
 
 .cookieTrayCookie {
-  height: var(--tray-cookie);
   left: 50%;
   margin-left: calc(var(--tray-cookie) / -2);
   position: absolute;
   top: 0;
-  transform-origin: 50% 88%;
-  width: var(--tray-cookie);
-}
-
-.cookieTrayCookieImage {
-  filter: drop-shadow(0 0.22rem 0.2rem color-mix(in srgb, var(--tray-ink) 34%, transparent));
-  object-fit: cover;
-  rotate: var(--turn, 0deg);
-  /* The photos leave some air around the cookie. */
-  scale: 1.16;
 }
 
 .cookieTraySpot:nth-child(3n + 2) {
@@ -120,80 +116,8 @@
   --turn: -52deg;
 }
 
-.cookieTraySpot[data-state='cookie'] .cookieTrayCookie {
-  animation: cookieTrayDrop 560ms var(--bakery-motion-easeStandard) both;
-}
-
-.cookieTraySpot:not([data-state='cookie']) .cookieTrayCookie {
-  animation: cookieTrayHopOff 320ms var(--bakery-motion-easeExit) both;
-}
-
-.cookieTray[data-phase='leaving'] .cookieTraySpot[data-state='cookie'] .cookieTrayCookie {
-  animation: cookieTrayLeave 460ms calc(min(var(--spot), 8) * 20ms)
-    var(--bakery-motion-easeExpressive) both;
-}
-
-@keyframes cookieTrayDrop {
-  0% {
-    animation-timing-function: var(--bakery-motion-easeExit);
-    opacity: 0;
-    transform: translateY(-5.5rem) rotate(-34deg);
-  }
-
-  18% {
-    opacity: 1;
-  }
-
-  46% {
-    transform: translateY(0) rotate(0deg) scale(1.16, 0.82);
-  }
-
-  68% {
-    transform: translateY(-0.75rem) scale(0.95, 1.06);
-  }
-
-  86% {
-    transform: translateY(0) scale(1.05, 0.94);
-  }
-
-  100% {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes cookieTrayHopOff {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-
-  30% {
-    opacity: 1;
-    transform: translateY(-1.1rem) rotate(12deg);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translate(1.6rem, 2.6rem) rotate(70deg) scale(0.6);
-  }
-}
-
-@keyframes cookieTrayLeave {
-  0% {
-    opacity: 1;
-    transform: none;
-  }
-
-  35% {
-    opacity: 1;
-    transform: translateY(0.3rem) scale(1.1, 0.86);
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateY(-5.5rem) rotate(24deg) scale(0.55);
-  }
+.cookieTray[data-phase='leaving'] .cookieTraySpot {
+  --wait: calc(min(var(--spot), 8) * 20ms);
 }
 
 .cookieTrayMore {
@@ -416,10 +340,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .cookieTraySpot,
-  .cookieTraySpot .cookieTrayCookie,
   .cookieTrayCountNumber {
-    animation-delay: 0ms !important;
     animation-duration: 1ms !important;
+    transition-delay: 0ms !important;
     transition-duration: 1ms !important;
   }
 }
