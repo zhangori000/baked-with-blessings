@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { BakeryPageLead, BakeryPageSurface, BakeryPageTitle } from '@/design-system/bakery'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
+import { privatePageRobots } from '@/utilities/buildStaticMetadata'
 
 export default async function EmailUnsubscribedPage({
   searchParams,
@@ -37,5 +38,6 @@ export const metadata: Metadata = {
     title: 'Bakery emails',
     url: '/email-unsubscribed',
   }),
+  robots: privatePageRobots,
   title: 'Bakery emails',
 }

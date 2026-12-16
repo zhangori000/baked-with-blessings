@@ -13,6 +13,7 @@ import configPromise from '@payload-config'
 import { headers as getHeaders } from 'next/headers.js'
 import Link from 'next/link'
 import { getPayload } from 'payload'
+import { privatePageRobots } from '@/utilities/buildStaticMetadata'
 
 export default async function FindOrderPage() {
   const headers = await getHeaders()
@@ -46,5 +47,6 @@ export const metadata: Metadata = {
     title: 'Find order',
     url: '/find-order',
   }),
+  robots: privatePageRobots,
   title: 'Find order',
 }

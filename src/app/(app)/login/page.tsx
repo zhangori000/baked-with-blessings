@@ -6,6 +6,7 @@ import { getPayload } from 'payload'
 import { redirect } from 'next/navigation'
 import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
 import { buildCustomerLoginHref } from '@/utilities/routes'
+import { privatePageRobots } from '@/utilities/buildStaticMetadata'
 
 type LoginPageProps = {
   searchParams?: Promise<Record<string, string | string[] | undefined>>
@@ -38,5 +39,6 @@ export const metadata: Metadata = {
     title: 'Login',
     url: '/login',
   },
+  robots: privatePageRobots,
   title: 'Login',
 }

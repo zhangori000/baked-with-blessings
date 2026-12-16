@@ -5,6 +5,7 @@ import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import React from 'react'
 
 import { ForgotPasswordForm } from '@/components/forms/ForgotPasswordForm'
+import { privatePageRobots } from '@/utilities/buildStaticMetadata'
 
 export default async function ForgotPasswordPage() {
   return (
@@ -22,5 +23,6 @@ export const metadata: Metadata = {
     title: 'Forgot Password',
     url: '/forgot-password',
   }),
+  robots: privatePageRobots,
   title: 'Forgot Password',
 }

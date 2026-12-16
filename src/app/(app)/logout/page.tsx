@@ -4,6 +4,7 @@ import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import React from 'react'
 
 import { LogoutPage } from './LogoutPage'
+import { privatePageRobots } from '@/utilities/buildStaticMetadata'
 
 export default async function Logout() {
   return (
@@ -19,5 +20,6 @@ export const metadata: Metadata = {
     title: 'Logout',
     url: '/logout',
   }),
+  robots: privatePageRobots,
   title: 'Logout',
 }

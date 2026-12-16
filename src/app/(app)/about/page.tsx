@@ -1,18 +1,13 @@
-import type { Metadata } from 'next'
-
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { BakeryAction } from '@/design-system/bakery'
+import { BakeryStructuredData } from '@/components/StructuredData/BakeryStructuredData'
 import {
   businessCity,
   businessState,
-  businessStateFull,
   cottageFoodDisclosure,
   serviceAreaCities,
-  serviceAreaShort,
-  socialProfiles,
 } from '@/utilities/businessInfo'
-import { contactHref, menuHref } from '@/utilities/routes'
-import { getServerSideURL } from '@/utilities/getURL'
+import { aboutHref, contactHref, menuHref } from '@/utilities/routes'
 import { getSitePages } from '@/utilities/getSitePages'
 import { siteName } from '@/utilities/siteMetadata'
 import { MessageCircle, ShoppingBag } from 'lucide-react'
@@ -24,6 +19,7 @@ import { AboutComic } from './AboutComic'
 import { AboutSceneryHero } from './AboutSceneryHero.client'
 import '../menu/_components/catering-menu-hero.css'
 import './about.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
 
 const aboutSerif = Cormorant_Garamond({
   display: 'swap',
@@ -32,10 +28,11 @@ const aboutSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata: Metadata = {
+export const metadata = buildStaticMetadata({
   description: `${siteName} is a home-based cookie bakery in ${businessCity}, ${businessState}. You order, we bake a small batch, and we meet up for a local pickup or hand-off.`,
+  path: aboutHref,
   title: 'About & how it works',
-}
+})
 
 export default async function AboutPage() {
   const sitePages = await getSitePages()
@@ -44,40 +41,9 @@ export default async function AboutPage() {
   }
 
   const initialSceneryTone = await getMenuSceneToneFromCookies()
-  const siteURL = getServerSideURL()
-
-  const structuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'Bakery',
-    name: siteName,
-    description: `Home-based bakery offering small-batch cookies and bundles for local pickup and meetup hand-off across ${serviceAreaShort}.`,
-    url: `${siteURL}/about`,
-    image: `${siteURL}/baked-with-blessings-social.png`,
-    servesCuisine: 'Bakery',
-    address: {
-      '@type': 'PostalAddress',
-      addressLocality: businessCity,
-      addressRegion: businessState,
-      addressCountry: 'US',
-    },
-    areaServed: [
-      ...serviceAreaCities.map((city) => ({
-        '@type': 'City',
-        name: city,
-        containedInPlace: { '@type': 'State', name: businessStateFull },
-      })),
-      { '@type': 'AdministrativeArea', name: 'West Twin Cities metro' },
-    ],
-    sameAs: [socialProfiles.instagram, socialProfiles.tiktok],
-  }
-
   return (
     <div className={`aboutTypography ${aboutSerif.variable}`}>
-      <script
-        type="application/ld+json"
-        // Structured data for local SEO — service-area business, no street address.
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
-      />
+      <BakeryStructuredData />
 
       <div className="cateringMenuExperience" style={{ fontFamily: 'var(--font-rounded-body)' }}>
         <AboutSceneryHero initialSceneryTone={initialSceneryTone} />
@@ -99,15 +65,20 @@ export default async function AboutPage() {
             <div className="aboutGist">
               <div className="aboutGistCopy">
                 <h2 className="aboutHeading">We&apos;re just getting started</h2>
-                <p>It&apos;s a real home kitchen, not a factory. Small batches, real ingredients, baked the day they go out.</p>
                 <p>
-                  We&apos;re figuring it out as we grow, with farmers markets and pop-ups on the way.
-                  Thanks for being early.
+                  It&apos;s a real home kitchen, not a factory. Small batches, real ingredients,
+                  baked the day they go out.
+                </p>
+                <p>
+                  We&apos;re figuring it out as we grow, with farmers markets and pop-ups on the
+                  way. Thanks for being early.
                 </p>
               </div>
               <ul className="aboutFacts" aria-label="The basics">
                 <li>Homemade from scratch with real ingredients</li>
-                <li>Home kitchen in {businessCity}, {businessState}</li>
+                <li>
+                  Home kitchen in {businessCity}, {businessState}
+                </li>
                 <li>Local pickup and meetup, no shipping</li>
                 <li>Last-minute or planned ahead, we&apos;re flexible</li>
               </ul>
@@ -123,8 +94,8 @@ export default async function AboutPage() {
             </div>
 
             <p className="aboutFinePrint">
-              Baked in a home kitchen that also handles wheat, eggs, dairy, nuts, and soy, so
-              please tell us about any allergies. {cottageFoodDisclosure}
+              Baked in a home kitchen that also handles wheat, eggs, dairy, nuts, and soy, so please
+              tell us about any allergies. {cottageFoodDisclosure}
             </p>
           </div>
         </section>

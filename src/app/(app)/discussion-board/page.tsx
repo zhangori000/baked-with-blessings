@@ -12,6 +12,8 @@ import { DiscussionBoardClient } from './DiscussionBoardClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './discussion-board.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
+import { discussionBoardHref } from '@/utilities/routes'
 
 const discussionSerif = Cormorant_Garamond({
   display: 'swap',
@@ -20,10 +22,11 @@ const discussionSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata = {
+export const metadata = buildStaticMetadata({
   description: 'Structured discussion board for questions, claims, evidence, and replies.',
+  path: discussionBoardHref,
   title: 'Discussion Board',
-}
+})
 
 type Props = {
   searchParams?: Promise<{

@@ -1,11 +1,10 @@
-import type { Metadata } from 'next'
 import Link from 'next/link'
 
 import { LegalPage, LegalSection, legalPagesUpdated } from '@/components/LegalPage'
 import { BAKERY_INBOX } from '@/utilities/email/contactChannels'
 import { businessCity, businessState, cottageFoodDisclosure } from '@/utilities/businessInfo'
-import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
-import { privacyHref } from '@/utilities/routes'
+import { privacyHref, termsHref } from '@/utilities/routes'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
 
 export default function TermsPage() {
   return (
@@ -86,11 +85,8 @@ export default function TermsPage() {
   )
 }
 
-export const metadata: Metadata = {
+export const metadata = buildStaticMetadata({
   description: 'Terms for ordering from Baked with Blessings and for bakery texts and emails.',
-  openGraph: mergeOpenGraph({
-    title: 'Terms and Conditions',
-    url: '/terms',
-  }),
+  path: termsHref,
   title: 'Terms and Conditions',
-}
+})

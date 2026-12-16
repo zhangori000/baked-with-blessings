@@ -18,6 +18,8 @@ import { FeatureRequestsClient } from './FeatureRequestsClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './feature-requests.css'
+import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
+import { featureRequestsHref } from '@/utilities/routes'
 
 const featureRequestsSerif = Cormorant_Garamond({
   display: 'swap',
@@ -26,11 +28,12 @@ const featureRequestsSerif = Cormorant_Garamond({
   weight: ['500', '600', '700'],
 })
 
-export const metadata = {
+export const metadata = buildStaticMetadata({
   description:
     'Submit feature requests for the bakery — public so others can rate and comment, or privately as a direct message to the owner.',
+  path: featureRequestsHref,
   title: 'Request Features',
-}
+})
 
 type Props = {
   searchParams?: Promise<{
