@@ -1,7 +1,7 @@
 'use client'
 
 import { useStorefrontCart } from '@/providers/Ecommerce'
-import { ArrowRight, ChevronDownIcon, Minus, Plus } from 'lucide-react'
+import { ArrowRight, ChevronDownIcon } from 'lucide-react'
 import Link from 'next/link'
 import React, { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -14,26 +14,22 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from '@/components/ui/accordion'
-import { BakeryCard, BakeryPressable, SceneButton } from '@/design-system/bakery'
+import { BakeryCard, BakeryPressable } from '@/design-system/bakery'
 import { getHolidayNoticeForLineup, holidaySpecial } from '@/features/holiday/holidaySpecial'
 import { cn } from '@/utilities/cn'
 import { oldFlavorsHref } from '@/utilities/routes'
 
 import { CookieInfoNote } from './CookieInfoNote'
-import {
-  DecorativeSceneImage,
-  meadowByScenery,
-  skyByScenery,
-} from './catering-menu-scenery'
+import { DecorativeSceneImage, meadowByScenery, skyByScenery } from './catering-menu-scenery'
 import { CookieSheepRig } from './cookie-sheep-rig'
+import { CookieTrayPicker } from './cookie-tray-picker'
 import type {
+  BundleSuggestion,
   BundleSuggestions,
   MenuSceneryTone,
   RegularOrderItem,
   RegularOrderSize,
 } from './catering-menu-types'
-
-const MAX_QUANTITY = 50
 
 const formatUSD = (cents: number) => `$${(cents / 100).toFixed(2)}`
 
@@ -127,31 +123,42 @@ function RegularOrderRow({
     const group = bundleSuggestions.large
     const shortNameFor = (title: string) => title.replace(/^Build-Your-Own\s+/i, '')
 
-    const dealFor = (bundle: { count: number; price: number; slug: string; title: string }) => {
-      const singlesPrice = bundle.count * selectedSize.priceInUSD
-      const savings = singlesPrice - bundle.price
-      const shortName = shortNameFor(bundle.title)
+    type CountedBundle = BundleSuggestion & { count: number }
+    const dealDetail = (bundle: CountedBundle) =>
+      `${bundle.count} for ${formatUSD(bundle.price)} instead of ${formatUSD(bundle.count * selectedSize.priceInUSD)}.`
+    const savingsOf = (bundle: CountedBundle) =>
+      bundle.count * selectedSize.priceInUSD - bundle.price
+    const boxes = group.boxes.filter((bundle): bundle is CountedBundle => Boolean(bundle.count))
+
+    // The biggest box this many singles already fills is the best deal.
+    const filledBox = [...boxes].reverse().find((bundle) => quantity >= bundle.count)
+    if (filledBox) {
+      const savings = savingsOf(filledBox)
+      const shortName = shortNameFor(filledBox.title)
       return {
-        detail: `${bundle.count} for ${formatUSD(bundle.price)} instead of ${formatUSD(singlesPrice)}.`,
+        detail: dealDetail(filledBox),
         headline:
           savings > 0 ? `Save ${formatUSD(savings)} with a ${shortName}` : `Try a ${shortName}`,
         kind: 'strong' as const,
-        slug: bundle.slug,
+        slug: filledBox.slug,
       }
     }
 
-    // The biggest box this many singles already fills is the best deal.
-    const filledBox = [...group.boxes]
-      .reverse()
-      .find((bundle) => bundle.count && quantity >= bundle.count)
-    if (filledBox) {
-      return dealFor(filledBox as { count: number; price: number; slug: string; title: string })
+    // Says what the empty spots on the tray are for.
+    const nextBox = boxes[0]
+    if (nextBox && quantity > 1 && savingsOf(nextBox) > 0) {
+      return {
+        detail: dealDetail(nextBox),
+        headline: `${nextBox.count - quantity} more makes a ${shortNameFor(nextBox.title)}`,
+        kind: 'quiet' as const,
+        slug: nextBox.slug,
+      }
     }
 
     const miniBox = bundleSuggestions.mini.box
     if (miniBox?.count) {
       return {
-        detail: `Minis come ${miniBox.count} for ${formatUSD(miniBox.price)} in a ${shortNameFor(miniBox.title)}.`,
+        detail: `${miniBox.count} for ${formatUSD(miniBox.price)} in a ${shortNameFor(miniBox.title)}.`,
         headline: 'Want minis?',
         kind: 'quiet' as const,
         slug: miniBox.slug,
@@ -171,9 +178,15 @@ function RegularOrderRow({
     }
   }, [bundleSuggestions, item.categorySlug, quantity, selectedSize])
 
+  // The tray shows an empty spot for each cookie still missing from the first box deal.
+  const firstBoxCount =
+    item.categorySlug && item.categorySlug !== 'cookies'
+      ? null
+      : (bundleSuggestions?.large.boxes[0]?.count ?? null)
+
   const handleAddToCart = async () => {
     if (!selectedSize || isCartPending) {
-      return
+      return false
     }
 
     setIsSubmitting(true)
@@ -193,9 +206,10 @@ function RegularOrderRow({
           ? `${quantity} × ${selectedSize.label} ${item.title} added to cart.`
           : `${quantity} × ${item.title} added to cart.`,
       )
-      setQuantity(1)
+      return true
     } catch {
       toast.error('Unable to add this cookie to cart right now.')
+      return false
     } finally {
       setIsSubmitting(false)
     }
@@ -294,192 +308,85 @@ function RegularOrderRow({
             </p>
           ) : null}
 
-          <BakeryCard
-            className="regularOrderControls space-y-5 border-[rgba(91,70,37,0.12)] bg-[#fff8f2] p-4 shadow-[0_10px_24px_rgba(23,21,16,0.06)] md:p-5"
-            radius="lg"
-            spacing="none"
-            tone="outline"
-          >
-            {sizes.length > 1 ? (
-              <div>
-                <p className="text-[0.68rem] uppercase tracking-[0.18em] text-[rgba(23,21,16,0.46)]">
-                  Pick a size
-                </p>
-                <div aria-label={`${item.title} size`} className="regularSizePicker" role="group">
-                  {sizes.map((size) => {
-                    const isSelected = selectedSize?.value === size.value
-
-                    return (
-                      <BakeryPressable
-                        aria-pressed={isSelected}
-                        className={cn('regularSizeChoice', isSelected && 'regularSizeChoiceActive')}
-                        key={size.value}
-                        onClick={() => setSelectedSizeValue(size.value)}
-                        type="button"
-                      >
-                        <span className="regularSizeChoiceLabel cateringMenuRoundHeading">
-                          {size.label}
-                        </span>
-                        <Price amount={size.priceInUSD} className="regularSizeChoicePrice" />
-                      </BakeryPressable>
-                    )
-                  })}
-                </div>
-              </div>
-            ) : null}
-
-            <div className="flex flex-wrap items-end justify-between gap-4">
-              <div>
-                <p className="text-[0.68rem] uppercase tracking-[0.18em] text-[rgba(23,21,16,0.46)]">
-                  How many
-                </p>
-                <div className="regularQuantityStepper">
-                  <button
-                    aria-label={`One fewer ${item.title}`}
-                    className="regularQuantityButton"
-                    disabled={quantity <= 1}
-                    onClick={() => setQuantity((current) => Math.max(1, current - 1))}
-                    type="button"
-                  >
-                    <Minus aria-hidden="true" size={16} strokeWidth={2.6} />
-                  </button>
-                  <span
-                    aria-live="polite"
-                    className="regularQuantityCount cateringMenuRoundHeading"
-                  >
-                    {quantity}
-                  </span>
-                  <button
-                    aria-label={`One more ${item.title}`}
-                    className="regularQuantityButton"
-                    disabled={quantity >= MAX_QUANTITY}
-                    onClick={() => setQuantity((current) => Math.min(MAX_QUANTITY, current + 1))}
-                    type="button"
-                  >
-                    <Plus aria-hidden="true" size={16} strokeWidth={2.6} />
-                  </button>
-                </div>
-              </div>
-
-              <div className="text-right">
-                <p className="text-[0.68rem] uppercase tracking-[0.18em] text-[rgba(23,21,16,0.46)]">
-                  Total
-                </p>
-                {selectedSize ? (
-                  <Price
-                    amount={selectedSize.priceInUSD * quantity}
-                    className="cateringMenuRoundHeading mt-1 block text-[1.42rem] tracking-[-0.02em] text-[#171510]"
-                  />
-                ) : null}
-              </div>
-            </div>
-
-            <SceneButton
-              className="cateringAddToCartButton cateringMenuRoundHeading min-h-[3rem] w-full text-[0.98rem] tracking-[-0.02em]"
-              loading={isCartPending}
-              loadingLabel={`Adding ${item.title} to cart`}
-              onClick={handleAddToCart}
-              variant="primary"
+          {selectedSize ? (
+            <CookieTrayPicker
+              boxCount={firstBoxCount}
+              isPending={isCartPending}
+              item={item}
+              onAdd={handleAddToCart}
+              onQuantityChange={setQuantity}
+              onSizeChange={setSelectedSizeValue}
+              quantity={quantity}
+              selectedSize={selectedSize}
+              sizes={sizes}
             >
-              {selectedSize
-                ? sizes.length > 1
-                  ? `Add ${quantity} × ${selectedSize.label} to cart`
-                  : `Add ${quantity} to cart`
-                : 'Pick a size first'}
-            </SceneButton>
-
-            {bundleHint ? (
-              <button
-                className={cn(
-                  'group flex w-full cursor-pointer items-center gap-3 rounded-2xl px-3.5 py-3 text-left transition',
-                  bundleHint.kind === 'strong'
-                    ? 'border border-[rgba(126,161,47,0.34)] bg-[rgba(126,161,47,0.1)] hover:border-[rgba(126,161,47,0.5)] hover:bg-[rgba(126,161,47,0.18)]'
-                    : 'border border-transparent bg-transparent px-1 py-1 hover:bg-[rgba(126,161,47,0.06)]',
-                )}
-                onClick={() => onJumpToBundle?.(bundleHint.slug)}
-                type="button"
-              >
-                {bundleHint.kind === 'strong' ? (
-                  <span aria-hidden="true" className="text-lg leading-none">
-                    💡
+              {bundleHint ? (
+                <button
+                  className="cookieTrayDeal"
+                  data-kind={bundleHint.kind}
+                  onClick={() => onJumpToBundle?.(bundleHint.slug)}
+                  type="button"
+                >
+                  <span>
+                    <span className="cookieTrayDealTitle">{bundleHint.headline}</span>
+                    <span className="cookieTrayDealDetail">{bundleHint.detail}</span>
                   </span>
-                ) : null}
-                <span className="min-w-0 flex-1">
-                  <span
-                    className={cn(
-                      'block font-semibold',
-                      bundleHint.kind === 'strong'
-                        ? 'text-[0.86rem] text-[#3c4a22]'
-                        : 'text-[0.82rem] text-[rgba(60,74,34,0.92)]',
-                    )}
-                  >
-                    {bundleHint.headline}
-                  </span>
-                  <span className="block text-[0.78rem] leading-snug text-[rgba(23,21,16,0.6)]">
-                    {bundleHint.detail}
-                  </span>
-                </span>
-                <ArrowRight
-                  aria-hidden="true"
-                  className="shrink-0 text-[#5c7a1f] transition-transform group-hover:translate-x-0.5"
-                  size={18}
-                  strokeWidth={2.4}
-                />
-              </button>
-            ) : null}
-          </BakeryCard>
+                  <ArrowRight aria-hidden="true" size={18} strokeWidth={2.6} />
+                </button>
+              ) : null}
+              {item.receiptBody ? (
+                <button
+                  aria-controls={infoId}
+                  aria-expanded={isInfoOpen}
+                  aria-label={`Show info for ${item.title}`}
+                  className="cookieTrayInfo"
+                  onClick={() => setIsInfoOpen((current) => !current)}
+                  type="button"
+                >
+                  {item.infoButtonLabel ?? 'Info'}
+                </button>
+              ) : null}
+            </CookieTrayPicker>
+          ) : null}
 
           {item.receiptBody ? (
-            <div className="space-y-3">
-              <BakeryPressable
-                aria-controls={infoId}
-                aria-expanded={isInfoOpen}
-                aria-label={`Show info for ${item.title}`}
-                className="regularOrderInfoButtonInline cateringMenuRoundHeading"
-                onClick={() => setIsInfoOpen((current) => !current)}
-                type="button"
+            <div
+              aria-hidden={!isInfoOpen}
+              className={cn(
+                'overflow-hidden transition-[max-height,opacity,transform] duration-300',
+                isInfoOpen
+                  ? 'max-h-[30rem] translate-y-0 opacity-100'
+                  : 'max-h-0 -translate-y-2 opacity-0',
+              )}
+            >
+              <BakeryCard
+                aria-label={`${item.title} info`}
+                className="relative border border-[rgba(121,92,47,0.16)] bg-[linear-gradient(180deg,#fffaf0_0%,#f8efd9_100%)] px-4 pb-4 pt-3 shadow-[0_16px_28px_rgba(23,21,16,0.08)]"
+                id={infoId}
+                radius="md"
+                spacing="none"
+                tone="transparent"
               >
-                {item.infoButtonLabel ?? 'Info'}
-              </BakeryPressable>
-
-              <div
-                aria-hidden={!isInfoOpen}
-                className={cn(
-                  'overflow-hidden transition-[max-height,opacity,transform] duration-300',
-                  isInfoOpen
-                    ? 'max-h-[30rem] translate-y-0 opacity-100'
-                    : 'max-h-0 -translate-y-2 opacity-0',
-                )}
-              >
-                <BakeryCard
-                  aria-label={`${item.title} info`}
-                  className="relative border border-[rgba(121,92,47,0.16)] bg-[linear-gradient(180deg,#fffaf0_0%,#f8efd9_100%)] px-4 pb-4 pt-3 shadow-[0_16px_28px_rgba(23,21,16,0.08)]"
-                  id={infoId}
-                  radius="md"
-                  spacing="none"
-                  tone="transparent"
+                <BakeryPressable
+                  aria-label={`Close info for ${item.title}`}
+                  className="absolute right-3 top-3 bg-transparent p-0 text-[0.76rem] font-medium text-[rgba(90,65,33,0.7)] transition hover:text-[rgba(90,65,33,1)]"
+                  onClick={() => setIsInfoOpen(false)}
+                  type="button"
                 >
-                  <BakeryPressable
-                    aria-label={`Close info for ${item.title}`}
-                    className="absolute right-3 top-3 bg-transparent p-0 text-[0.76rem] font-medium text-[rgba(90,65,33,0.7)] transition hover:text-[rgba(90,65,33,1)]"
-                    onClick={() => setIsInfoOpen(false)}
-                    type="button"
-                  >
-                    Close
-                  </BakeryPressable>
+                  Close
+                </BakeryPressable>
 
-                  <p className="cateringMenuEyebrow pr-12">For {item.title}</p>
-                  <h5 className="mt-0.5 text-[0.9rem] font-semibold tracking-[-0.005em] text-[#5d4119]">
-                    Product Info
-                  </h5>
+                <p className="cateringMenuEyebrow pr-12">For {item.title}</p>
+                <h5 className="mt-0.5 text-[0.9rem] font-semibold tracking-[-0.005em] text-[#5d4119]">
+                  Product Info
+                </h5>
 
-                  <CookieInfoNote
-                    allergens={item.allergens}
-                    body={item.receiptBody}
-                    className="cookieInfoNote--menu"
-                  />
-                </BakeryCard>
-              </div>
+                <CookieInfoNote
+                  allergens={item.allergens}
+                  body={item.receiptBody}
+                  className="cookieInfoNote--menu"
+                />
+              </BakeryCard>
             </div>
           ) : null}
         </div>
@@ -759,10 +666,10 @@ export function RegularOrdersPanel({
         /* Desktop-only primary expand control (right side of the row). */
         .regularOrderExpandCue {
           align-items: center;
-          background: #17341f;
-          border: 1px solid #17341f;
+          background: var(--route-loading-banner-color, #17341f);
+          border: 1px solid var(--route-loading-banner-color, #17341f);
           border-radius: 999px;
-          box-shadow: 0 10px 22px rgba(23, 52, 31, 0.18);
+          box-shadow: 0 10px 22px rgba(23, 21, 16, 0.18);
           color: #f7f5ef;
           display: none;
           flex-shrink: 0;
@@ -797,9 +704,9 @@ export function RegularOrdersPanel({
 
         .regularOrderTrigger:hover .regularOrderExpandCue,
         .regularOrderTrigger:focus-visible .regularOrderExpandCue {
-          background: #0f2416;
-          border-color: #0f2416;
-          box-shadow: 0 12px 26px rgba(23, 52, 31, 0.24);
+          background: color-mix(in srgb, var(--route-loading-banner-color, #17341f) 84%, #000);
+          border-color: color-mix(in srgb, var(--route-loading-banner-color, #17341f) 84%, #000);
+          box-shadow: 0 12px 26px rgba(23, 21, 16, 0.24);
           transform: translateY(-1px);
         }
 
@@ -822,13 +729,13 @@ export function RegularOrdersPanel({
           transform: rotate(180deg);
         }
 
-        /* Mobile-only primary CTA (near price). Same dark-green treatment. */
+        /* Mobile-only primary CTA (near price). Same treatment. */
         .regularOrderOrderHint {
           align-items: center;
-          background: #17341f;
-          border: 1px solid #17341f;
+          background: var(--route-loading-banner-color, #17341f);
+          border: 1px solid var(--route-loading-banner-color, #17341f);
           border-radius: 999px;
-          box-shadow: 0 10px 22px rgba(23, 52, 31, 0.18);
+          box-shadow: 0 10px 22px rgba(23, 21, 16, 0.18);
           color: #f7f5ef;
           display: inline-flex;
           font-family: var(--font-rounded-display);
@@ -859,9 +766,9 @@ export function RegularOrdersPanel({
 
         .regularOrderTrigger:hover .regularOrderOrderHint,
         .regularOrderTrigger:focus-visible .regularOrderOrderHint {
-          background: #0f2416;
-          border-color: #0f2416;
-          box-shadow: 0 12px 26px rgba(23, 52, 31, 0.24);
+          background: color-mix(in srgb, var(--route-loading-banner-color, #17341f) 84%, #000);
+          border-color: color-mix(in srgb, var(--route-loading-banner-color, #17341f) 84%, #000);
+          box-shadow: 0 12px 26px rgba(23, 21, 16, 0.24);
           transform: translateY(-1px);
         }
 
@@ -970,143 +877,6 @@ export function RegularOrdersPanel({
           .regularOrderExpandCueLabel {
             font-size: 0.94rem;
           }
-        }
-
-        /* The "Info" button that opens a flavor's ingredients and allergens. */
-        .regularOrderInfoButtonInline {
-          background: rgba(255, 250, 236, 0.92);
-          border: 1px solid rgba(121, 92, 47, 0.28);
-          border-radius: 999px;
-          color: #5a4121;
-          display: inline-flex;
-          font-size: 0.76rem;
-          letter-spacing: 0.01em;
-          min-height: 2.5rem;
-          padding: 0.45rem 1rem;
-          position: static;
-          transition:
-            background-color 150ms cubic-bezier(0.6, 0, 0.15, 1),
-            border-color 150ms cubic-bezier(0.6, 0, 0.15, 1),
-            transform 150ms cubic-bezier(0.6, 0, 0.15, 1);
-        }
-
-        .regularOrderInfoButtonInline:hover,
-        .regularOrderInfoButtonInline:focus-visible {
-          background: #fff4c8;
-          border-color: rgba(121, 92, 47, 0.45);
-          transform: translateY(-1px);
-        }
-
-        .regularSizePicker {
-          display: grid;
-          gap: 0.5rem;
-          grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-          margin-top: 0.6rem;
-        }
-
-        .regularSizeChoice {
-          align-items: center;
-          background: #ffffff;
-          border: 1px solid rgba(91, 70, 37, 0.16);
-          border-radius: 999px;
-          color: #171510;
-          display: inline-flex;
-          gap: 0.55rem;
-          justify-content: center;
-          min-height: 3rem;
-          padding: 0.5rem 1rem;
-          transition:
-            background-color 150ms cubic-bezier(0.6, 0, 0.15, 1),
-            border-color 150ms cubic-bezier(0.6, 0, 0.15, 1),
-            box-shadow 150ms cubic-bezier(0.6, 0, 0.15, 1),
-            color 150ms cubic-bezier(0.6, 0, 0.15, 1);
-        }
-
-        .regularSizeChoice:hover {
-          border-color: rgba(31, 43, 20, 0.34);
-          background: rgba(245, 250, 239, 0.92);
-        }
-
-        .regularSizeChoice:focus-visible {
-          outline: 2px solid rgba(25, 56, 34, 0.65);
-          outline-offset: 2px;
-        }
-
-        .regularSizeChoiceActive,
-        .regularSizeChoiceActive:hover {
-          background: rgba(31, 43, 20, 0.08);
-          border-color: rgba(31, 43, 20, 0.5);
-          box-shadow: inset 0 0 0 1px rgba(31, 43, 20, 0.5);
-        }
-
-        .regularSizeChoiceLabel {
-          font-size: 0.92rem;
-          letter-spacing: -0.01em;
-        }
-
-        .regularSizeChoicePrice {
-          color: rgba(23, 21, 16, 0.62);
-          font-size: 0.88rem;
-          font-weight: 600;
-        }
-
-        .regularSizeChoiceActive .regularSizeChoicePrice {
-          color: rgba(23, 21, 16, 0.85);
-        }
-
-        .regularQuantityStepper {
-          align-items: center;
-          background: rgba(255, 255, 255, 0.9);
-          border: 1px solid rgba(91, 70, 37, 0.16);
-          border-radius: 999px;
-          display: inline-flex;
-          gap: 0.25rem;
-          margin-top: 0.6rem;
-          padding: 0.25rem;
-        }
-
-        .regularQuantityButton {
-          align-items: center;
-          background: rgba(28, 46, 16, 0.06);
-          border: 1px solid rgba(28, 46, 16, 0.12);
-          border-radius: 999px;
-          color: #1c2e10;
-          cursor: pointer;
-          display: inline-flex;
-          height: 2.6rem;
-          justify-content: center;
-          transition:
-            background-color 150ms cubic-bezier(0.6, 0, 0.15, 1),
-            border-color 150ms cubic-bezier(0.6, 0, 0.15, 1),
-            color 150ms cubic-bezier(0.6, 0, 0.15, 1),
-            transform 150ms cubic-bezier(0.6, 0, 0.15, 1);
-          width: 2.6rem;
-        }
-
-        .regularQuantityButton:hover:not(:disabled),
-        .regularQuantityButton:focus-visible {
-          background: #1c2e10;
-          border-color: #1c2e10;
-          color: #ffffff;
-          transform: translateY(-1px);
-        }
-
-        .regularQuantityButton:focus-visible {
-          outline: 2px solid rgba(25, 56, 34, 0.65);
-          outline-offset: 2px;
-        }
-
-        .regularQuantityButton:disabled {
-          cursor: not-allowed;
-          opacity: 0.38;
-          transform: none;
-        }
-
-        .regularQuantityCount {
-          color: #171510;
-          font-size: 1.15rem;
-          min-width: 2.6rem;
-          text-align: center;
         }
 
         @media (max-width: 767px) {
