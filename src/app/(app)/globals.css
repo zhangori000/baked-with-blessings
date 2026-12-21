@@ -111,6 +111,8 @@
   --sheep-earth: #7a6144;
   --background: #d8ecfb;
   --foreground: var(--sheep-ink);
+  /* What shows behind a page that paints nothing of its own: near-white, not sky blue. */
+  --page-neutral: color-mix(in srgb, var(--foreground) 5%, white);
   --card: #f7f5ee;
   --card-foreground: var(--sheep-ink);
   --popover: #faf8f1;
@@ -149,6 +151,7 @@
 
 [data-theme='dark'] {
   --background: #020e2f;
+  --page-neutral: var(--background);
   --foreground: #f4f1e8;
   --card: #202a1d;
   --card-foreground: #f4f1e8;
@@ -265,11 +268,16 @@
     overflow-y: hidden;
     font-family: var(--font-rounded-body);
     font-weight: 400;
-    background-color: var(--background);
+    background-color: var(--page-neutral);
   }
 
+  /* The same mix as the site menu: the neutral with a faint tint from the scenery. */
   main {
-    background-color: var(--background);
+    background-color: color-mix(in srgb, var(--scene-meadow, transparent) 4%, var(--page-neutral));
+  }
+
+  .bakeryTheme-dark main {
+    background-color: var(--bakery-color-bg-primary);
   }
 
   main:has(.home-page-placeholder) {
