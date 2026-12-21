@@ -1,0 +1,2784 @@
+/*
+ * The giving pots pitch: a four-slide story shown in person.
+ * Every color comes from the bakery's tokens, mixed with white or black where
+ * a lighter or darker step is needed.
+ */
+
+/* The site's own header is hidden here, so the slides fit a projector. */
+body:has(.pitchPage) .siteHeader {
+  display: none;
+}
+
+/* The site makes <body> a scroll box, which stops anything inside it from pinning. */
+body:has(.pitchPage) {
+  overflow: clip;
+}
+
+/* The whole page sits on one near-white, tinted a little by the scenery, like the site menu. */
+main:has(.pitchPage) {
+  --pitch-paper: white;
+  --pitch-bg: color-mix(
+    in srgb,
+    var(--scene-meadow) 4%,
+    color-mix(in srgb, var(--bakery-color-fg) 5%, var(--pitch-paper))
+  );
+  --pitch-card: color-mix(in srgb, var(--bakery-color-cream-50) 35%, var(--pitch-paper));
+  --pitch-ink: var(--bakery-color-fg);
+  --pitch-muted: var(--bakery-color-fg-muted);
+  --pitch-line: color-mix(in srgb, var(--bakery-color-fg) 13%, transparent);
+  --pitch-soft: color-mix(in srgb, var(--bakery-color-fg) 6%, transparent);
+  --pitch-accent: var(--bakery-color-action-bg);
+  --pitch-on-accent: var(--bakery-color-action-fg);
+  /* Corners are kept tight on this page: one size for cards, one for everything inside them. */
+  --pitch-radius-card: calc(var(--bakery-radius-sm) * 1.5);
+  --pitch-radius-control: var(--bakery-radius-sm);
+
+  background: var(--pitch-bg);
+}
+
+.bakeryTheme-dark main:has(.pitchPage) {
+  --pitch-paper: var(--bakery-color-bg-primary);
+  --pitch-card: var(--bakery-color-bg-secondary);
+}
+
+.pitchPage {
+  --bakery-page-fg: var(--pitch-ink);
+  --bakery-page-muted: var(--pitch-muted);
+
+  color: var(--pitch-ink);
+  font-family: var(--font-rounded-body);
+  padding-block: 1rem 2rem;
+}
+
+.pitchPage button,
+.pitchPage input,
+.pitchPage textarea {
+  font-family: inherit;
+}
+
+.pitchPage .bakeryAction {
+  border-radius: var(--pitch-radius-control);
+}
+
+.pitchPage :focus-visible {
+  outline: 2px solid var(--pitch-accent);
+  outline-offset: 2px;
+}
+
+.pitchSrOnly {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+/* ---------- Top of the page ---------- */
+
+.pitchIntro {
+  align-items: center;
+  display: grid;
+  gap: 0.75rem 1rem;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.pitchBrand {
+  border-radius: var(--bakery-radius-sm);
+  display: block;
+}
+
+.pitchBrand img {
+  display: block;
+  height: 2.75rem;
+  width: auto;
+}
+
+.pitchIntro .pitchTitle {
+  font-family: var(--font-rounded-display);
+  font-weight: 800;
+  font-size: clamp(1.35rem, 1rem + 1.4vw, 1.9rem);
+  line-height: 1.1;
+  margin: 0;
+}
+
+.pitchIntro .pitchLead {
+  color: var(--pitch-muted);
+  font-size: 0.92rem;
+  line-height: 1.4;
+  margin: 0.2rem 0 0;
+}
+
+/* The scenery list opens under its button, which sits at the right edge. */
+.pitchScenery .bakeryPopoverPanelContent-bottom-start {
+  left: auto;
+  right: 0;
+}
+
+/* The ring that guides the eye while the story plays is placed against this. */
+.pitchBody {
+  position: relative;
+}
+
+/* ---------- The slide controls ---------- */
+
+.pitchBar {
+  align-items: center;
+  background: var(--pitch-card);
+  border: 1px solid var(--pitch-line);
+  border-radius: var(--pitch-radius-card);
+  box-shadow: var(--bakery-shadow-raisedSoft);
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+  padding: 0.35rem;
+  position: sticky;
+  top: 0.5rem;
+  /* Above the coins and the words over a pot, so a coin flying high goes behind the controls. */
+  z-index: 62;
+}
+
+.pitchPlay svg {
+  height: 1rem;
+  width: 1rem;
+}
+
+.pitchSteps {
+  display: flex;
+  flex: 1;
+  gap: 0.25rem;
+  justify-content: center;
+  list-style: none;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.pitchStep {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--pitch-radius-control);
+  color: var(--pitch-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font-family: var(--font-rounded-display);
+  font-size: 0.9rem;
+  font-weight: 800;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 0.9rem 0.3rem 0.4rem;
+  transition:
+    background-color var(--bakery-motion-quick) ease,
+    color var(--bakery-motion-quick) ease;
+  white-space: nowrap;
+}
+
+.pitchStepNumber {
+  background: var(--pitch-soft);
+  border-radius: var(--pitch-radius-control);
+  display: grid;
+  font-size: 0.8rem;
+  height: 1.85rem;
+  place-items: center;
+  transition:
+    background-color var(--bakery-motion-quick) ease,
+    color var(--bakery-motion-quick) ease;
+  width: 1.85rem;
+}
+
+.pitchStep[data-done='true'] .pitchStepNumber {
+  background: color-mix(in srgb, var(--pitch-accent) 24%, transparent);
+  color: var(--pitch-ink);
+}
+
+.pitchStep[aria-current='step'] {
+  background: var(--pitch-soft);
+  color: var(--pitch-ink);
+}
+
+.pitchStep[aria-current='step'] .pitchStepNumber {
+  background: var(--pitch-accent);
+  color: var(--pitch-on-accent);
+}
+
+.pitchBarEnd {
+  display: flex;
+  gap: 0.3rem;
+}
+
+.pitchRound {
+  background: var(--pitch-paper);
+  border: 1px solid var(--pitch-line);
+  border-radius: var(--pitch-radius-control);
+  color: var(--pitch-ink);
+  cursor: pointer;
+  display: grid;
+  height: 2.75rem;
+  place-items: center;
+  transition: background-color var(--bakery-motion-quick) ease;
+  width: 2.75rem;
+}
+
+.pitchRound svg {
+  height: 1.1rem;
+  width: 1.1rem;
+}
+
+.pitchRound:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+@media (hover: hover) {
+  .pitchStep:hover,
+  .pitchRound:not(:disabled):hover {
+    background: var(--pitch-soft);
+    color: var(--pitch-ink);
+  }
+}
+
+/* ---------- A slide ---------- */
+
+.pitchSlide {
+  --pitch-from: 3rem;
+
+  /* Tall enough that the page's footer does not jump up when a slide is short. */
+  min-height: 34rem;
+  animation: pitchSlideIn var(--bakery-motion-sceneryTransition) var(--bakery-motion-easeEnter) both;
+  margin-top: 1rem;
+  scroll-margin-top: 4.5rem;
+}
+
+.pitchSlide[data-from='left'] {
+  --pitch-from: -3rem;
+}
+
+@keyframes pitchSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(var(--pitch-from));
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.pitchSlideHead {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  justify-content: space-between;
+  margin-bottom: 0.7rem;
+}
+
+.pitchSlideTitle {
+  font-family: var(--font-rounded-display);
+  font-size: clamp(1.1rem, 0.95rem + 0.7vw, 1.45rem);
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.pitchScene {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.pitchCard {
+  align-content: start;
+  background: var(--pitch-card);
+  border: 1px solid var(--pitch-line);
+  border-radius: var(--pitch-radius-card);
+  box-shadow: var(--bakery-shadow-raisedSoft);
+  display: grid;
+  gap: 0.6rem;
+  min-width: 0;
+  padding: 0.9rem 1rem;
+}
+
+.pitchCardTitle {
+  font-family: var(--font-rounded-display);
+  font-weight: 800;
+  font-size: 1.1rem;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.pitchCardNote {
+  color: var(--pitch-muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+  margin: 0;
+}
+
+/* ---------- People ---------- */
+
+.pitchAvatar {
+  --tone: var(--bakery-color-blossom-petal);
+
+  background: color-mix(in srgb, var(--tone) 42%, var(--pitch-paper));
+  border-radius: 50%;
+  color: var(--pitch-ink);
+  display: inline-grid;
+  flex: none;
+  font-family: var(--font-rounded-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  height: 2.25rem;
+  letter-spacing: 0.01em;
+  place-items: center;
+  width: 2.25rem;
+}
+
+.pitchAvatar[data-tone='1'] {
+  --tone: var(--bakery-color-sun-yellow);
+}
+
+.pitchAvatar[data-tone='2'] {
+  --tone: var(--scene-meadow);
+}
+
+.pitchAvatar[data-tone='3'] {
+  --tone: var(--bakery-color-cocoa-700);
+}
+
+.pitchAvatar--sm {
+  font-size: 0.62rem;
+  height: 1.75rem;
+  width: 1.75rem;
+}
+
+.pitchAvatar--lg {
+  font-size: 1.05rem;
+  height: 3.4rem;
+  width: 3.4rem;
+}
+
+.pitchPeople {
+  background: var(--pitch-soft);
+  border-radius: calc(var(--pitch-radius-control) + 0.25rem);
+  display: grid;
+  gap: 0.2rem;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 0.25rem;
+}
+
+.pitchPerson {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: var(--pitch-radius-control);
+  color: var(--pitch-muted);
+  cursor: pointer;
+  display: flex;
+  font-family: var(--font-rounded-display);
+  font-size: 0.88rem;
+  font-weight: 800;
+  gap: 0.4rem;
+  justify-content: center;
+  min-height: 2.75rem;
+  min-width: 0;
+  padding: 0.25rem 0.5rem;
+  transition:
+    background-color var(--bakery-motion-quick) ease,
+    color var(--bakery-motion-quick) ease;
+}
+
+.pitchPerson[aria-pressed='true'] {
+  background: var(--pitch-paper);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--pitch-ink) 20%, transparent);
+  color: var(--pitch-ink);
+}
+
+.pitchPersonDone {
+  background: var(--pitch-accent);
+  border-radius: 50%;
+  color: var(--pitch-on-accent);
+  flex: none;
+  height: 1rem;
+  padding: 0.12rem;
+  width: 1rem;
+}
+
+/* ---------- Form pieces ---------- */
+
+.pitchField {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+
+.pitchLabel {
+  color: var(--pitch-muted);
+  display: block;
+  font-family: var(--font-rounded-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+  padding: 0;
+}
+
+.pitchLabelRow {
+  align-items: baseline;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.pitchLink {
+  background: none;
+  border: 0;
+  color: var(--pitch-ink);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  min-height: 1.5rem;
+  padding: 0;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.pitchSkip {
+  justify-self: center;
+}
+
+.pitchProducts {
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.pitchProduct,
+.pitchChoice {
+  cursor: pointer;
+  position: relative;
+  transition:
+    background-color var(--bakery-motion-quick) ease,
+    border-color var(--bakery-motion-quick) ease;
+}
+
+.pitchProduct input,
+.pitchChoice input {
+  cursor: pointer;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+}
+
+.pitchProduct {
+  border: 1.5px solid transparent;
+  border-radius: var(--pitch-radius-control);
+  display: grid;
+  gap: 0.1rem;
+  justify-items: center;
+  padding: 0.35rem 0.15rem 0.4rem;
+  text-align: center;
+}
+
+/*
+ * A photo for what the shop sells today, a drawing for anything else. Both take
+ * the same square. The photos are wide with the cookie in the middle, so their
+ * empty sides are cut off.
+ */
+.pitchProduct .pitchProductImage {
+  aspect-ratio: 1;
+  height: auto;
+  object-fit: cover;
+  transition: transform var(--bakery-motion-normal) var(--bakery-motion-easeEnter);
+  width: min(100%, 3rem);
+}
+
+/* A drawing is given a little air, so it looks the size of a cookie in its photo. */
+.pitchProduct svg.pitchProductImage {
+  padding: 8%;
+}
+
+.pitchProductName {
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.15;
+}
+
+.pitchProduct:has(input:checked) {
+  background: var(--pitch-paper);
+  border-color: var(--pitch-accent);
+}
+
+.pitchProduct:has(input:checked) .pitchProductImage {
+  transform: scale(1.08);
+}
+
+.pitchChoices {
+  display: grid;
+  gap: 0.35rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pitchChoice {
+  align-content: center;
+  background: var(--pitch-paper);
+  border: 1.5px solid var(--pitch-line);
+  border-radius: var(--pitch-radius-control);
+  display: grid;
+  gap: 0.05rem;
+  min-height: 2.75rem;
+  padding: 0.3rem 2rem 0.3rem 0.7rem;
+}
+
+/* A filled dot marks the choice, so it does not rest on color alone. */
+.pitchChoice::after {
+  border: 1.5px solid var(--pitch-line);
+  border-radius: 50%;
+  content: '';
+  height: 0.9rem;
+  position: absolute;
+  right: 0.65rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0.9rem;
+}
+
+.pitchChoice:has(input:checked) {
+  background: color-mix(in srgb, var(--pitch-accent) 7%, var(--pitch-paper));
+  border-color: var(--pitch-accent);
+}
+
+.pitchChoice:has(input:checked)::after {
+  background: var(--pitch-accent);
+  border-color: var(--pitch-accent);
+  box-shadow: inset 0 0 0 2.5px var(--pitch-paper);
+}
+
+/* A compact set: no dot, so the choice is shown by filling the whole chip. */
+
+.pitchChoices--row .pitchChoice {
+  justify-items: center;
+  min-width: 0;
+  padding: 0.3rem 0.2rem;
+  text-align: center;
+}
+
+.pitchChoices--row .pitchChoice::after {
+  content: none;
+}
+
+.pitchChoices--row .pitchChoiceName {
+  font-size: 0.78rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pitchChoices--row .pitchChoice:has(input:checked) {
+  background: var(--pitch-accent);
+  color: var(--pitch-on-accent);
+}
+
+.pitchProduct:has(input:focus-visible),
+.pitchChoice:has(input:focus-visible) {
+  outline: 2px solid var(--pitch-accent);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .pitchProduct:hover,
+  .pitchChoice:hover {
+    border-color: color-mix(in srgb, var(--pitch-accent) 55%, transparent);
+  }
+}
+
+.pitchChoiceName {
+  font-size: 0.86rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pitchChoiceNote {
+  color: var(--pitch-muted);
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+/* "Pick one or more" beside a question: lighter than the question itself. */
+.pitchLabelNote {
+  font-weight: 600;
+  margin-left: 0.25rem;
+}
+
+/*
+ * What a chosen cause gets, under its name: "+25¢" or "+1 coffee". Gold, like
+ * the words that come up out of the pot when it lands.
+ */
+.pitchChoiceGets {
+  color: color-mix(in srgb, var(--bakery-color-cocoa-700) 14%, var(--bakery-color-sun-yellow));
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* Room for that second line in every chip, so choosing one does not move the rest. */
+.pitchScene--order .pitchCauses .pitchChoice {
+  min-height: 2.75rem;
+}
+
+.pitchPromise {
+  color: var(--pitch-muted);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  margin: 0;
+  min-height: 2.7em;
+}
+
+/* The part of the price that goes to the pot. Its coins leave from here. */
+.pitchShare {
+  border-radius: var(--pitch-radius-control);
+  color: var(--pitch-ink);
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  /*
+   * The amount lines up with the words under it. Its gold mark reaches a little
+   * past it on the right and still clears the next word, with no extra space.
+   */
+  margin-inline: -0.2rem 0;
+  padding-inline: 0.2rem;
+}
+
+.pitchShare[data-leaving='true'] {
+  animation: pitchMark 1500ms var(--bakery-motion-easeEnter) both;
+}
+
+.pitchInput {
+  background: var(--pitch-paper);
+  border: 1.5px solid var(--pitch-line);
+  border-radius: var(--pitch-radius-control);
+  color: var(--pitch-ink);
+  display: block;
+  font-size: 1rem;
+  line-height: 1.35;
+  padding: 0.5rem 0.7rem;
+  resize: none;
+  width: 100%;
+}
+
+.pitchInput:focus-visible {
+  border-color: var(--pitch-accent);
+}
+
+.pitchAmountNow {
+  font-family: var(--font-rounded-display);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.pitchRange {
+  --fill: 100%;
+
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+  display: block;
+  height: 1.6rem;
+  margin: 0;
+  width: 100%;
+}
+
+.pitchRange::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--pitch-accent) var(--fill),
+    var(--pitch-soft) var(--fill)
+  );
+  border-radius: var(--bakery-radius-pill);
+  height: 0.55rem;
+}
+
+.pitchRange::-webkit-slider-thumb {
+  appearance: none;
+  background: var(--pitch-paper);
+  border: 3px solid var(--pitch-accent);
+  border-radius: 50%;
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--pitch-ink) 26%, transparent);
+  height: 1.5rem;
+  margin-top: -0.48rem;
+  width: 1.5rem;
+}
+
+.pitchRange::-moz-range-track {
+  background: var(--pitch-soft);
+  border-radius: var(--bakery-radius-pill);
+  height: 0.55rem;
+}
+
+.pitchRange::-moz-range-progress {
+  background: var(--pitch-accent);
+  border-radius: var(--bakery-radius-pill);
+  height: 0.55rem;
+}
+
+.pitchRange::-moz-range-thumb {
+  background: var(--pitch-paper);
+  border: 3px solid var(--pitch-accent);
+  border-radius: 50%;
+  box-sizing: border-box;
+  height: 1.5rem;
+  width: 1.5rem;
+}
+
+.pitchStepper {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+
+.pitchStepper .pitchLabel {
+  margin: 0;
+}
+
+.pitchStepperControls {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+
+.pitchStepperButton {
+  background: var(--pitch-paper);
+  border: 1.5px solid var(--pitch-line);
+  border-radius: var(--pitch-radius-control);
+  color: var(--pitch-ink);
+  cursor: pointer;
+  display: grid;
+  height: 2.25rem;
+  place-items: center;
+  width: 2.25rem;
+}
+
+.pitchStepperButton svg {
+  height: 0.95rem;
+  width: 0.95rem;
+}
+
+.pitchStepperButton:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
+.pitchStepperValue {
+  font-family: var(--font-rounded-display);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  min-width: 3.2rem;
+  text-align: center;
+}
+
+.pitchHelp {
+  color: var(--pitch-muted);
+  font-size: 0.78rem;
+  line-height: 1.3;
+  margin: 0;
+  min-height: 1.3em;
+  text-align: center;
+}
+
+.pitchHelp[role='alert'] {
+  color: var(--pitch-ink);
+  font-weight: 800;
+}
+
+/* ---------- Photo frames ---------- */
+
+.pitchPhotos {
+  display: grid;
+  gap: 0.4rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pitchPhoto {
+  align-content: center;
+  background: var(--pitch-soft);
+  border: 1.5px dashed color-mix(in srgb, var(--pitch-ink) 34%, transparent);
+  border-radius: var(--pitch-radius-control);
+  color: var(--pitch-muted);
+  display: grid;
+  font-size: 0.72rem;
+  font-weight: 700;
+  gap: 0.2rem;
+  justify-items: center;
+  line-height: 1.2;
+  min-height: 3.6rem;
+  min-width: 0;
+  padding: 0.35rem;
+  position: relative;
+  text-align: center;
+}
+
+.pitchPhotoIcon {
+  height: 1.15rem;
+  width: 1.15rem;
+}
+
+.pitchPhoto--add {
+  background: transparent;
+  color: var(--pitch-ink);
+  cursor: pointer;
+  transition: background-color var(--bakery-motion-quick) ease;
+}
+
+@media (hover: hover) {
+  .pitchPhoto--add:hover {
+    background: var(--pitch-soft);
+  }
+}
+
+.pitchPhotoRemove {
+  background: var(--pitch-paper);
+  border: 1px solid var(--pitch-line);
+  border-radius: var(--pitch-radius-control);
+  color: var(--pitch-ink);
+  cursor: pointer;
+  display: grid;
+  height: 1.5rem;
+  place-items: center;
+  position: absolute;
+  right: 0.25rem;
+  top: 0.25rem;
+  width: 1.5rem;
+}
+
+.pitchPhotoRemove svg {
+  height: 0.8rem;
+  width: 0.8rem;
+}
+
+/* On a post, the photos are laid out the way a feed would show them. */
+.pitchPhotos--lg .pitchPhoto {
+  font-size: 0.8rem;
+  min-height: 5.25rem;
+}
+
+.pitchPhotos--lg[data-count='1'] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.pitchPhotos--lg[data-count='1'] .pitchPhoto {
+  min-height: 9rem;
+}
+
+.pitchPhotos--lg[data-count='2'] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.pitchPhotos--lg[data-count='2'] .pitchPhoto {
+  min-height: 8rem;
+}
+
+.pitchPhotos--lg[data-count='3'] {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+.pitchPhotos--lg[data-count='3'] .pitchPhoto:first-child {
+  grid-row: span 2;
+}
+
+/* ---------- Pots ---------- */
+
+.pitchPots {
+  align-items: start;
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pitchPot {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+/*
+ * Pots side by side share their rows, so their names, amounts and level bars
+ * line up even when one pot's list of gifts runs to a second line.
+ */
+.pitchPots > .pitchPot {
+  grid-row: span 5;
+  grid-template-rows: subgrid;
+  row-gap: 0;
+}
+
+/* The pot is a button: pressing it opens the pot. */
+.pitchPotStage {
+  appearance: none;
+  background: none;
+  border: 0;
+  border-radius: var(--pitch-radius-control);
+  color: inherit;
+  cursor: pointer;
+  display: block;
+  font: inherit;
+  padding: 0;
+  position: relative;
+  transform-origin: 50% 92%;
+  transition: transform var(--bakery-motion-normal) var(--bakery-motion-easeEnter);
+  width: min(100%, 12.5rem);
+}
+
+.pitchPotStage:focus-visible {
+  outline: 2px solid var(--pitch-ink);
+  outline-offset: 2px;
+}
+
+/* The volunteer's pot is big, and it is the thing that moves when a post lands. */
+.pitchPot--lg {
+  --pitch-pot-lg: 16rem;
+
+  justify-self: stretch;
+}
+
+/* Its numbers are the point of the page, so they are set to be read across a room. */
+.pitchPot--lg .pitchPotAmount strong {
+  font-size: 2rem;
+}
+
+.pitchPot--lg .pitchPotAmount span,
+.pitchPot--lg .pitchPotGifts {
+  font-size: 0.95rem;
+}
+
+.pitchPot--lg .pitchPotStage {
+  width: min(100%, var(--pitch-pot-lg));
+}
+
+@media (hover: hover) {
+  button.pitchPotStage:hover {
+    transform: translateY(-0.25rem);
+  }
+}
+
+/*
+ * A post takes from the big pot. The pot leans over, and what the post uses
+ * pours out and stands on the ground beside it. Each side keeps a name and a
+ * number under it: what is left in the pot, and what was taken out.
+ */
+.pitchPour {
+  --pour-out: 17rem;
+  --pour-gap: 1.5rem;
+  --pour-art: 5.4rem;
+  --pour-ground: 0.9rem;
+  --pour-fly: calc(620ms * var(--pour-pace, 1));
+
+  display: grid;
+  grid-template-columns: var(--pitch-pot-lg) auto;
+  grid-template-rows: repeat(4, auto);
+  margin-inline: auto;
+  position: relative;
+  width: fit-content;
+}
+
+.pitchPourCol {
+  display: grid;
+  grid-row: span 4;
+  grid-template-rows: subgrid;
+  justify-items: center;
+  min-width: 0;
+}
+
+/* This side opens from nothing, so the pot is seen to make room for it. */
+.pitchPourCol--out {
+  animation: pitchPourOutIn 420ms var(--bakery-motion-easeEnter) both;
+  box-sizing: border-box;
+  padding-left: var(--pour-gap);
+  width: calc(var(--pour-out) + var(--pour-gap));
+}
+
+@keyframes pitchPourOutIn {
+  from {
+    opacity: 0;
+    padding-left: 0;
+    width: 0;
+  }
+}
+
+.pitchPour .pitchPourPot {
+  cursor: default;
+  transition: transform 620ms cubic-bezier(0.3, 0, 0.2, 1);
+}
+
+.pitchPour[data-phase='tip'] .pitchPourPot {
+  animation: pitchPourTip calc(560ms * var(--pour-pace, 1)) cubic-bezier(0.3, 0, 0.2, 1) 160ms both;
+}
+
+.pitchPour[data-phase='pour'] .pitchPourPot {
+  transform: rotate(26deg);
+}
+
+@keyframes pitchPourTip {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(26deg);
+  }
+}
+
+/* What the post took out stands in a row in the middle of its side, on the same ground as the pot. */
+.pitchPourPile {
+  --pot-things-at: var(--pour-fly);
+
+  align-items: flex-end;
+  align-self: end;
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  margin-bottom: var(--pour-ground);
+  min-height: var(--pour-art);
+  width: var(--pour-out);
+}
+
+.pitchPourPile .potThingArt {
+  height: var(--pour-art);
+}
+
+.pitchPourPile[data-things='3'] {
+  --pour-art: 3.9rem;
+
+  gap: 0.6rem;
+}
+
+/* The name of what was taken out is in the bakery's gold, the color of the coins. */
+.pitchPot[data-chosen='true'] .pitchPotName.pitchPourName {
+  background: color-mix(in srgb, var(--bakery-color-cocoa-700) 14%, var(--bakery-color-sun-yellow));
+  color: var(--bakery-color-cocoa-700);
+}
+
+.pitchPour .pitchPotAmount strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* The coins and gifts in the air, from the pot's mouth down to the ground beside it. */
+.pitchPourFlight {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+  z-index: 3;
+}
+
+.pitchPourToken {
+  --wait: calc(var(--i) * var(--pour-step) * var(--pour-pace, 1));
+
+  animation:
+    pitchPourAcross var(--pour-fly) linear var(--wait) both,
+    pitchPourFall var(--pour-fly) cubic-bezier(0.45, 0, 0.9, 0.55) var(--wait) both;
+  left: 0;
+  margin: -0.72rem 0 0 -0.72rem;
+  position: absolute;
+  top: 0;
+}
+
+.pitchPourGift {
+  display: block;
+  height: 2.1rem;
+  margin: -0.3rem 0 0 -0.3rem;
+  width: 2.1rem;
+}
+
+@keyframes pitchPourAcross {
+  from {
+    left: calc(var(--pitch-pot-lg) * 0.88);
+  }
+
+  to {
+    left: calc(
+      var(--pitch-pot-lg) + var(--pour-gap) + var(--pour-out) / 2 + var(--dx) * var(--pour-out) *
+        0.07
+    );
+  }
+}
+
+@keyframes pitchPourFall {
+  0% {
+    opacity: 0;
+    top: calc(var(--pitch-pot-lg) * 0.3);
+  }
+
+  14%,
+  88% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    top: calc(var(--pitch-pot-lg) * 0.9);
+  }
+}
+
+/* One line under the pots that says they open. */
+.pitchPotsHint {
+  color: var(--pitch-muted);
+  font-size: 0.8rem;
+  grid-column: 1 / -1;
+  line-height: 1.3;
+  margin: 0;
+  text-align: center;
+}
+
+.pitchPotName {
+  border-radius: var(--pitch-radius-control);
+  font-family: var(--font-rounded-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0.15rem 0 0;
+  overflow-wrap: break-word;
+  padding: 0.15rem 0.6rem;
+  transition:
+    background-color var(--bakery-motion-normal) ease,
+    color var(--bakery-motion-normal) ease;
+}
+
+.pitchPot[data-chosen='true'] .pitchPotName {
+  background: var(--pitch-accent);
+  color: var(--pitch-on-accent);
+}
+
+/* The amount is the big thing. The words under it say which amount it is. */
+.pitchPotAmount {
+  display: grid;
+  line-height: 1.15;
+  margin: 0.25rem 0 0;
+}
+
+.pitchPotAmount strong {
+  font-family: var(--font-rounded-display);
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+.pitchPotAmount strong {
+  border-radius: var(--pitch-radius-control);
+  justify-self: center;
+  padding-inline: 0.35rem;
+}
+
+.pitchPotAmount span,
+.pitchPotGifts {
+  color: var(--pitch-muted);
+  font-size: 0.78rem;
+}
+
+/* A number that has just changed is marked in gold for a moment, so the eye finds it. */
+.pitchPotAmount strong[data-changed='true'],
+.pitchPotGifts[data-changed='true']:not(:empty) {
+  animation: pitchMark 2600ms var(--bakery-motion-easeEnter) both;
+}
+
+@keyframes pitchMark {
+  0% {
+    background: transparent;
+    box-shadow: 0 0 0 0.2rem transparent;
+    transform: scale(1);
+  }
+
+  10% {
+    background: var(--bakery-color-sun-yellow);
+    box-shadow: 0 0 0 0.2rem var(--bakery-color-sun-yellow);
+    color: var(--bakery-color-cocoa-700);
+    transform: scale(1.18);
+  }
+
+  20%,
+  80% {
+    background: var(--bakery-color-sun-yellow);
+    box-shadow: 0 0 0 0.2rem var(--bakery-color-sun-yellow);
+    color: var(--bakery-color-cocoa-700);
+    transform: scale(1);
+  }
+
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 0.2rem transparent;
+    transform: scale(1);
+  }
+}
+
+.pitchPotGifts {
+  border-radius: var(--bakery-radius-sm);
+  line-height: 1.3;
+  margin: 0.1rem 0 0;
+  min-height: 1.3em;
+}
+
+/* ---------- A pot's level ---------- */
+
+.pitchLevel {
+  border-top: 1px solid var(--pitch-line);
+  display: grid;
+  gap: 0.22rem;
+  margin-top: 0.5rem;
+  padding-top: 0.45rem;
+  text-align: left;
+  width: min(100%, 13.5rem);
+}
+
+.pitchPot--lg .pitchLevel {
+  width: min(100%, 16rem);
+}
+
+.pitchLevelRow {
+  align-items: baseline;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+  justify-content: space-between;
+  margin: 0;
+}
+
+.pitchLevelName {
+  font-family: var(--font-rounded-display);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.pitchLevelGo,
+.pitchLevelTotal {
+  color: var(--pitch-muted);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.pitchLevelBar {
+  background: var(--pitch-line);
+  border-radius: var(--bakery-radius-pill);
+  height: 0.5rem;
+  overflow: hidden;
+}
+
+/* The bar fills in the bakery's gold, the color of the coins in the pot. */
+.pitchLevelFill {
+  background: color-mix(in srgb, var(--bakery-color-cocoa-700) 18%, var(--bakery-color-sun-yellow));
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  transform: scaleX(var(--progress, 0));
+  transform-origin: 0 50%;
+  transition: transform 600ms var(--bakery-motion-easeEnter) 60ms;
+}
+
+/* A pot that just reached a level: stars fly out of it. Nothing is written on the pot. */
+.pitchLevelUp {
+  inset: 0;
+  pointer-events: none;
+  position: absolute;
+}
+
+.pitchLevelUp i {
+  animation: pitchLevelStar 1000ms cubic-bezier(0.16, 1, 0.3, 1) 140ms both;
+  background: var(--bakery-color-sun-yellow);
+  clip-path: polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%);
+  height: 0.9rem;
+  left: calc(50% - 0.45rem);
+  position: absolute;
+  top: calc(45% - 0.45rem);
+  width: 0.9rem;
+}
+
+/* The level written under the pot is marked in gold for a moment when it goes up. */
+.pitchLevelName[data-new='true'] {
+  animation: pitchLevelNew 2800ms var(--bakery-motion-easeEnter) 140ms both;
+  border-radius: var(--pitch-radius-control);
+  transform-origin: 0 50%;
+}
+
+@keyframes pitchLevelNew {
+  0% {
+    background: transparent;
+    box-shadow: 0 0 0 0.3rem transparent;
+    transform: scale(1);
+  }
+
+  10% {
+    background: var(--bakery-color-sun-yellow);
+    box-shadow: 0 0 0 0.3rem var(--bakery-color-sun-yellow);
+    color: var(--bakery-color-cocoa-700);
+    transform: scale(1.22);
+  }
+
+  20%,
+  82% {
+    background: var(--bakery-color-sun-yellow);
+    box-shadow: 0 0 0 0.3rem var(--bakery-color-sun-yellow);
+    color: var(--bakery-color-cocoa-700);
+    transform: scale(1);
+  }
+
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 0.3rem transparent;
+    transform: scale(1);
+  }
+}
+
+@keyframes pitchLevelStar {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(0) scale(0.3);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(var(--turn)) translateY(calc(var(--pitch-burst, 6.5rem) * -1)) scale(1.15);
+  }
+}
+
+/*
+ * What an order throws into its pot. `dropIntoPot` moves it along its road and
+ * turns it over; this only gives it a size and a place to start from.
+ */
+.pitchDrop {
+  height: 1.7rem;
+  left: 0;
+  margin: -0.85rem 0 0 -0.85rem;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 1.7rem;
+  z-index: 60;
+}
+
+.pitchDrop .pitchTokenCoin {
+  box-shadow:
+    inset 0 0 0 2px color-mix(in srgb, white 55%, var(--bakery-color-sun-yellow)),
+    0 0.2rem 0.35rem color-mix(in srgb, var(--bakery-color-cocoa-700) 26%, transparent);
+  font-size: 0.98rem;
+  height: 100%;
+  width: 100%;
+}
+
+/* A gift goes in as a copy of its own picture: the cookie's photo, the drawn coffee. */
+.pitchDrop--gift {
+  height: 2.7rem;
+  margin: -1.35rem 0 0 -1.35rem;
+  width: 2.7rem;
+}
+
+.pitchDrop--gift .pitchTokenGift {
+  height: 100%;
+  margin: 0;
+  width: 100%;
+}
+
+/* What went in, said over the pot's mouth: "+50¢". */
+.pitchDropPlus {
+  background: color-mix(in srgb, var(--bakery-color-cocoa-700) 14%, var(--bakery-color-sun-yellow));
+  border-radius: var(--pitch-radius-control);
+  color: var(--bakery-color-cocoa-700);
+  font-family: var(--font-rounded-display);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  left: 0;
+  line-height: 1;
+  padding: 0.32rem 0.5rem;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  z-index: 61;
+}
+
+/* The pot gives a little under each coin, from its foot. */
+.pitchPotStage .potArt {
+  transform-origin: 50% 94%;
+}
+
+/* A coin seen face on: a rim, a raised ring and a dollar sign, so it is not taken for a ball. */
+.pitchTokenCoin {
+  align-items: center;
+  background: var(--bakery-color-sun-yellow);
+  border: 2px solid
+    color-mix(in srgb, var(--bakery-color-cocoa-700) 42%, var(--bakery-color-sun-yellow));
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px color-mix(in srgb, white 55%, var(--bakery-color-sun-yellow));
+  color: color-mix(in srgb, var(--bakery-color-cocoa-700) 72%, var(--bakery-color-sun-yellow));
+  display: flex;
+  font-family: var(--font-rounded-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  height: 1.45rem;
+  justify-content: center;
+  line-height: 1;
+  width: 1.45rem;
+}
+
+.pitchTokenCoin::before {
+  content: '$';
+}
+
+/* A gift flies as a small copy of its own picture: the cookie's photo, the drawn coffee. */
+.pitchTokenGift {
+  display: block;
+  height: 2rem;
+  margin: -0.4rem 0 0 -0.4rem;
+  width: 2rem;
+}
+
+.pitchTokenGift > * {
+  display: block;
+  height: 100%;
+  object-fit: cover;
+  width: 100%;
+}
+
+/* ---------- Slide 1: order ---------- */
+
+.pitchReceipt {
+  display: grid;
+  gap: 0.6rem;
+  padding-block: 0.4rem;
+}
+
+.pitchReceiptTitle {
+  align-items: center;
+  display: flex;
+  font-family: var(--font-rounded-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  gap: 0.5rem;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.pitchReceiptCheck {
+  background: var(--pitch-accent);
+  border-radius: 50%;
+  color: var(--pitch-on-accent);
+  flex: none;
+  height: 1.6rem;
+  padding: 0.25rem;
+  width: 1.6rem;
+}
+
+.pitchReceiptBody {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+/* What the volunteer wrote, set off from the lines about it. */
+.pitchReceiptQuote {
+  border-left: 3px solid var(--pitch-accent);
+  font-family: var(--font-rounded-display);
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.3;
+  margin: 0;
+  padding-left: 0.7rem;
+}
+
+.pitchReceiptActions {
+  display: grid;
+  gap: 0.4rem;
+  margin-top: 0.3rem;
+}
+
+/* ---------- Slide 2: drop-off ---------- */
+
+.pitchComposeHead,
+.pitchPostHead,
+.pitchProfileHead {
+  align-items: center;
+  display: flex;
+  gap: 0.7rem;
+}
+
+.pitchLine {
+  align-items: center;
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+}
+
+.pitchLineBody {
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.pitchLineTitle {
+  font-family: var(--font-rounded-display);
+  font-size: 1.35rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.pitchLineNote {
+  font-size: 0.95rem;
+  line-height: 1.45;
+  margin: 0;
+  max-width: 26rem;
+  min-height: 2.9em;
+}
+
+.pitchLineBody .pitchPotsHint {
+  text-align: inherit;
+}
+
+/* ---------- A pot opened to show what is inside ---------- */
+
+/*
+ * On the volunteer's page the pot opens where it stands: the slide has the
+ * room, so nothing covers the page. Its halves are the size of the whole pot.
+ */
+.pitchPotOpened {
+  row-gap: 0.45rem;
+}
+
+.pitchPotOpenedArt {
+  cursor: pointer;
+  width: min(100%, 38rem);
+}
+
+/* With less in the pot, its halves stand closer, so it still reads as one pot pulled apart. */
+.pitchPotOpenedArt[data-things='0'],
+.pitchPotOpenedArt[data-things='1'] {
+  width: min(100%, 27rem);
+}
+
+.pitchPotOpenedArt[data-things='2'] {
+  width: min(100%, 32rem);
+}
+
+.pitchPotOpenedArt .potOpen {
+  --pot-half: calc(var(--pitch-pot-lg) / 2);
+
+  padding: 0;
+}
+
+.pitchPop {
+  align-items: center;
+  animation: pitchPopFade 200ms ease-out both;
+  background: color-mix(in srgb, black 46%, transparent);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 1rem;
+  position: fixed;
+  z-index: 70;
+}
+
+.pitchPopCard {
+  animation: pitchPopIn 260ms var(--bakery-motion-easeEnter) both;
+  background: var(--pitch-card);
+  border: 1px solid var(--pitch-line);
+  border-radius: var(--pitch-radius-card);
+  box-shadow: var(--bakery-shadow-raisedSoft);
+  color: var(--pitch-ink);
+  display: grid;
+  gap: 0.5rem;
+  max-height: 100%;
+  overflow: hidden auto;
+  padding: 0.9rem 1rem 1.1rem;
+  width: min(100%, 37rem);
+}
+
+.pitchPopHead {
+  align-items: center;
+  display: flex;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+
+.pitchPopTitle {
+  font-family: var(--font-rounded-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+}
+
+@keyframes pitchPopFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pitchPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem) scale(0.96);
+  }
+}
+
+/*
+ * The pot is drawn as two halves with what it holds between them. The halves
+ * start together as one whole pot in the middle, rock once, then swing apart.
+ * `cqw` is the width of this box, so "the middle" needs no measuring.
+ */
+.potOpen {
+  --pot-half: 5.4rem;
+  --pot-things-at: 720ms;
+
+  align-items: end;
+  container-type: inline-size;
+  display: grid;
+  gap: 0.25rem;
+  grid-template-columns: var(--pot-half) minmax(0, 1fr) var(--pot-half);
+  padding: 1.25rem 1rem 0.25rem;
+}
+
+/* Once the pot is open, what turns up in it does not wait for the halves again. */
+.potOpen[data-opened='true'] {
+  --pot-things-at: 0ms;
+}
+
+.potOpenHalf {
+  display: block;
+  position: relative;
+}
+
+/* Each half stands on its own soft shadow. */
+.potOpenHalf::after {
+  background: color-mix(in srgb, black 15%, transparent);
+  border-radius: 50%;
+  bottom: 4%;
+  content: '';
+  height: 0.5rem;
+  inset-inline: 6%;
+  position: absolute;
+  z-index: -1;
+}
+
+.potOpenHalf[data-side='left'] {
+  animation: potHalfLeft 1000ms linear both;
+  transform-origin: 100% 100%;
+}
+
+.potOpenHalf[data-side='right'] {
+  animation: potHalfRight 1000ms linear both;
+  transform-origin: 0% 100%;
+}
+
+@keyframes potHalfLeft {
+  0%,
+  12% {
+    transform: translateX(calc(50cqw - 100%)) rotate(0deg);
+  }
+
+  22% {
+    transform: translateX(calc(50cqw - 100%)) rotate(-3deg);
+  }
+
+  32% {
+    transform: translateX(calc(50cqw - 100%)) rotate(2.4deg);
+  }
+
+  42% {
+    animation-timing-function: cubic-bezier(0.3, 1.35, 0.5, 1);
+    transform: translateX(calc(50cqw - 100%)) rotate(0deg);
+  }
+
+  100% {
+    transform: translateX(0) rotate(-6deg);
+  }
+}
+
+@keyframes potHalfRight {
+  0%,
+  12% {
+    transform: translateX(calc(100% - 50cqw)) rotate(0deg);
+  }
+
+  22% {
+    transform: translateX(calc(100% - 50cqw)) rotate(-3deg);
+  }
+
+  32% {
+    transform: translateX(calc(100% - 50cqw)) rotate(2.4deg);
+  }
+
+  42% {
+    animation-timing-function: cubic-bezier(0.3, 1.35, 0.5, 1);
+    transform: translateX(calc(100% - 50cqw)) rotate(0deg);
+  }
+
+  100% {
+    transform: translateX(0) rotate(6deg);
+  }
+}
+
+/* The cut side of each half only shows once the halves start to part. */
+.potOpenHalf .potCut {
+  animation: pitchPopFade 160ms linear 420ms both;
+}
+
+/*
+ * What the pot holds, one thing to a line: its picture, how many, and what that
+ * number is. On a wide pop-up they stand side by side instead (below).
+ */
+.potThings {
+  align-self: center;
+  display: grid;
+  gap: 0.7rem;
+  list-style: none;
+  margin: 0;
+  min-width: 0;
+  padding: 0 0.25rem 0.6rem;
+}
+
+.potThing {
+  align-items: center;
+  animation: potThingIn 420ms var(--bakery-motion-easeEnter) both;
+  animation-delay: calc(var(--pot-things-at) + var(--at, 0) * 130ms);
+  column-gap: 0.5rem;
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr);
+  text-align: left;
+}
+
+.potThing .potThingArt {
+  grid-row: span 2;
+  height: 2rem;
+  justify-self: center;
+  max-width: 100%;
+}
+
+.potThing[data-leaving='true'] {
+  animation: potThingOut 560ms ease-in both;
+}
+
+.potThing--none {
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+}
+
+.potThingCount {
+  align-self: end;
+  animation: potCountIn 320ms var(--bakery-motion-easeEnter) both;
+  font-family: var(--font-rounded-display);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.15;
+  transform-origin: 0 50%;
+}
+
+.potThingNote {
+  align-self: start;
+  color: var(--pitch-muted);
+  font-size: 0.78rem;
+  line-height: 1.25;
+}
+
+/* With room, the things stand in one row on the ground between the halves, each over its own label. */
+@container (min-width: 30rem) {
+  .potThings {
+    align-self: end;
+    gap: 0.4rem;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    padding-inline: 0;
+  }
+
+  .potThing {
+    align-content: start;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    text-align: center;
+  }
+
+  .potThing .potThingArt {
+    grid-row: auto;
+    height: 3.6rem;
+  }
+
+  .potThingCount {
+    font-size: 1.1rem;
+    margin-top: 0.3rem;
+    transform-origin: 50% 50%;
+  }
+
+  .potThing--none {
+    padding-bottom: 2.4rem;
+  }
+
+  /* In place there is more room, so what the pot holds is drawn larger. */
+  .pitchPotOpenedArt .potThing .potThingArt {
+    height: 4.8rem;
+  }
+
+  .pitchPotOpenedArt .potThingCount {
+    font-size: 1.4rem;
+  }
+
+  .pitchPotOpenedArt .potThingNote {
+    font-size: 0.9rem;
+  }
+}
+
+@keyframes potThingIn {
+  from {
+    opacity: 0;
+    transform: translateY(0.6rem);
+  }
+}
+
+/* Something a post used lifts out of the pot and is gone. */
+@keyframes potThingOut {
+  to {
+    opacity: 0;
+    transform: translateY(-1.75rem) scale(0.85);
+  }
+}
+
+@keyframes potCountIn {
+  from {
+    transform: scale(1.25);
+  }
+}
+
+/* ---------- Play's guide: a ring that moves to what to look at ---------- */
+
+.pitchGuide {
+  border: 0.25rem solid var(--pitch-accent);
+  border-radius: 50%;
+  box-sizing: border-box;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  transition:
+    opacity 260ms ease,
+    border-radius 300ms ease;
+  z-index: 4;
+}
+
+.pitchGuide[data-on='true'] {
+  opacity: 1;
+}
+
+.pitchGuide[data-shape='pill'] {
+  border-radius: calc(var(--pitch-radius-control) + 0.7rem);
+}
+
+.pitchGuide[data-shape='box'] {
+  border-radius: calc(var(--pitch-radius-card) + 0.5rem);
+}
+
+/* A gold glow pops once each time the ring lands, then breathes while it waits. */
+.pitchGuideGlow {
+  animation:
+    pitchGuideLand 520ms var(--bakery-motion-easeEnter) both,
+    pitchGuideBreathe 1600ms ease-in-out 520ms infinite;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--bakery-color-sun-yellow) 75%, transparent);
+  inset: -0.25rem;
+  position: absolute;
+}
+
+@keyframes pitchGuideLand {
+  from {
+    opacity: 0;
+    transform: scale(1.2);
+  }
+}
+
+@keyframes pitchGuideBreathe {
+  50% {
+    box-shadow: 0 0 0 0.75rem color-mix(in srgb, var(--bakery-color-sun-yellow) 30%, transparent);
+  }
+}
+
+/* ---------- Slide 3: the message ---------- */
+
+.pitchPostBy {
+  font-family: var(--font-rounded-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.pitchPostHeadline {
+  font-family: var(--font-rounded-display);
+  font-size: 1.3rem;
+  font-weight: 800;
+  line-height: 1.25;
+  margin: 0;
+  text-wrap: balance;
+}
+
+.pitchPostUsed,
+.pitchPostTold {
+  font-size: 0.88rem;
+  line-height: 1.4;
+  margin: 0;
+}
+
+.pitchPostUsed {
+  color: var(--pitch-muted);
+}
+
+.pitchPostTold {
+  font-weight: 700;
+}
+
+.pitchPhones {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.pitchPhone {
+  display: grid;
+  gap: 0.45rem;
+  min-width: 0;
+}
+
+.pitchPhoneHead {
+  align-items: center;
+  display: flex;
+  gap: 0.4rem;
+}
+
+.pitchPhoneOwner {
+  font-family: var(--font-rounded-display);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.pitchDevice {
+  align-content: start;
+  background: linear-gradient(
+    165deg,
+    color-mix(in srgb, var(--scene-meadow) 34%, var(--pitch-paper)),
+    color-mix(in srgb, var(--bakery-color-blossom-petal) 26%, var(--pitch-paper))
+  );
+  border: 3px solid var(--pitch-ink);
+  border-radius: 1.6rem;
+  display: grid;
+  gap: 0.5rem;
+  justify-items: center;
+  overflow: hidden;
+  padding: 0.55rem 0.55rem 0.8rem;
+}
+
+.pitchDeviceIsland {
+  background: var(--pitch-ink);
+  border-radius: var(--bakery-radius-pill);
+  height: 0.8rem;
+  width: 3.2rem;
+}
+
+.pitchDeviceDay {
+  color: var(--pitch-ink);
+  font-family: var(--font-rounded-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.pitchBanner {
+  animation: pitchBannerIn 520ms var(--bakery-motion-easeEnter) both;
+  animation-delay: calc(450ms + var(--order, 0) * 380ms);
+  background: color-mix(in srgb, var(--pitch-paper) 90%, transparent);
+  border: 0;
+  border-radius: 1.05rem;
+  box-shadow: var(--bakery-shadow-raisedSoft);
+  color: var(--pitch-ink);
+  cursor: pointer;
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.65rem 0.7rem;
+  text-align: left;
+  width: 100%;
+}
+
+@keyframes pitchBannerIn {
+  from {
+    opacity: 0;
+    transform: translateY(-120%);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.pitchBannerApp {
+  align-items: center;
+  color: var(--pitch-muted);
+  display: flex;
+  font-size: 0.72rem;
+  font-weight: 700;
+  gap: 0.35rem;
+}
+
+.pitchBannerLogo {
+  border-radius: 0.3rem;
+  height: 1.1rem;
+  width: 1.1rem;
+}
+
+.pitchBannerWhen {
+  margin-left: auto;
+}
+
+.pitchBannerTitle {
+  font-family: var(--font-rounded-display);
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pitchBannerBody {
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.pitchBannerOpen {
+  font-size: 0.78rem;
+  font-weight: 800;
+  margin-top: 0.15rem;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+/* Under the phones: who got no message, and why. */
+.pitchPhonesNote {
+  color: var(--pitch-muted);
+  font-size: 0.9rem;
+  grid-column: 1 / -1;
+  line-height: 1.35;
+  margin: 0;
+}
+
+/* ---------- Slide 4: my giving ---------- */
+
+.pitchProfileName {
+  font-family: var(--font-rounded-display);
+  font-weight: 800;
+  font-size: 1.3rem;
+  line-height: 1.15;
+  margin: 0;
+}
+
+/* What the customer's orders gave in all, then one bar for where that money is now. */
+.pitchGiven {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.pitchGivenLine {
+  display: grid;
+  font-size: 0.92rem;
+  gap: 0.1rem;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.pitchGivenLine strong {
+  font-family: var(--font-rounded-display);
+  font-size: 2.1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+  line-height: 1.05;
+}
+
+.pitchGivenBar {
+  display: flex;
+  gap: 3px;
+  height: 0.85rem;
+}
+
+.pitchGivenBar span {
+  border-radius: calc(var(--pitch-radius-control) / 2);
+  min-width: 0.5rem;
+}
+
+/* Used money is the dark of the buttons. Money still in a pot is the gold of the coins. */
+.pitchGivenBar [data-part='used'],
+.pitchGivenKey [data-part='used']::before {
+  background: var(--pitch-accent);
+}
+
+.pitchGivenBar [data-part='waiting'],
+.pitchGivenKey [data-part='waiting']::before {
+  background: color-mix(in srgb, var(--bakery-color-cocoa-700) 14%, var(--bakery-color-sun-yellow));
+}
+
+.pitchGivenKey {
+  color: var(--pitch-muted);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.82rem;
+  gap: 0.2rem 0.9rem;
+  justify-content: space-between;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.pitchGivenKey span::before {
+  border-radius: 2px;
+  content: '';
+  display: inline-block;
+  height: 0.6rem;
+  margin-right: 0.35rem;
+  width: 0.6rem;
+}
+
+.pitchGivenKey strong {
+  color: var(--pitch-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 800;
+}
+
+/* A part of the profile with its own small heading. */
+.pitchProfileBlock {
+  border-top: 1px solid var(--pitch-line);
+  padding-top: 0.55rem;
+}
+
+.pitchGiftRows {
+  display: grid;
+  gap: 0.2rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pitchGiftRow {
+  align-items: center;
+  column-gap: 0.5rem;
+  display: grid;
+  font-size: 0.88rem;
+  font-weight: 700;
+  grid-template-columns: 1.6rem auto minmax(0, 1fr);
+  line-height: 1.25;
+}
+
+.pitchGiftRowIcon {
+  height: 1.6rem;
+  width: 1.6rem;
+}
+
+.pitchGiftRowNote {
+  color: var(--pitch-muted);
+  font-size: 0.8rem;
+  font-weight: 400;
+  text-align: right;
+}
+
+/* Each pot the customer gave to, drawn as it stands today. */
+.pitchMyPots {
+  display: grid;
+  gap: 0.6rem 0.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pitchMyPot {
+  align-content: start;
+  display: grid;
+  gap: 0.1rem;
+  justify-items: center;
+  text-align: center;
+}
+
+.pitchMyPotArt {
+  display: block;
+  width: 4.2rem;
+}
+
+.pitchMyPotName {
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.pitchMyPotNote {
+  color: var(--pitch-muted);
+  font-size: 0.76rem;
+  line-height: 1.25;
+}
+
+.pitchProfileAgain {
+  justify-self: start;
+}
+
+.pitchFeed {
+  align-content: start;
+  display: grid;
+  gap: 0.7rem;
+  justify-items: start;
+  min-width: 0;
+}
+
+.pitchFeedTitle {
+  font-family: var(--font-rounded-display);
+  font-size: 1.25rem;
+  font-weight: 800;
+  line-height: 1.2;
+  margin: 0;
+}
+
+/* What the orders did, newest first. Each one starts with the pot that paid for it, on one line down the side. */
+.pitchTimeline {
+  display: grid;
+  gap: 0.7rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+}
+
+.pitchTimeline:empty {
+  display: none;
+}
+
+.pitchTimelineItem {
+  --timeline-pot: 3.1rem;
+
+  align-items: start;
+  column-gap: 0.7rem;
+  display: grid;
+  grid-template-columns: var(--timeline-pot) minmax(0, 1fr);
+  position: relative;
+}
+
+.pitchTimelineItem:not(:last-child)::before {
+  background: var(--pitch-line);
+  bottom: -0.7rem;
+  content: '';
+  left: calc(var(--timeline-pot) / 2 - 1px);
+  position: absolute;
+  top: var(--timeline-from, calc(var(--timeline-pot) * 1.2 + 0.3rem));
+  width: 2px;
+}
+
+/* What is still in a pot comes first, marked in the gold of the bar's waiting part. */
+.pitchTimelineItem--next {
+  --timeline-from: calc(50% + 0.95rem);
+
+  align-items: center;
+}
+
+.pitchTimelineDot {
+  background: color-mix(in srgb, var(--bakery-color-cocoa-700) 14%, var(--bakery-color-sun-yellow));
+  border-radius: 50%;
+  height: 1.1rem;
+  justify-self: center;
+  width: 1.1rem;
+}
+
+.pitchNext {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.pitchNextLine {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  margin: 0;
+}
+
+.pitchNextLine strong {
+  font-family: var(--font-rounded-display);
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.pitchTimelinePot {
+  display: block;
+  margin-top: 0.3rem;
+  width: var(--timeline-pot);
+}
+
+.pitchStory {
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.pitchStoryBody {
+  align-content: start;
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.pitchStoryHeadline {
+  font-family: var(--font-rounded-display);
+  font-weight: 800;
+  font-size: 1.08rem;
+  line-height: 1.25;
+  margin: 0;
+}
+
+/* Which of the customer's orders it drew on: a coin for money, the gift's own picture for a gift. */
+.pitchParts {
+  display: grid;
+  gap: 0.2rem;
+  list-style: none;
+  margin: 0.1rem 0 0;
+  padding: 0;
+}
+
+.pitchPart {
+  align-items: center;
+  column-gap: 0.45rem;
+  display: grid;
+  font-size: 0.86rem;
+  font-weight: 700;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  line-height: 1.3;
+}
+
+.pitchPartCoin {
+  border-width: 1.5px;
+  box-shadow: none;
+  font-size: 0.6rem;
+  height: 1.05rem;
+  justify-self: center;
+  width: 1.05rem;
+}
+
+.pitchPartGift {
+  height: 1.35rem;
+  width: 1.35rem;
+}
+
+.pitchEmpty {
+  color: var(--pitch-muted);
+  font-size: 0.86rem;
+  line-height: 1.45;
+  margin: 0;
+}
+
+.pitchSample {
+  color: var(--pitch-muted);
+  font-size: 0.78rem;
+  margin: 0;
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 47.99rem) {
+  .pitchIntro {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pitchIntroText {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .pitchScenery {
+    justify-self: end;
+  }
+
+  /*
+   * The controls stay stuck to the top of a phone. A band of the page's own
+   * colour sits behind them, so the slide scrolls out of sight under the
+   * controls and no cut-off line shows around the pill.
+   */
+  .pitchBar {
+    background: none;
+    border-color: transparent;
+    box-shadow: none;
+    gap: 0.3rem;
+  }
+
+  .pitchBar::before,
+  .pitchBar::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+  }
+
+  .pitchBar::before {
+    background: var(--pitch-bg);
+    inset: -0.6rem -1rem 0;
+  }
+
+  .pitchBar::after {
+    background: var(--pitch-card);
+    border: 1px solid var(--pitch-line);
+    border-radius: inherit;
+    box-shadow: var(--bakery-shadow-raisedSoft);
+    inset: -1px;
+  }
+
+  /* Play becomes a round button, and only the slide being shown is named. */
+  .pitchPlay.bakeryAction {
+    flex: none;
+    height: 2.75rem;
+    padding: 0;
+    width: 2.75rem;
+  }
+
+  .pitchPlay .bakeryActionContent,
+  .pitchStep:not([aria-current='step']) .pitchStepName {
+    clip-path: inset(50%);
+    height: 1px;
+    overflow: hidden;
+    position: absolute;
+    white-space: nowrap;
+    width: 1px;
+  }
+
+  .pitchStep {
+    gap: 0.35rem;
+    padding: 0.3rem;
+  }
+
+  .pitchStep[aria-current='step'] {
+    padding-right: 0.7rem;
+  }
+
+  .pitchBarEnd .pitchRound:not(:last-child) {
+    display: none;
+  }
+
+  /* Six pots do not fit across a phone with their levels, so they sit two by two. */
+  .pitchPots {
+    gap: 1rem 0.6rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pitchPot--md .pitchPotStage {
+    width: min(100%, 8rem);
+  }
+
+  /* The stars of a level-up stay inside a phone's width. */
+  .pitchLevelUp {
+    --pitch-burst: 4.5rem;
+  }
+
+  .pitchPot--lg {
+    --pitch-pot-lg: 9.5rem;
+  }
+
+  .pitchPot--lg .pitchPotAmount strong {
+    font-size: 1.6rem;
+  }
+
+  .pitchPot--lg .pitchPotAmount span,
+  .pitchPot--lg .pitchPotGifts {
+    font-size: 0.82rem;
+  }
+
+  .pitchPour {
+    --pour-out: 8.5rem;
+    --pour-gap: 0.5rem;
+    --pour-art: 3rem;
+    --pour-ground: 0.5rem;
+  }
+
+  .pitchPourPile {
+    gap: 0.5rem;
+  }
+
+  .pitchPourPile[data-things='3'] {
+    --pour-art: 2.1rem;
+
+    gap: 0.3rem;
+  }
+
+  /* The opened pot's halves are smaller on a phone, so what it holds has room between them. */
+  .pitchPopCard {
+    padding-inline: 0.75rem;
+  }
+
+  .potOpen {
+    --pot-half: 3.4rem;
+
+    padding-inline: 0.25rem;
+  }
+
+  .pitchPot--lg .pitchLevel {
+    width: min(100%, 14rem);
+  }
+
+  /* When the page scrolls one of these to the top of a phone, it stops below the slide controls. */
+  .pitchSlideHead,
+  .pitchPots,
+  .pitchLine {
+    scroll-margin-top: 4.6rem;
+  }
+
+  /* A pot an order is about to land in stops lower, so its coins are seen falling in from above it. */
+  .pitchPots .pitchPot {
+    scroll-margin-top: 9rem;
+  }
+
+  .pitchStory .pitchPhotos {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The narrowest phones: the four steps and two round buttons only just fit. */
+@media (max-width: 24rem) {
+  .pitchBar {
+    gap: 0.2rem;
+    padding: 0.3rem;
+  }
+
+  .pitchSteps {
+    gap: 0;
+  }
+
+  .pitchStep {
+    font-size: 0.82rem;
+    gap: 0.3rem;
+    padding: 0.3rem 0.15rem;
+  }
+
+  .pitchStep[aria-current='step'] {
+    padding-right: 0.55rem;
+  }
+}
+
+/* ---------- Wide screens ---------- */
+
+@media (min-width: 48rem) {
+  .pitchChoices--row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pitchPhones {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .pitchDevice {
+    /* Only the top of each phone is drawn. */
+    border-bottom: 0;
+    border-radius: 1.6rem 1.6rem 0 0;
+    mask-image: linear-gradient(to bottom, black calc(100% - 3rem), transparent);
+    min-height: 25rem;
+    padding-bottom: 3.5rem;
+  }
+
+  /* A story's photos stand to its right, in one row. */
+  .pitchStory {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pitchStory .pitchPhotos {
+    align-content: start;
+    grid-auto-columns: 6.4rem;
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+
+  .pitchStory .pitchPhoto {
+    min-height: 4.6rem;
+  }
+}
+
+@media (min-width: 64rem) {
+  .pitchPage {
+    padding-block: 0.5rem 1rem;
+  }
+
+  .pitchSlide {
+    margin-top: 0.75rem;
+  }
+
+  .pitchScene {
+    align-items: start;
+  }
+
+  .pitchScene--order {
+    grid-template-columns: minmax(0, 1.2fr) minmax(22rem, 26rem);
+  }
+
+  .pitchScene--order .pitchPots {
+    align-self: center;
+    gap: 1rem;
+  }
+
+  /* The order card is the tallest thing on a projector, so it is set a little tighter there. */
+  .pitchScene--order .pitchCard {
+    gap: 0.5rem;
+  }
+
+  .pitchScene--order .pitchChoice {
+    min-height: 2.5rem;
+  }
+
+  .pitchProduct .pitchProductImage {
+    width: min(100%, 2.6rem);
+  }
+
+  .pitchScene--drop-off {
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 29rem);
+  }
+
+  .pitchScene--drop-off .pitchLine {
+    align-self: center;
+  }
+
+  /* The volunteer's form has six causes to choose from, so it is set tighter on a projector. */
+  .pitchScene--drop-off .pitchCard {
+    gap: 0.5rem;
+    padding-block: 0.75rem;
+  }
+
+  .pitchScene--drop-off .pitchChoice {
+    min-height: 2.25rem;
+  }
+
+  .pitchScene--drop-off .pitchPhoto {
+    min-height: 3rem;
+  }
+
+  .pitchScene--message {
+    grid-template-columns: minmax(19rem, 24rem) minmax(0, 1fr);
+  }
+
+  .pitchScene--giving {
+    grid-template-columns: minmax(19rem, 23rem) minmax(0, 1fr);
+  }
+
+  .pitchScene--giving .pitchProfile {
+    gap: 0.55rem;
+  }
+}
+
+/* A projector or a laptop: the six pots stand in one row, like a shelf. */
+@media (min-width: 75rem) {
+  .pitchScene--order {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+  }
+
+  /* The row hangs from the top, so it stays put when the order card turns into a shorter receipt. */
+  .pitchScene--order .pitchPots {
+    align-self: start;
+    gap: 0.6rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    margin-top: 3rem;
+  }
+
+  .pitchScene--order .pitchPotName {
+    font-size: 0.86rem;
+    padding-inline: 0.45rem;
+  }
+
+  /* A pot in the row is narrow, so each line of its level stands on its own. */
+  .pitchScene--order .pitchLevelRow {
+    display: grid;
+    gap: 0.1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pitchSlide,
+  .pitchBanner,
+  .pitchGuideGlow {
+    animation: none;
+  }
+
+  .pitchGuide {
+    transition: none;
+  }
+
+  .pitchPotAmount strong[data-changed='true'],
+  .pitchPotGifts[data-changed='true']:not(:empty) {
+    animation-name: pitchLevelNewStill;
+  }
+
+  /* The pot does not lean and nothing flies: the two numbers change, and that is all. */
+  .pitchPourCol--out,
+  .pitchPour[data-phase='tip'] .pitchPourPot,
+  .pitchPourToken {
+    animation: none;
+  }
+
+  .pitchPour[data-phase='pour'] .pitchPourPot {
+    transform: none;
+  }
+
+  .pitchPour .pitchPourPot {
+    transition: none;
+  }
+
+  .pitchPourFlight {
+    display: none;
+  }
+
+  .pitchPotStage,
+  .pitchLevelFill,
+  .pitchProductImage {
+    transition: none;
+  }
+
+  /* The pot is shown already apart, with what it holds already there. */
+  .pitchPop,
+  .pitchPopCard,
+  .potOpenHalf .potCut,
+  .potThing,
+  .potThingCount {
+    animation: none;
+  }
+
+  .potOpenHalf[data-side='left'] {
+    animation: none;
+    transform: rotate(-6deg);
+  }
+
+  .potOpenHalf[data-side='right'] {
+    animation: none;
+    transform: rotate(6deg);
+  }
+
+  .potThing[data-leaving='true'] {
+    opacity: 0;
+  }
+
+  /* The new level is still marked in gold, without the stars or the pop. */
+  .pitchLevelUp i {
+    animation: none;
+    display: none;
+  }
+
+  .pitchLevelName[data-new='true'] {
+    animation-name: pitchLevelNewStill;
+  }
+}
+
+@keyframes pitchLevelNewStill {
+  0%,
+  100% {
+    background: transparent;
+    box-shadow: 0 0 0 0.3rem transparent;
+  }
+
+  10%,
+  85% {
+    background: var(--bakery-color-sun-yellow);
+    box-shadow: 0 0 0 0.3rem var(--bakery-color-sun-yellow);
+    color: var(--bakery-color-cocoa-700);
+  }
+}

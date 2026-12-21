@@ -1,0 +1,211 @@
+/* The giving pots' own drawing rules. The drawing is in MuseumPot.tsx. */
+
+.potArt {
+  display: block;
+  height: auto;
+  overflow: visible;
+  width: 100%;
+}
+
+/* Before a pot is painted, its painting is only lines: scratched in clay, then drawn on the glaze. */
+.potMotif[data-mode='scratched'] *,
+.potMotif[data-mode='sketch'] * {
+  fill: none;
+  stroke: var(--pot-sketch);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.1;
+}
+
+.potCoin {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 240ms ease,
+    transform 420ms var(--bakery-motion-easeEnter, ease-out);
+}
+
+.potCoin[data-in='false'] {
+  opacity: 0;
+  transform: translateY(-7px);
+}
+
+/* One half of a pot that has been split down the middle. Its cut side is the edge of the picture. */
+.potArt--half {
+  overflow: hidden;
+}
+
+/*
+ * What a pot holds, drawn between its two halves once they are apart.
+ * `--at` is the place of the thing in the row, so they turn up one after another.
+ */
+.potThingArt {
+  display: block;
+  overflow: visible;
+  width: auto;
+}
+
+/* Each coin drops onto its stack. */
+.potCoinDrop {
+  animation: potCoinDrop 380ms cubic-bezier(0.5, 0, 0.9, 0.6) both;
+  animation-delay: calc(var(--pot-things-at, 0ms) + 80ms + var(--at, 0) * 130ms + var(--i) * 40ms);
+}
+
+@keyframes potCoinDrop {
+  0% {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+
+  15% {
+    opacity: 1;
+  }
+
+  70% {
+    animation-timing-function: ease-out;
+    transform: translateY(0);
+  }
+
+  85% {
+    animation-timing-function: ease-in;
+    transform: translateY(-1.6px);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Notes and gifts stand up from the ground with a small bounce. */
+.potNote,
+.potGiftPop {
+  animation: potStandUp 480ms var(--bakery-motion-easeEnter, ease-out) both;
+  animation-delay: calc(var(--pot-things-at, 0ms) + var(--at, 0) * 130ms + var(--i) * 90ms);
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+@keyframes potStandUp {
+  0% {
+    opacity: 0;
+    transform: translateY(7px) scale(0.5);
+  }
+
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.12, 0.9);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* A gift's picture in a line of text or on a button. */
+.giftIcon {
+  display: inline-block;
+  flex: none;
+  height: 1.15em;
+  overflow: visible;
+  vertical-align: -0.22em;
+  width: 1.15em;
+}
+
+.potSparkle {
+  animation: potTwinkle 2.8s ease-in-out infinite;
+  animation-delay: calc(var(--i) * -0.9s);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+@keyframes potTwinkle {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.55);
+  }
+
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .potCoin {
+    transition: none;
+  }
+
+  .potSparkle,
+  .potCoinDrop,
+  .potNote,
+  .potGiftPop {
+    animation: none;
+  }
+}
+
+/* ---------- The sheet at /pitch/pots: every pot at every level ---------- */
+
+.potSheet {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.potSheetRow {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.potSheetRow h2 {
+  font-family: var(--font-rounded-display);
+  font-size: 1.15rem;
+  font-weight: 800;
+  margin: 0;
+}
+
+.potSheetRow > p {
+  color: var(--bakery-color-fg-muted);
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.potSheetLevels {
+  display: grid;
+  gap: 0.5rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.potSheetLevels li {
+  display: grid;
+  justify-items: center;
+  min-width: 0;
+  text-align: center;
+}
+
+.potSheetLevels .potArt {
+  width: min(100%, 11rem);
+}
+
+.potSheetLevels strong {
+  font-family: var(--font-rounded-display);
+  font-size: 0.95rem;
+}
+
+.potSheetLevels span {
+  color: var(--bakery-color-fg-muted);
+  font-size: 0.8rem;
+  line-height: 1.3;
+}
+
+/* Five across is too small to read on a phone: three, then two. */
+@media (max-width: 47.99rem) {
+  .potSheetLevels {
+    gap: 0.9rem 0.4rem;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
