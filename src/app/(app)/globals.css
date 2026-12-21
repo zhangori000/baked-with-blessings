@@ -1377,8 +1377,24 @@
     transform: translateY(-1px);
   }
 
+  /*
+   * Hover: a dome rises from the bottom edge and fills the button, like dough proofing.
+   * The dome is a wash of the button's own text color, so it stays readable on any fill.
+   * It is a background layer, not a pseudo-element, so it cannot cover a button's content.
+   */
   .bakeryAction {
+    --bakery-action-rise: color-mix(in srgb, currentcolor 12%, transparent);
+    --bakery-action-rise-size: 120% 0%;
+
     align-items: center;
+    background-image: radial-gradient(
+      ellipse farthest-side at 50% 100%,
+      var(--bakery-action-rise) 99%,
+      transparent 100%
+    );
+    background-position: 50% 100%;
+    background-repeat: no-repeat;
+    background-size: var(--bakery-action-rise-size);
     border: 1px solid transparent;
     border-radius: var(--bakery-radius-pill);
     cursor: pointer;
@@ -1394,6 +1410,7 @@
     text-decoration: none;
     transition:
       background-color var(--bakery-motion-quick) ease,
+      background-size var(--bakery-motion-panelSwap) var(--bakery-motion-easeEnter),
       border-color var(--bakery-motion-quick) ease,
       box-shadow var(--bakery-motion-quick) ease,
       color var(--bakery-motion-quick) ease,
@@ -1401,9 +1418,35 @@
     white-space: nowrap;
   }
 
-  .bakeryAction:hover,
   .bakeryAction:focus-visible {
+    --bakery-action-rise-size: 260% 320%;
+
     transform: translateY(-1px);
+  }
+
+  /* Only where a pointer can hover, so a tap on a phone does not leave the button lit. */
+  @media (hover: hover) {
+    .bakeryAction:hover {
+      --bakery-action-rise-size: 260% 320%;
+
+      transform: translateY(-1px);
+    }
+  }
+
+  .bakeryAction:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bakeryAction {
+      transition-duration: 0.01ms;
+    }
+
+    .bakeryAction:hover,
+    .bakeryAction:focus-visible,
+    .bakeryAction:active {
+      transform: none;
+    }
   }
 
   .bakeryAction[data-disabled='true'],
@@ -1414,25 +1457,32 @@
     transform: none;
   }
 
+  /* On the main button the dome is warmed with the bakery's yellow, so it reads as baked, not faded. */
   .bakeryAction-primary {
-    background: var(--bakery-color-action-bg);
+    --bakery-action-rise: color-mix(
+      in srgb,
+      color-mix(in srgb, var(--bakery-color-sun-yellow) 55%, currentcolor) 26%,
+      transparent
+    );
+
+    background-color: var(--bakery-color-action-bg);
     border-color: transparent;
     color: var(--bakery-color-action-fg);
   }
 
-  .bakeryAction-primary:hover,
+  /* The ring is kept for keyboard focus only, where it shows which button is selected. */
   .bakeryAction-primary:focus-visible {
     box-shadow: 0 0 0 4px var(--scene-action-aura);
   }
 
   .bakeryAction-secondary {
-    background: var(--bakery-color-bg-secondary);
+    background-color: var(--bakery-color-bg-secondary);
     border-color: var(--bakery-color-border);
     color: var(--bakery-color-fg);
   }
 
   .bakeryAction-ghost {
-    background: transparent;
+    background-color: transparent;
     border-color: var(--bakery-color-border);
     color: var(--bakery-color-fg);
   }
