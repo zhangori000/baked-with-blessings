@@ -2,7 +2,7 @@ import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneTo
 import { getBlessingsNetworkPageData } from '@/features/blessings-network/services/networkData'
 import { getSitePages } from '@/utilities/getSitePages'
 import config from '@/payload.config'
-import { Cormorant_Garamond } from 'next/font/google'
+import { cateringSerif } from '@/fonts/cateringSerif'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { Suspense } from 'react'
@@ -11,13 +11,6 @@ import { BlessingsNetworkClient } from './BlessingsNetworkClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './blessings-network.css'
-
-const blessingsNetworkSerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-catering-serif',
-  weight: ['500', '600', '700'],
-})
 
 export const metadata = {
   description:
@@ -36,7 +29,7 @@ async function BlessingsNetworkPageContent() {
   const data = await getBlessingsNetworkPageData(payload)
 
   return (
-    <div className={blessingsNetworkSerif.variable}>
+    <div className={cateringSerif.variable}>
       <BlessingsNetworkClient initialData={data} initialSceneryTone={initialSceneryTone} />
     </div>
   )

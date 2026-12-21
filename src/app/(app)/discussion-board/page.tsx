@@ -3,7 +3,7 @@ import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneTo
 import { DISCUSSION_BOARD_CONTENT_DEFAULTS } from '@/globals/DiscussionBoardContent'
 import { getSitePages } from '@/utilities/getSitePages'
 import config from '@/payload.config'
-import { Cormorant_Garamond } from 'next/font/google'
+import { cateringSerif } from '@/fonts/cateringSerif'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { Suspense } from 'react'
@@ -12,13 +12,6 @@ import { DiscussionBoardClient } from './DiscussionBoardClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './discussion-board.css'
-
-const discussionSerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-catering-serif',
-  weight: ['500', '600', '700'],
-})
 
 export const metadata = {
   description: 'Structured discussion board for questions, claims, evidence, and replies.',
@@ -51,7 +44,7 @@ async function DiscussionBoardPageContent({ searchParams }: Props) {
   const heroSummary = pageContent.summary?.trim() || DISCUSSION_BOARD_CONTENT_DEFAULTS.summary
 
   return (
-    <div className={discussionSerif.variable}>
+    <div className={cateringSerif.variable}>
       <DiscussionBoardClient
         heroEyebrow={heroEyebrow}
         heroSummary={heroSummary}

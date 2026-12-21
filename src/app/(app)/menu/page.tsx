@@ -9,7 +9,7 @@ import {
 import { getHolidayNotice } from '@/features/holiday/holidaySpecial'
 import { buildStaticMetadata } from '@/utilities/buildStaticMetadata'
 import { measureServerStep } from '@/utilities/devTiming'
-import { Cormorant_Garamond } from 'next/font/google'
+import { cateringSerif } from '@/fonts/cateringSerif'
 import { getPayload, type Payload } from 'payload'
 import React from 'react'
 
@@ -17,13 +17,6 @@ import { CateringMenuSection } from './_components/catering-menu-section.client'
 import type { MenuSection } from './_components/catering-menu-types'
 import { queryRegularOrderItems } from './regularOrderQueries'
 import './_components/catering-menu-hero.css'
-
-const cateringSerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-catering-serif',
-  weight: ['500', '600', '700'],
-})
 
 // A function, not a constant, so the holiday wording drops back to the regular
 // description on its own after the run's end date.

@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 
 import { BakeryPageShell, BakeryPageSurface, BakerySectionHeader } from '@/design-system/bakery'
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
-import { Cormorant_Garamond } from 'next/font/google'
+import { cateringSerif } from '@/fonts/cateringSerif'
 
 import { ContactBox } from './ContactBox.client'
 import { ContactEnvelopeForm } from './ContactEnvelopeForm.client'
@@ -10,13 +10,6 @@ import { ContactSceneryHero } from './ContactSceneryHero.client'
 import '../menu/_components/catering-menu-hero.css'
 import '../menu/_components/hero-card.css'
 import './contact.css'
-
-const contactSerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-catering-serif',
-  weight: ['500', '600', '700'],
-})
 
 export const metadata: Metadata = {
   description:
@@ -28,7 +21,7 @@ export default async function ContactPage() {
   const initialSceneryTone = await getMenuSceneToneFromCookies()
 
   return (
-    <div className={`contactTypography ${contactSerif.variable}`}>
+    <div className={`contactTypography ${cateringSerif.variable}`}>
       <div className="cateringMenuExperience" style={{ fontFamily: 'var(--font-rounded-body)' }}>
         <ContactSceneryHero initialSceneryTone={initialSceneryTone}>
           <ContactBox />

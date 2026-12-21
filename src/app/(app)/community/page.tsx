@@ -5,7 +5,7 @@ import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { getSitePages } from '@/utilities/getSitePages'
 import config from '@/payload.config'
-import { Cormorant_Garamond } from 'next/font/google'
+import { cateringSerif } from '@/fonts/cateringSerif'
 import { headers as getHeaders } from 'next/headers.js'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
@@ -15,13 +15,6 @@ import { CommunityClient } from './CommunityClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './community.css'
-
-const communitySerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-catering-serif',
-  weight: ['500', '600', '700'],
-})
 
 export const metadata = {
   description:
@@ -62,7 +55,7 @@ async function CommunityPageContent({ searchParams }: Props) {
   const heroSummary = pageContent.summary?.trim() || COMMUNITY_PAGE_CONTENT_DEFAULTS.summary
 
   return (
-    <div className={communitySerif.variable}>
+    <div className={cateringSerif.variable}>
       <CommunityClient
         fromOrderId={params?.fromOrder ?? null}
         heroEyebrow={heroEyebrow}

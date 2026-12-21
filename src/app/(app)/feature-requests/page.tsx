@@ -8,7 +8,7 @@ import { getAuthenticatedCustomer } from '@/utilities/getAuthenticatedCustomer'
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { getSitePages } from '@/utilities/getSitePages'
 import config from '@/payload.config'
-import { Cormorant_Garamond } from 'next/font/google'
+import { cateringSerif } from '@/fonts/cateringSerif'
 import { headers as getHeaders } from 'next/headers.js'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
@@ -18,13 +18,6 @@ import { FeatureRequestsClient } from './FeatureRequestsClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './feature-requests.css'
-
-const featureRequestsSerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-catering-serif',
-  weight: ['500', '600', '700'],
-})
 
 export const metadata = {
   description:
@@ -72,7 +65,7 @@ async function FeatureRequestsPageContent({ searchParams }: Props) {
   const heroSummary = pageContent.summary?.trim() || FEATURE_REQUESTS_CONTENT_DEFAULTS.summary
 
   return (
-    <div className={featureRequestsSerif.variable}>
+    <div className={cateringSerif.variable}>
       <FeatureRequestsClient
         heroEyebrow={heroEyebrow}
         heroSummary={heroSummary}

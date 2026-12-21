@@ -3,7 +3,7 @@ import { getReviewWriteContext } from '@/features/reviews/services/reviewOrders'
 import { getMenuSceneToneFromCookies } from '@/components/scenery/getMenuSceneToneFromCookies'
 import { getSitePages } from '@/utilities/getSitePages'
 import config from '@/payload.config'
-import { Cormorant_Garamond } from 'next/font/google'
+import { cateringSerif } from '@/fonts/cateringSerif'
 import { headers as getHeaders } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
@@ -13,13 +13,6 @@ import { ReviewsClient } from './ReviewsClient'
 import Loading from './loading'
 import '../menu/_components/catering-menu-hero.css'
 import './reviews.css'
-
-const reviewSerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-catering-serif',
-  weight: ['500', '600', '700'],
-})
 
 type ReviewsSearchParams = {
   orderId?: string | string[]
@@ -53,7 +46,7 @@ async function ReviewsPageContent({ searchParams }: PageProps) {
   ])
 
   return (
-    <div className={reviewSerif.variable}>
+    <div className={cateringSerif.variable}>
       <ReviewsClient
         initialData={data}
         initialSceneryTone={initialSceneryTone}

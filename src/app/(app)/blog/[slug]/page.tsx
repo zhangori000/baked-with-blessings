@@ -15,7 +15,7 @@ import { getSitePages } from '@/utilities/getSitePages'
 import { ArrowLeft } from 'lucide-react'
 import { draftMode } from 'next/headers'
 import Link from 'next/link'
-import { Cormorant_Garamond } from 'next/font/google'
+import { cateringSerif } from '@/fonts/cateringSerif'
 import { notFound } from 'next/navigation'
 import { getPayload } from 'payload'
 import { cache } from 'react'
@@ -23,13 +23,6 @@ import { cache } from 'react'
 import { BlogSceneryHero } from '../BlogSceneryHero.client'
 import '../../menu/_components/catering-menu-hero.css'
 import '../blog.css'
-
-const blogHeroSerif = Cormorant_Garamond({
-  display: 'swap',
-  subsets: ['latin'],
-  variable: '--font-catering-serif',
-  weight: ['500', '600', '700'],
-})
 
 type Args = {
   params: Promise<{
@@ -69,7 +62,7 @@ export default async function BlogPostPage({ params }: Args) {
     .join(' / ')
 
   return (
-    <div className={`blogTypography ${blogHeroSerif.variable}`}>
+    <div className={`blogTypography ${cateringSerif.variable}`}>
       <div className="cateringMenuExperience" style={{ fontFamily: 'var(--font-rounded-body)' }}>
         <div className="blogHero blogHeroPost">
           <BlogSceneryHero
