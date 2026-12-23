@@ -9,7 +9,8 @@ import { ViewportFlowers } from '@/components/ViewportFlowers'
 import { Providers } from '@/providers'
 import { getServerSideURL } from '@/utilities/getURL'
 import { defaultSocialImage, siteDescription, siteName } from '@/utilities/siteMetadata'
-import { Patrick_Hand, Rubik } from 'next/font/google'
+import { patrickHand } from '@/fonts/patrickHand'
+import { rubik } from '@/fonts/rubik'
 import './globals.css'
 import '@/components/scenery/scenery-previews.css'
 
@@ -53,20 +54,6 @@ export const metadata: Metadata = {
     title: siteName,
   },
 }
-
-const rubik = Rubik({
-  subsets: ['latin'],
-  variable: '--font-rubik',
-  weight: ['300', '400', '500', '600', '700', '800', '900'],
-  display: 'swap',
-})
-
-const patrickHand = Patrick_Hand({
-  subsets: ['latin'],
-  variable: '--font-handwriting',
-  weight: ['400'],
-  display: 'swap',
-})
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   return (
